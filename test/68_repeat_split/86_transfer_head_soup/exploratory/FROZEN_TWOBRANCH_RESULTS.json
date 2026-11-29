@@ -1,0 +1,34 @@
+{
+  "protocol": "frozen two-branch transfer-head ensemble",
+  "target": "m1s1R4",
+  "selected": {
+    "b0": 0.0,
+    "b4": 0.0,
+    "bm": 0.1,
+    "w_branch1": 0.5,
+    "w_branch2": 0.5
+  },
+  "dev_selection": "max mean/min robust accuracy on clean m1 s2-s4 R4; tie-break fewer nonzero coefficients then smaller total weight; selected dev acc [27,24,25] mean 25.333 min 24",
+  "target_result": {
+    "same_code_all_four": 19,
+    "same_and_mutually_unique": 19,
+    "correct_and_same_and_unique": 19
+  },
+  "target_repeat_identity": [
+    100,
+    100,
+    100,
+    19
+  ],
+  "baseline_csls_column_target": {
+    "same_code_all_four": 18,
+    "same_and_mutually_unique": 18,
+    "correct_and_same_and_unique": 18
+  },
+  "handoff_best_before": 19,
+  "delta_vs_handoff": 0,
+  "target_r4_previously_inspected_exploratory": true,
+  "comparable_to_hidden_leaderboard": false,
+  "production_v5_changed": false,
+  "script_sha256": "77e027999d41e917891271ba919a8375c7de093ea9f71abe5e2897f8473f576b"
+}

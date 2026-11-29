@@ -1,0 +1,39 @@
+{
+  "protocol": "frozen transfer head soup; selection on clean m1 s2-s4 R4",
+  "target": "m1s1R4",
+  "selected_variant": {
+    "b0": 0.2,
+    "b4": 0.0,
+    "bm": 0.0,
+    "weight_soup": [
+      1.0,
+      1.125,
+      1.375,
+      1.5
+    ]
+  },
+  "dev_selection": "max mean robust accuracy on clean m1 s2-s4 R4; tie-break min, then m2 mean, then fewer nonzero betas; weights within 1.0 dev point",
+  "m2_secondary_dev": "m2 s1-s4 R4 [15,15,13,9] mean 13.0 (not used for target)",
+  "target_result": {
+    "same_code_all_four": 20,
+    "same_and_mutually_unique": 20,
+    "correct_and_same_and_unique": 20
+  },
+  "target_repeat_identity": [
+    100,
+    100,
+    100,
+    20
+  ],
+  "baseline_csls_column_target": {
+    "same_code_all_four": 19,
+    "same_and_mutually_unique": 19,
+    "correct_and_same_and_unique": 19
+  },
+  "handoff_best_before": 19,
+  "delta_vs_handoff": 1,
+  "target_r4_previously_inspected_exploratory": true,
+  "comparable_to_hidden_leaderboard": false,
+  "production_v5_changed": false,
+  "script_sha256": "3b21797f2bb84137cbc6fa2662af4c01c32e2e4a5387db368992945503712fde"
+}
