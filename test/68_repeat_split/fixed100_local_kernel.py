@@ -27,6 +27,26 @@ def kernel(counts, width, start, stop):
     return x @ x[:300].T
 
 
+def repeat_axis(counts):
+    # 从训练字图的平均放电中取第一主轴，中位数把100个训练字图分成两组。
+    for width in (2, 5, 10, 50):
+        x = np.sqrt(counts.reshape(400, -1, width, 134).sum(2) + 0.375).reshape(400, -1)
+        x -= x[:300].mean(0)
+        templates = x[:300].reshape(3, 100, -1).mean(0)
+        _, vectors = np.linalg.eigh(templates @ templates.T)
+        axis = vectors[:, -1]
+        groups = np.where(axis > np.median(axis), 1., -1.)
+        gram = kernel(counts, width, 0, 50)
+        weights = solve(gram[:300] + 0.1 * np.eye(300), np.tile(groups, 3), assume_a='pos')
+        pred = ((gram @ weights) > 0).reshape(4, 100)
+        same = np.all(pred == pred[0], axis=0)
+        # 固定前三次输出，只打乱第四次字图对应，检查训练内一致带来的背景值。
+        agree3 = np.all(pred[:3] == pred[0], axis=0)
+        p4 = pred[3].mean()
+        null = np.where(pred[0], p4, 1 - p4)[agree3].sum()
+        print('axis', width * 5, same.sum(), '同档打乱对照', round(null, 2), '分档', pred.sum(1))
+
+
 def evaluate(name, gram):
     target = np.tile(np.eye(100), (3, 1))
     for reg in (0.1, 1.):
@@ -37,6 +57,7 @@ def evaluate(name, gram):
 
 if __name__ == '__main__':
     counts = np.concatenate([load(r) for r in range(1, 5)])
+    repeat_axis(counts)
     # 对同一标量做等频量化，阈值只从前三次获得。
     for label, values in [('total', counts.sum((1, 2))), ('late', counts[:, 25:].sum((1, 2))),
                           ('active_units', (counts.sum(1) > 0).sum(1)),
