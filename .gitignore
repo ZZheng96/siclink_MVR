@@ -7,6 +7,15 @@ siclink-mouse-visual-reconstruction-bci-challenge-publicleaderboard-2026-11-23T1
 models/
 
 # 实验中间产物：保留脚本、结果与轻量复现清单，排除缓存和大文件
+siclink_research_tmp/**/*.npy
+siclink_research_tmp/**/*.npz
+siclink_research_tmp/**/*.pt
+siclink_research_tmp/**/*.log
+siclink_research_tmp/r3_dev_models/
+siclink_research_tmp/consistency_cache/
+siclink_research_tmp/vote_cache/
+.trae-html-share-packages/
+siclink_visual_report.html
 test/.cache/
 test/**/artifacts/**
 !test/**/artifacts/**/

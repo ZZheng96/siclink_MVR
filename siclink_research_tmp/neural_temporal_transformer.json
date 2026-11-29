@@ -1,0 +1,618 @@
+{
+  "direction": [
+    "时序 CNN/TCN 与轻量 temporal attention：作为小鼠 V1 生物 spike 到汉字重建/识别的强基线",
+    "Transformer 与 attention：神经元/时间 token、跨上下文预训练、可变群体与跨会话泛化",
+    "state-space 与潜变量动力学：因果在线解码、长序列效率、去噪与无监督表征",
+    "self-supervised neural population decoding：掩码重建、对比学习、无标签会话利用与少样本适配"
+  ],
+  "papers": [
+    {
+      "title": "A Unified, Scalable Framework for Neural Population Decoding",
+      "authors": "M. Azabou, V. Arora, V. Ganesh, X. Mao, et al.（Scholar 显示的作者列表截断）",
+      "year": 2023,
+      "venue": "NeurIPS 2023",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/8ca113d122584f12a6727341aaf58887-Abstract-Conference.html",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=transformer+neural+population+spike+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 结果以该完整题名链接到 NeurIPS 官方摘要，并显示 M. Azabou、V. Arora、V. Ganesh、X. Mao 等及 2023 年。",
+        "original_evidence": "已读取 NeurIPS 官方论文页；POYO 以单个 spike 及神经元/会话上下文构造 token，用 Transformer 做多种神经群体行为解码。",
+        "modality_and_task": "真实 intracortical/neural population spiking activity；主要为运动等行为解码，不是图像生成，也不是 SNN。"
+      },
+      "project_relevance": "适合作为小鼠 V1 不规则神经元集合的 spike-level tokenization 与多会话训练参考，避免把神经元数固定成普通图像式通道。",
+      "transfer_boundary": "原任务以灵长类运动等解码为主；迁移到 V1→汉字时必须替换输出头与损失，并重新验证视觉感受野、时间窗和汉字评价指标。"
+    },
+    {
+      "title": "Neural Data Transformer 2: Multi-context Pretraining for Neural Spiking Activity",
+      "authors": "J. Ye, J. Collinger, L. Wehbe, et al.（Scholar 显示的作者列表截断）",
+      "year": 2023,
+      "venue": "NeurIPS 2023",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/fe51de4e7baf52e743b679e3bdba7905-Abstract-Conference.html",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22masked%22+pretraining+neural+spiking+activity+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 NeurIPS 官方条目；摘要片段明确 multi-context pretraining 与 neural spiking activity。",
+        "original_evidence": "已读取 NeurIPS 官方摘要；NDT2 使用多上下文、掩码式预训练并针对神经 spike 活动进行下游解码。",
+        "modality_and_task": "真实神经群体 spikes，含人类 intracortical BCI 上下文；不是 EEG、钙成像或人工 SNN。"
+      },
+      "project_relevance": "支持先用无标签 V1 spike 做掩码预训练，再以少量 spike-汉字配对样本微调。",
+      "transfer_boundary": "多上下文收益依赖预训练语料与下游神经分布的关系；不能把人类运动 BCI 的提升直接外推为小鼠视觉汉字收益。"
+    },
+    {
+      "title": "Representation Learning for Neural Population Activity with Neural Data Transformers",
+      "authors": "J. Ye, C. Pandarinath",
+      "year": 2021,
+      "venue": "bioRxiv preprint, DOI 10.1101/2021.01.16.426955",
+      "url": "https://www.biorxiv.org/content/10.1101/2021.01.16.426955.abstract",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=transformer+neural+population+spike+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 bioRxiv 摘要页，作者为 J. Ye 与 C. Pandarinath，年份 2021。",
+        "original_evidence": "已读取 bioRxiv 原文摘要；提出 Neural Data Transformer（NDT），用非循环 Transformer 表征神经群体活动并评估行为解码。",
+        "modality_and_task": "真实神经群体 spiking activity；不是钙成像、fMRI、EEG 或 LFP。"
+      },
+      "project_relevance": "是 V1 spike 时间序列的直接 Transformer 基线，可用于比较非循环注意力与循环/卷积模型。",
+      "transfer_boundary": "原始验证并非汉字或像素重建；对视觉输出的空间结构归纳偏置需要另加解码头。"
+    },
+    {
+      "title": "STNDT: Modeling Neural Population Activity with Spatiotemporal Transformers",
+      "authors": "Trung Le, Eli Shlizerman",
+      "year": 2022,
+      "venue": "NeurIPS 2022",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2022/hash/72163d1c3c1726f1c29157d06e9e93c1-Abstract-Conference.html",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=contrastive+learning+neural+population+spikes+representation+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 NeurIPS 官方条目，显示 Trung Le、Eli Shlizerman 与 2022 年。",
+        "original_evidence": "已读取 NeurIPS 官方摘要；STNDT 分开建模神经元空间维与时间维，并使用对比目标学习群体表征。",
+        "modality_and_task": "真实神经群体 spikes 与相关行为/神经动力学任务；不是 SNN。"
+      },
+      "project_relevance": "可将 V1 神经元间关系与试次内时间关系分解建模，作为全注意力之外的结构性方案。",
+      "transfer_boundary": "空间 attention 学到的是记录单元间统计关系，不等于解剖连接；汉字生成仍需独立空间解码器。"
+    },
+    {
+      "title": "Towards a 'Universal Translator' for Neural Dynamics at Single-Cell, Single-Spike Resolution",
+      "authors": "Y. Zhang, Y. Wang, et al.（Scholar 显示的作者列表截断）",
+      "year": 2024,
+      "venue": "NeurIPS 2024",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/934eb45b99eff8f16b5cb8e4d3cb5641-Abstract-Conference.html",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22masked%22+pretraining+neural+spiking+activity+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 NeurIPS 2024 官方条目，片段明确 single-cell、single-spike 与 masked modeling。",
+        "original_evidence": "已读取 NeurIPS 官方摘要；MtM 以掩码建模和多会话数据学习可迁移神经动力学表征。",
+        "modality_and_task": "单细胞、单 spike 分辨率的电生理群体活动；不是钙成像或人工 SNN。"
+      },
+      "project_relevance": "为跨会话小鼠 V1 数据的统一掩码预训练与下游少样本适配提供依据。",
+      "transfer_boundary": "“universal”是方法目标而非对任意脑区/任务的保证；跨动物、脑区及输出模态仍须实证。"
+    },
+    {
+      "title": "Neural Encoding and Decoding at Scale",
+      "authors": "Y. Zhang, Y. Wang, M. Azabou, A. Andre, Z. Wang, H. Lyu, et al.（Scholar 显示的作者列表截断）",
+      "year": 2025,
+      "venue": "arXiv:2504.08201v4（PMC 页面明示为预印本）",
+      "url": "https://arxiv.org/abs/2504.08201",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22masked%22+pretraining+neural+spiking+activity+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 PMC 条目，作者以 Y. Zhang、Y. Wang、M. Azabou 等开头，标记 ArXiv 2025。",
+        "original_evidence": "已读取 arXiv/PMC 原文；NEDS 使用大规模、多动物神经数据预训练及掩码重建，并进行编码与解码评估。",
+        "modality_and_task": "大规模真实神经电生理，包含 spiking activity；并非所有下游数据都可等同于小鼠 V1。"
+      },
+      "project_relevance": "说明可扩展预训练、数据混合与上下游任务拆分值得作为 siclink 的长期路线，而不是只训练单会话小模型。",
+      "transfer_boundary": "预印本结论需按版本解读；规模化收益不能替代本项目在数据量、物种和视觉输出上的消融。"
+    },
+    {
+      "title": "Population Transformer: Learning Population-level Representations of Neural Activity",
+      "authors": "Geeling Chau, Christopher Wang, Sabera Talukder, Vighnesh Subramaniam, Saraswati Soedarmadji, Yisong Yue, Boris Katz, Andrei Barbu",
+      "year": 2025,
+      "venue": "ICLR 2025；arXiv:2406.03044",
+      "url": "https://arxiv.org/abs/2406.03044",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=self-supervised+learning+neural+population+spikes+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 题名与原文题名一致；arXiv API 返回完整作者、摘要和 ICLR 2025 comment。",
+        "original_evidence": "arXiv 原文说明 PopT 在预训练 temporal embeddings 上聚合空间稀疏、可变通道，以自监督方式改善下游解码并支持留出受试者/任务。",
+        "modality_and_task": "多通道 intracranial neural time-series，并强调可扩展至多种神经模态；不能把全部实验默认成单神经元 spikes。"
+      },
+      "project_relevance": "其“时序嵌入后再做群体聚合”的两阶段设计适合电极稀疏、通道可变的小鼠 V1 记录。",
+      "transfer_boundary": "颅内连续信号与离散 spike 的观测统计不同；若采用该方法，需明确前端是 spike 编码器而非直接照搬连续信号嵌入。"
+    },
+    {
+      "title": "Capturing Cross-session Neural Population Variability through Self-supervised Identification of Consistent Neuron Ensembles",
+      "authors": "J. Jude, M. G. Perich, L. E. Miller, et al.（Scholar 显示的作者列表截断）",
+      "year": 2023,
+      "venue": "Proceedings of Machine Learning Research 197",
+      "url": "https://proceedings.mlr.press/v197/jude23a",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=self-supervised+learning+neural+population+spikes+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 PMLR 197 官方条目，显示 J. Jude、M. G. Perich、L. E. Miller 等及 2023 年。",
+        "original_evidence": "已读取 PMLR 官方摘要；通过自监督识别跨会话一致神经元集合来处理群体变化并改善解码。",
+        "modality_and_task": "真实神经群体 spike 数据，重点是跨会话一致性与行为解码。"
+      },
+      "project_relevance": "直接对应慢性 V1 记录中单元丢失、调谐变化和会话偏移，可作为跨天模型对照。",
+      "transfer_boundary": "一致集合假设在视觉刺激条件改变时未必成立；需防止把刺激相关变化误当成记录非平稳性。"
+    },
+    {
+      "title": "Reconstruction of Natural Visual Scenes from Neural Spikes with Deep Neural Networks",
+      "authors": "Y. Zhang, S. Jia, Y. Zheng, Z. Yu, Y. Tian, S. Ma, T. Huang, J. K. Liu",
+      "year": 2020,
+      "venue": "Neural Networks 125:19-30；DOI 10.1016/j.neunet.2020.01.033",
+      "url": "https://arxiv.org/abs/1904.13007",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22convolutional+neural+network%22+spike+trains+image+reconstruction+visual+cortex",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名链接 Neural Networks/ScienceDirect 条目，并提供 arXiv PDF；Scholar 与出版方引用均给出 2020 年。",
+        "original_evidence": "已读取 arXiv:1904.13007 原文；使用深度网络从神经 spikes 重建自然视觉场景。",
+        "modality_and_task": "实验输入为视网膜神经节细胞（RGC）spikes，不是 V1；输出为自然图像/视频重建。"
+      },
+      "project_relevance": "与 spike→图像目标高度同构，可用于构造 CNN 重建基线和像素/感知评价流程。",
+      "transfer_boundary": "RGC 与 V1 的视觉编码层级不同，自然图像与汉字分布也不同；不能照搬重建数值或声称已解决 V1 汉字任务。"
+    },
+    {
+      "title": "Simple Temporal Attention Beats Complex Decoders for Neural-to-Visual Mapping from Primate Spiking Data",
+      "authors": "M. Ciferri, M. Ferrante, N. Toschi",
+      "year": 2025,
+      "venue": "NeurIPS 2025 Workshop on Foundation Models for the Brain and Body（BrainBodyFM）",
+      "url": "https://openreview.net/forum?id=zGZ7MjffUR",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=attention+neural+spike+decoding+visual+cortex",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 OpenReview，显示三位作者及 2025 workshop 信息。",
+        "original_evidence": "已读取 OpenReview 原文；比较高密度灵长类视觉神经记录上的简单 temporal attention 与更复杂解码器。",
+        "modality_and_task": "灵长类腹侧视觉流 intracortical spiking data，THINGS Ventral Stream Spiking 数据；不是小鼠 V1、EEG 或钙成像。"
+      },
+      "project_relevance": "支持先把轻量时间注意力作为强基线，再判断复杂 Transformer 是否真正带来增益。",
+      "transfer_boundary": "workshop 结果与特定灵长类数据集绑定；题名中的“beats”不能当成跨数据集普遍排序。"
+    },
+    {
+      "title": "The Brain-inspired Decoder for Natural Visual Image Reconstruction",
+      "authors": "W. Li, S. Zheng, Y. Liao, R. Hong, C. He, W. Chen, et al.（Scholar 显示的作者列表截断）",
+      "year": 2023,
+      "venue": "Frontiers in Neuroscience；DOI 10.3389/fnins.2023.1130606",
+      "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2023.1130606/full",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=visual+cortex+V1+spike+train+CNN+decoding+images",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 Frontiers 官方全文，片段明确 RGC 和 V1 神经元 spike trains 的视觉内容解码。",
+        "original_evidence": "已读取 Frontiers 官方全文；提出脑启发的自然视觉图像重建解码器并与 CNN 类方法比较。",
+        "modality_and_task": "使用生物视觉神经 spike trains，涉及 RGC/V1 数据与自然图像重建；不是 fMRI。"
+      },
+      "project_relevance": "与 V1 spike→视觉图像重建直接相关，可参考其视觉先验、网络结构及分层评价。",
+      "transfer_boundary": "不同数据来源和刺激集不可混算性能；汉字笔画结构、类别稀疏性与自然图像统计不同。"
+    },
+    {
+      "title": "Fusion of ANNs as Decoder of Retinal Spike Trains for Scene Reconstruction",
+      "authors": "W. Li, A. N. Joseph Raj, T. Tjahjadi, Z. Zhuang",
+      "year": 2022,
+      "venue": "Applied Intelligence；DOI 10.1007/s10489-022-03402-w",
+      "url": "https://link.springer.com/article/10.1007/s10489-022-03402-w",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22convolutional+neural+network%22+spike+trains+image+reconstruction+visual+cortex",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 Springer 条目，列出四位作者、Applied Intelligence 与 2022 年。",
+        "original_evidence": "已读取 Springer 官方全文；融合 CapsNet/CNN 等人工神经网络，从 retinal spike trains 重建视觉场景。",
+        "modality_and_task": "RGC spike trains→场景重建；不是 V1，也不是 fMRI/EEG。"
+      },
+      "project_relevance": "为多分支特征融合与集成式汉字重建提供 CNN 侧基线。",
+      "transfer_boundary": "视网膜输出与皮层视觉表征不可等同；模型融合的额外复杂度需在小样本 V1 数据上重新做消融。"
+    },
+    {
+      "title": "Robust Sensory Information Reconstruction and Classification With Augmented Spikes",
+      "authors": "Q. Xu, S. Liu, X. Ran, Y. Li, J. Shen, H. Tang, et al.（Scholar 显示的作者列表截断）",
+      "year": 2024,
+      "venue": "IEEE Transactions on Neural Networks and Learning Systems",
+      "url": "https://ieeexplore.ieee.org/document/10547380/",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22convolutional+neural+network%22+spike+trains+image+reconstruction+visual+cortex",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 IEEE 条目，显示 Q. Xu、S. Liu、X. Ran 等及 2024 年。",
+        "original_evidence": "已读取 IEEE 原文/摘要；通过 augmented spikes 同时研究感觉信息重建与分类。",
+        "modality_and_task": "包含 spike 表示及重建/分类任务，但实验组合并非纯小鼠 V1 生物 spike；相关工作链涉及 fMRI 等信号，必须逐数据集区分。"
+      },
+      "project_relevance": "可借鉴增强、重建与分类联合训练，用作汉字像素和类别双目标的参考。",
+      "transfer_boundary": "不能把其中不同信号源或人工 spike 编码的结果合并解释为生物 V1 spike 结果，也不与其他论文横比数值。"
+    },
+    {
+      "title": "Spatio-temporal Transformers for Decoding Neural Movement Control",
+      "authors": "B. Candelori, G. Bardella, I. Spinelli, et al.（Scholar 显示的作者列表截断）",
+      "year": 2025,
+      "venue": "Journal of Neural Engineering；DOI 10.1088/1741-2552/adaef0",
+      "url": "https://iopscience.iop.org/article/10.1088/1741-2552/adaef0/meta",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=transformer+neural+population+spike+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 IOP 官方条目，显示 B. Candelori、G. Bardella、I. Spinelli 等及 2025 年。",
+        "original_evidence": "已读取 IOP 官方元数据/摘要；模型以时空 Transformer 分析单神经元 spiking activity 并解码运动控制。",
+        "modality_and_task": "真实单神经元/群体 spikes→运动控制；不是视觉重建、EEG 或钙成像。"
+      },
+      "project_relevance": "提供时空分解、注意力解释及神经解码评估的近年参照。",
+      "transfer_boundary": "运动轨迹回归与离散汉字/图像生成不同；解释性注意力也不能直接视为神经机制证据。"
+    },
+    {
+      "title": "Leveraging Unlabelled Data for Generalizable Neural Population Decoding",
+      "authors": "Ximeng Mao, Nanda H. Krishna, Avery Hee-Woon Ryoo, Matthew G. Perich, Guillaume Lajoie",
+      "year": 2026,
+      "venue": "arXiv:2607.14086v1",
+      "url": "https://arxiv.org/abs/2607.14086",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=self-supervised+learning+neural+population+spikes+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 arXiv:2607.14086，显示 X. Mao、N. H. Krishna、A. H.-W. Ryoo、M. G. Perich 等及 2026 年。",
+        "original_evidence": "arXiv 原文摘要明确 MOJO（Masked autOencoder-based JOint training）联合 masked autoencoding 与监督目标，在三组 spiking 数据上评估并研究少标签新会话微调。",
+        "modality_and_task": "猴运动皮层 spikes、多脑区小鼠视觉/决策 spikes；另扩展人类 ECoG 语音，ECoG 必须与 spikes 分开。"
+      },
+      "project_relevance": "非常贴近“无标签 V1 spikes 很多、汉字标签很少”的场景，可优先复现联合 SSL+SL 与 few-shot 新会话适配。",
+      "transfer_boundary": "当前为预印本；小鼠视觉/决策数据不等于小鼠 V1→汉字，ECoG 扩展也不能作为 spike 结果引用。"
+    },
+    {
+      "title": "RPNT: Robust Pre-trained Neural Transformer -- A Pathway for Generalized Motor Decoding",
+      "authors": "Hao Fang, Ryan A. Canfield, Tomohiro Ouchi, Beatrice Macagno, Eli Shlizerman, Amy L. Orsborn",
+      "year": 2026,
+      "venue": "arXiv:2601.17641v2",
+      "url": "https://arxiv.org/abs/2601.17641",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22masked%22+pretraining+neural+spiking+activity+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 arXiv:2601.17641，显示 H. Fang、R. A. Canfield、T. Ouchi、B. Macagno 等及 2026 年。",
+        "original_evidence": "arXiv 原文摘要说明 RPNT 结合多维 rotary metadata、卷积作用的 context attention、随机因果掩码与对比表征，评估跨会话/任务/受试者/位点运动解码。",
+        "modality_and_task": "微电极及高密度 Neuropixels 的神经 spike 活动，任务为运动解码；不是视觉图像重建。"
+      },
+      "project_relevance": "可参考把会话、位点和刺激上下文作为位置/元数据嵌入，以及局部卷积与全局 attention 的混合。",
+      "transfer_boundary": "运动解码预印本的泛化结论不能直接转成汉字视觉结论；元数据编码还要避免刺激标签泄漏。"
+    },
+    {
+      "title": "A Large-scale Neural Network Training Framework for Generalized Estimation of Single-trial Population Dynamics",
+      "authors": "Mohammad Reza Keshtkaran, Andrew R. Sedler, Raeed H. Chowdhury, Raghav Tandon, et al.（PubMed/Scholar 列表截断）",
+      "year": 2022,
+      "venue": "Nature Methods 19:1572-1577；DOI 10.1038/s41592-022-01675-0",
+      "url": "https://www.nature.com/articles/s41592-022-01675-0",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=LFADS+sequential+autoencoders+neural+population+dynamics+AutoLFADS",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 Nature 官方条目，显示 M. R. Keshtkaran、A. R. Sedler、R. H. Chowdhury 等及 2022 年。",
+        "original_evidence": "Nature 正文与 PubMed 摘要确认 AutoLFADS 自动调谐序列自编码模型，无需行为/任务信息，并在多个猕猴脑区与任务数据上验证。",
+        "modality_and_task": "主要为电生理神经群体 spike 活动的单试次动力学推断；不是钙成像版 RADICaL，也不是直接汉字解码器。"
+      },
+      "project_relevance": "可用作无监督去噪、潜状态预训练和自动超参数搜索的基准，降低逐会话手调成本。",
+      "transfer_boundary": "潜变量质量好不必然带来汉字重建好；需把动力学指标与下游汉字指标分别报告。"
+    },
+    {
+      "title": "A Deep Learning Framework for Inference of Single-trial Neural Population Dynamics from Calcium Imaging with Subframe Temporal Resolution",
+      "authors": "Feng Zhu, Harrison A. Grier, Raghav Tandon, C. Cai, A. Agarwal, et al.（PubMed/Scholar 列表截断）",
+      "year": 2022,
+      "venue": "Nature Neuroscience 25:1724-1734；DOI 10.1038/s41593-022-01189-0",
+      "url": "https://www.nature.com/articles/s41593-022-01189-0",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=LFADS+sequential+autoencoders+neural+population+dynamics+AutoLFADS",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 Nature 官方条目，显示 F. Zhu、H. A. Grier、R. Tandon、C. Cai、A. Agarwal 等及 2022 年。",
+        "original_evidence": "Nature 正文与 PubMed 摘要确认 RADICaL 面向去卷积双光子钙信号，利用 2p 采样时序进行亚帧潜动力学推断，并在小鼠前肢任务验证。",
+        "modality_and_task": "小鼠 sensorimotor 区域双光子钙成像；明确不是电生理 spikes。"
+      },
+      "project_relevance": "仅作为潜动力学与降低神经元数量时的鲁棒性方法参考。",
+      "transfer_boundary": "钙信号的非线性、时延和统计特性与 V1 spikes 显著不同，不能把 RADICaL 结果作为 spike 解码性能证据。"
+    },
+    {
+      "title": "Inferring Single-trial Neural Population Dynamics Using Sequential Auto-encoders",
+      "authors": "C. Pandarinath, D. J. O'Shea, J. Collins, R. Jozefowicz, et al.（Scholar 显示的作者列表截断）",
+      "year": 2018,
+      "venue": "Nature Methods 15:805-815；DOI 10.1038/s41592-018-0109-9",
+      "url": "https://www.nature.com/articles/s41592-018-0109-9",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=LFADS+sequential+autoencoders+neural+population+dynamics+AutoLFADS",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 Nature 官方条目，显示 C. Pandarinath、D. J. O'Shea、J. Collins、R. Jozefowicz 等及 2018 年。",
+        "original_evidence": "Nature 正文明确 LFADS 以 RNN generator/encoder/controller 从 binned spikes 推断单试次潜状态、输入与发放率，并采用 Poisson 观测假设。",
+        "modality_and_task": "真实神经群体 binned spikes 与动力学推断，含运动相关应用；不是钙成像或端到端图像生成。"
+      },
+      "project_relevance": "是 spike 去噪、低维状态和生成式预训练的基础基线，可与 TCN/Transformer 的表征做下游公平比较。",
+      "transfer_boundary": "Poisson 假设和低维动力学归纳偏置需在小鼠 V1 上检查；不能直接假设高维汉字细节被潜状态保留。"
+    },
+    {
+      "title": "Neural Latents Benchmark '21: Evaluating Latent Variable Models of Neural Population Activity",
+      "authors": "Felix Pei, Joel Ye, David Zoltowski, Anqi Wu, Raeed H. Chowdhury, Hansem Sohn, Joseph E. O'Doherty, Krishna V. Shenoy, Matthew T. Kaufman, Mark Churchland, Mehrdad Jazayeri, Lee E. Miller, Jonathan Pillow, Il Memming Park, Eva L. Dyer, Chethan Pandarinath",
+      "year": 2021,
+      "venue": "Neural Latents Benchmark '21；arXiv:2109.04463（v4 为 2022）",
+      "url": "https://arxiv.org/abs/2109.04463",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=LFADS+sequential+autoencoders+neural+population+dynamics+AutoLFADS",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 arXiv:2109.04463，显示 F. Pei、J. Ye、D. Zoltowski、A. Wu 等及 2021 年。",
+        "original_evidence": "arXiv 原文摘要明确整理四个真实 spiking 数据集，覆盖认知、感觉与运动脑区，并用统一无监督评价比较潜变量模型。",
+        "modality_and_task": "四个真实神经 spiking 数据集；是潜变量基准，不是专门的视觉图像/汉字生成基准。"
+      },
+      "project_relevance": "提醒项目固定数据划分、时间 bin、无监督指标和下游指标，避免不同模型各用一套评价。",
+      "transfer_boundary": "该基准的分数只适用于其数据与协议，不能与小鼠 V1 汉字指标或其他论文数值横向排名。"
+    },
+    {
+      "title": "Decoding EEG With Spiking Neural Networks on Neuromorphic Hardware",
+      "authors": "Neelesh Kumar, Guangzhi Tang, Raymond Yoo, Konstantinos P. Michmizos",
+      "year": 2022,
+      "venue": "Transactions on Machine Learning Research（TMLR 2022）",
+      "url": "https://openreview.net/forum?id=ZPBJPGX3Bz",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=spiking+neural+network+neural+decoding+neuromorphic",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 中已见该完整题名；OpenReview 页面列出四位作者并标注 Accepted by TMLR，2022-06-26。",
+        "original_evidence": "OpenReview 摘要明确输入为 EEG，网络为 SNN，目标为运动活动解码与神经形态硬件能效。",
+        "modality_and_task": "头皮 EEG→SNN→运动解码；EEG 不是神经元 spikes，SNN 是计算模型而不是记录模态。"
+      },
+      "project_relevance": "只在低功耗部署和时序 SNN 设计层面有参考价值。",
+      "transfer_boundary": "严禁把该文作为生物 V1 spike 解码证据；信号来源、空间尺度和任务均不同。"
+    },
+    {
+      "title": "A New Look at State-space Models for Neural Data",
+      "authors": "Liam Paninski, Yashar Ahmadian, Daniel Gil Ferreira, Shinsuke Koyama, Kamiar Rahnama Rad, Michael Vidne, Joshua Vogelstein, Wei Wu",
+      "year": 2010,
+      "venue": "Journal of Computational Neuroscience 29:107-126；DOI 10.1007/s10827-009-0179-x",
+      "url": "https://doi.org/10.1007/s10827-009-0179-x",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22neural+population%22+structured+state+space+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 中已见该完整题名；Crossref DOI 记录返回相同题名、八位作者、期刊卷页与 2010 年印刷出版信息。",
+        "original_evidence": "已通过 DOI/Crossref 原始出版元数据核验；论文系统讨论神经数据的 state-space 建模与推断。",
+        "modality_and_task": "神经数据状态空间方法综述/方法论文，覆盖的观测类型不能直接归为小鼠 V1 spikes。"
+      },
+      "project_relevance": "为显式状态转移、观测模型与可解释潜变量提供理论基础，帮助区分经典 SSM 与 Mamba/S4 类深度序列模型。",
+      "transfer_boundary": "经典线性/高斯状态空间与现代 selective SSM 不是同一模型；理论性质和性能不可互相代替。"
+    },
+    {
+      "title": "Latent State-space Models for Neural Decoding",
+      "authors": "M. Aghagolzadeh, W. Truccolo",
+      "year": 2014,
+      "venue": "2014 Annual International Conference of the IEEE Engineering in Medicine and Biology Society（EMBC）",
+      "url": "https://ieeexplore.ieee.org/document/6944262",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22neural+population%22+structured+state+space+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 中已见该完整题名；LFADS 的 Nature 正文参考文献也明确列出 Aghagolzadeh 与 Truccolo、EMBC 2014、3033-3036。",
+        "original_evidence": "IEEE 官方摘要说明先用 latent SSM 从群体 spiking activity 估计低维动力学，再以第二状态空间模型和 Kalman filter 解码三维运动。",
+        "modality_and_task": "猕猴初级运动皮层 neuronal spiking activity→自然三维 reach/grasp 运动学；不是视觉或汉字任务。"
+      },
+      "project_relevance": "提供“潜状态估计+行为/输出读出”的两阶段对照，可检验显式低维瓶颈是否保留汉字信息。",
+      "transfer_boundary": "低维运动变量与汉字高维视觉输出差异很大；原文的可比性结论只在其实验设置内成立。"
+    },
+    {
+      "title": "End-to-end Hand Kinematic Decoding from LFPs Using Temporal Convolutional Network",
+      "authors": "N. Ahmadi, T. G. Constandinou, et al.（Scholar 显示的作者列表截断）",
+      "year": 2019,
+      "venue": "2019 IEEE Biomedical Circuits and Systems Conference（BioCAS）",
+      "url": "https://ieeexplore.ieee.org/document/8919131/",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22temporal+convolutional%22+%22neural+decoding%22",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 IEEE 条目，显示 N. Ahmadi、T. G. Constandinou 等及 2019 年。",
+        "original_evidence": "IEEE 官方摘要明确用 TCN 从 raw LFP 自动提取特征并端到端解码手部运动学，会议时间为 2019-10-17 至 19。",
+        "modality_and_task": "raw local field potentials（LFP）→手部运动学；LFP 不是单神经元 spikes。"
+      },
+      "project_relevance": "TCN 的扩张因果卷积、并行训练和端到端特征学习适合作为 V1 spike 时序基线的架构来源。",
+      "transfer_boundary": "必须先将 LFP 输入管线改成离散 spike/bin 管线；不能把 LFP 运动解码性能外推为 V1 汉字性能。"
+    },
+    {
+      "title": "Implicit Behavioral Decoding from Next-Step Spike Forecasts at Population Scale",
+      "authors": "John R. Minnick, Jesus Gonzalez-Ferrer, Kamran Hussain, Jinghui Geng, Ash Robbins, Mohammed A. Mostajo-Radji, David Haussler, Jason Eshraghian, Mircea Teodorescu",
+      "year": 2026,
+      "venue": "arXiv:2605.12999v1（提交至 NeurIPS 2026，非已接收证据）",
+      "url": "https://arxiv.org/abs/2605.12999",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22neural+population%22+Mamba+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 arXiv:2605.12999；先前候选中的 2605.12992 经原文核对属于另一篇 SpikeProphecy，已纠正。",
+        "original_evidence": "arXiv 原文摘要明确单一 Mamba 仅训练 next-step spike counts，预测发放率上接每会话线性头，在 Steinmetz 视觉辨别数据解码小鼠选择与刺激侧。",
+        "modality_and_task": "小鼠 Neuropixels 多脑区 spike counts，Steinmetz 视觉辨别；不是专门 V1 图像重建。"
+      },
+      "project_relevance": "直接支持“先做因果 spike forecasting，再用轻量头读视觉/选择信息”的路线，也可降低成对汉字标签需求。",
+      "transfer_boundary": "选择/刺激侧分类不是汉字重建；结果为预印本且使用多脑区数据，需做 V1-only 和防标签泄漏验证。"
+    },
+    {
+      "title": "SpikeProphecy: A Large-Scale Benchmark for Autoregressive Neural Population Forecasting",
+      "authors": "John R. Minnick, Jinghui Geng, Kamran Hussain, Jesus Gonzalez-Ferrer, Ash Robbins, Mohammed A. Mostajo-Radji, David Haussler, Jason K. Eshraghian, Mircea Teodorescu",
+      "year": 2026,
+      "venue": "arXiv:2605.12992v1（提交至 NeurIPS 2026 Datasets and Benchmarks Track，非已接收证据）",
+      "url": "https://arxiv.org/abs/2605.12992",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22neural+population%22+Mamba+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 arXiv:2605.12992，显示 J. R. Minnick、J. Geng、K. Hussain 等及 2026 年。",
+        "original_evidence": "arXiv 摘要明确 105 个 Neuropixels 会话、约 89,800 神经元，比较四类七个基线（SSM、Transformer、LSTM、spiking network），并提出时间/空间/幅度分解评价。",
+        "modality_and_task": "真实电生理 spike-count forecasting；其中 spiking network 是模型类别，不能把全部基线称为 SNN。"
+      },
+      "project_relevance": "提示除单一相关系数外，分别评价时间结构、群体空间模式和幅度，适合设计 V1 spike 预训练质量指标。",
+      "transfer_boundary": "forecasting 指标不是汉字重建指标；预印本中的运行时和模型比较仅属于其硬件、batch 与任务设置。"
+    },
+    {
+      "title": "Generalizable, Real-time Neural Decoding with Hybrid State-space Models",
+      "authors": "Avery Hee-Woon Ryoo, Nanda H. Krishna, Ximeng Mao, Mehdi Azabou, Eva L. Dyer, Matthew G. Perich, Guillaume Lajoie",
+      "year": 2025,
+      "venue": "NeurIPS 2025 Main Conference；DOI 10.52202/085713-1725",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/4a40f444c3b0e6486586dabd86fbede4-Abstract-Conference.html",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22state+space%22+transformer+spiking+neural+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 NeurIPS 官方条目；官方页列出全部七位作者与 NeurIPS 2025 Main Conference。",
+        "original_evidence": "官方摘要说明 POSSM 将 single-spike tokenization/cross-attention 与循环 SSM 结合，支持因果在线预测和多数据集预训练，并评估运动、手写与语音解码。",
+        "modality_and_task": "猴运动皮层 intracortical spikes 及人类手写/语音神经解码；不是小鼠 V1 视觉任务。"
+      },
+      "project_relevance": "是实时 spike→汉字原型的优先候选：既保留 spike token 泛化，又用循环状态降低在线注意力的时延压力。",
+      "transfer_boundary": "官方摘要中的速度描述只在其实现与硬件上成立；不得把“up to 9x”搬到本项目，也不能把跨物种运动预训练当成视觉迁移已证实。"
+    },
+    {
+      "title": "SPINT: Spatial Permutation-Invariant Neural Transformer for Consistent Intracortical Motor Decoding",
+      "authors": "Trung Le, Hao Fang, Jingyuan Li, Tung Nguyen, Lu Mi, Amy L. Orsborn, Uygar Sümbül, Eli Shlizerman",
+      "year": 2025,
+      "venue": "NeurIPS 2025 Main Conference；DOI 10.52202/085713-0870",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/24c8d2fe8520746f0084174b75b93ebe-Abstract-Conference.html",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22state+space%22+transformer+spiking+neural+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 NeurIPS 官方条目，显示 T. Le、H. Fang、J. Li、T. Nguyen、L. Mi 等。",
+        "original_evidence": "官方摘要明确 SPINT 直接处理无序 neural units，使用上下文相关位置嵌入推断单元身份，支持可变群体规模和无梯度少样本适配。",
+        "modality_and_task": "人类与非人灵长类 FALCON 多会话 intracortical motor decoding 数据；不是小鼠 V1 或图像生成。"
+      },
+      "project_relevance": "非常对应 V1 跨日神经元排序、数量与身份变化，可替代简单 zero-padding/固定通道假设。",
+      "transfer_boundary": "空间置换不变不等于刺激位置不变；视觉任务仍需保留感受野/视网膜拓扑，不能因无序集合建模而丢失空间信息。"
+    },
+    {
+      "title": "Towards Robust and Generalizable Representations of Extracellular Data Using Contrastive Learning",
+      "authors": "Ankit Vishnubhotla, Charlotte Loh, Akash Srivastava, Liam Paninski, Cole Hurwitz",
+      "year": 2023,
+      "venue": "NeurIPS 2023 Main Conference；DOI 10.52202/075280-1832",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/83c637c3bc0ca88eda6cf4f5f45bdced-Abstract-Conference.html",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=contrastive+learning+neural+population+spikes+representation+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 NeurIPS 官方条目，显示 A. Vishnubhotla、C. Loh、A. Srivastava 等及 2023 年。",
+        "original_evidence": "官方摘要明确 CEED（Contrastive Embeddings for Extracellular Data）面向高密度细胞外记录，主要验证 spike sorting 与 cell-type classification。",
+        "modality_and_task": "高密度 extracellular waveforms/records；不是 binned population spike trains 的直接行为或图像解码。"
+      },
+      "project_relevance": "若 siclink 使用原始宽带/阈值波形，可用对比学习做前端单元质量、类型或波形表征。",
+      "transfer_boundary": "波形级自监督不等于群体时序解码；若输入已分选为 spike trains，该文的直接适用性明显下降。"
+    },
+    {
+      "title": "Temporal Spiking Generative Adversarial Networks for Heading Direction Decoding",
+      "authors": "Jiangrong Shen, Kejun Wang, Wei Gao, Jian K. Liu, Qi Xu, Gang Pan, Xiaodong Chen, Huajin Tang",
+      "year": 2025,
+      "venue": "Neural Networks；ScienceDirect PII S0893608024009043；早期稿见 OpenReview ICLR 2024 submission",
+      "url": "https://openreview.net/forum?id=l5u7V2zD7K",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=transformer+neural+population+spike+decoding",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 Neural Networks/ScienceDirect 2025 条目，列出 J. Shen、K. Wang、W. Gao、J. K. Liu、Q. Xu、G. Pan、X. Chen 等。",
+        "original_evidence": "已读取 OpenReview 原文；T-SGAN 用 spiking Transformer 生成 VIP 神经反应时间序列，再以循环 SNN 与 attention 解码猕猴 heading direction。",
+        "modality_and_task": "生物猕猴 VIP 群体 neuronal responses/spikes→航向分类；解码器同时是人工 SNN，两种“spike”概念须分开。"
+      },
+      "project_relevance": "可参考小样本下的时序数据增强与生成式辅助训练，也可作为 SNN/attention 混合方案边界案例。",
+      "transfer_boundary": "VIP 航向分类与小鼠 V1 汉字重建不同；合成 spikes 可能放大数据偏差，生成样本不可当真实实验数据。"
+    },
+    {
+      "title": "Decoding Natural Visual Scenes via Learnable Representations of Neural Spiking Sequences",
+      "authors": "Jing Peng, Shanshan Jia, Jiyuan Zhang, Yongxing Wang, Zhaofei Yu, Jian K. Liu",
+      "year": 2025,
+      "venue": "Neural Networks 192:107863；DOI 10.1016/j.neunet.2025.107863",
+      "url": "https://doi.org/10.1016/j.neunet.2025.107863",
+      "scholar_query_url": "https://scholar.google.com/scholar?q=%22temporal+convolutional%22+%22neural+decoding%22",
+      "scholar_title_match": true,
+      "publisher_verified": true,
+      "evidence": {
+        "scholar_evidence": "Scholar 完整题名命中 ScienceDirect PII S0893608025007439，列出六位作者、Neural Networks 与 2025 年。",
+        "original_evidence": "PubMed/DOI 摘要确认 WISA（Wavelet-Informed Spike Augmentation）对 spike trains 做多级小波表示并输入深度重建网络，以自然视频刺激下的 recorded retinal spike data 评估。",
+        "modality_and_task": "视网膜 spike data→自然视频/视觉场景重建；不是小鼠 V1，也不是 fMRI/EEG。"
+      },
+      "project_relevance": "多尺度小波/时序卷积表示是 TCN 之外值得加入的轻量前端，可检验笔画细节是否受益于多时间尺度。",
+      "transfer_boundary": "视网膜与 V1 编码层级不同，且自然视频细节提升不能直接推出汉字笔画提升；不与其他论文跨数据集比较数值。"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "先把多尺度卷积/TCN 与轻量 temporal attention 做成严格基线，再引入大型 Transformer，更符合小样本神经视觉解码的证据链。",
+      "paper_titles": [
+        "Reconstruction of Natural Visual Scenes from Neural Spikes with Deep Neural Networks",
+        "Decoding Natural Visual Scenes via Learnable Representations of Neural Spiking Sequences",
+        "Simple Temporal Attention Beats Complex Decoders for Neural-to-Visual Mapping from Primate Spiking Data",
+        "End-to-end Hand Kinematic Decoding from LFPs Using Temporal Convolutional Network"
+      ],
+      "confidence": "medium",
+      "project_implication": "建议统一数据划分下依次比较 spike-bin 线性/MLP、TCN/小波时序前端、轻量时间 attention、完整时空 Transformer；卷积/小波负责局部多尺度，attention 负责较长依赖。TCN-LFP 仅提供架构启发，不能当 spike 证据。"
+    },
+    {
+      "claim": "跨会话部署的核心不是单纯加深网络，而是神经元身份、顺序、数量和记录上下文的显式建模。",
+      "paper_titles": [
+        "A Unified, Scalable Framework for Neural Population Decoding",
+        "SPINT: Spatial Permutation-Invariant Neural Transformer for Consistent Intracortical Motor Decoding",
+        "Population Transformer: Learning Population-level Representations of Neural Activity",
+        "Capturing Cross-session Neural Population Variability through Self-supervised Identification of Consistent Neuron Ensembles"
+      ],
+      "confidence": "high",
+      "project_implication": "数据接口应支持可变单元集合、单元/电极元数据和会话 ID；测试必须包含 leave-one-session/day-out。视觉空间拓扑要作为独立偏置保留，不能把 permutation invariance 误当视网膜位置不变性。"
+    },
+    {
+      "claim": "掩码建模、对比学习和监督微调联合使用，是利用无标签 V1 spikes、缓解汉字配对标签不足的最一致路线之一。",
+      "paper_titles": [
+        "Neural Data Transformer 2: Multi-context Pretraining for Neural Spiking Activity",
+        "Towards a 'Universal Translator' for Neural Dynamics at Single-Cell, Single-Spike Resolution",
+        "Neural Encoding and Decoding at Scale",
+        "Leveraging Unlabelled Data for Generalizable Neural Population Decoding",
+        "RPNT: Robust Pre-trained Neural Transformer -- A Pathway for Generalized Motor Decoding"
+      ],
+      "confidence": "medium-high",
+      "project_implication": "先以连续/随机时间片和神经元掩码做 spike 重建或预测，再用少量配对汉字微调；同时保留纯监督、仅 SSL 后线性读出、SSL+SL 联合训练三组消融，并严格按会话隔离预训练与测试。"
+    },
+    {
+      "claim": "因果 SSM 与 spike tokenization 的结合是在线汉字原型的有力候选，但现有强证据主要来自运动/决策而非 V1 图像生成。",
+      "paper_titles": [
+        "Generalizable, Real-time Neural Decoding with Hybrid State-space Models",
+        "Implicit Behavioral Decoding from Next-Step Spike Forecasts at Population Scale",
+        "SpikeProphecy: A Large-Scale Benchmark for Autoregressive Neural Population Forecasting"
+      ],
+      "confidence": "medium-high",
+      "project_implication": "可将 POSSM 类因果 SSM 与 Transformer 在相同参数量、上下文和硬件下比较；同时尝试 next-step spike forecasting 预训练后接汉字头。时延、显存和稳定性应在本项目机器上实测，不能引用其他论文数值代替。"
+    },
+    {
+      "claim": "LFADS 类潜动力学更适合作为去噪、预训练与诊断工具，不应默认替代保留高维视觉细节的直接解码器。",
+      "paper_titles": [
+        "Inferring Single-trial Neural Population Dynamics Using Sequential Auto-encoders",
+        "A Large-scale Neural Network Training Framework for Generalized Estimation of Single-trial Population Dynamics",
+        "Neural Latents Benchmark '21: Evaluating Latent Variable Models of Neural Population Activity",
+        "A Deep Learning Framework for Inference of Single-trial Neural Population Dynamics from Calcium Imaging with Subframe Temporal Resolution"
+      ],
+      "confidence": "high",
+      "project_implication": "分别报告 spike 重建/潜状态指标与汉字下游指标，并比较原始 spike、LFADS 去噪率和潜状态三条输入路线。RADICaL 仅作钙成像边界参照，绝不混入生物 spike 结果表。"
+    },
+    {
+      "claim": "“spike”必须拆成记录模态和计算模型：RGC/V1/运动皮层生物 spikes、LFP、EEG、钙成像、细胞外波形以及人工 SNN 不能混为同一证据。",
+      "paper_titles": [
+        "Decoding Natural Visual Scenes via Learnable Representations of Neural Spiking Sequences",
+        "End-to-end Hand Kinematic Decoding from LFPs Using Temporal Convolutional Network",
+        "Decoding EEG With Spiking Neural Networks on Neuromorphic Hardware",
+        "A Deep Learning Framework for Inference of Single-trial Neural Population Dynamics from Calcium Imaging with Subframe Temporal Resolution",
+        "Towards Robust and Generalizable Representations of Extracellular Data Using Contrastive Learning",
+        "Temporal Spiking Generative Adversarial Networks for Heading Direction Decoding"
+      ],
+      "confidence": "high",
+      "project_implication": "结果表增加 signal_modality、species、brain_area、decoder_family 四列；RGC 视觉重建可证明任务可行性，TCN-LFP/EEG-SNN 只支持架构或部署启发，CEED 只支持波形前端，RADICaL 只支持潜动力学方法参考。"
+    },
+    {
+      "claim": "本批核验文献支持 spike→自然图像、视觉映射或行为解码，但没有一篇直接验证“小鼠 V1 生物 spikes→汉字”；该任务需要独立的数据与评价设计。",
+      "paper_titles": [
+        "Reconstruction of Natural Visual Scenes from Neural Spikes with Deep Neural Networks",
+        "The Brain-inspired Decoder for Natural Visual Image Reconstruction",
+        "Simple Temporal Attention Beats Complex Decoders for Neural-to-Visual Mapping from Primate Spiking Data",
+        "Implicit Behavioral Decoding from Next-Step Spike Forecasts at Population Scale"
+      ],
+      "confidence": "high",
+      "project_implication": "将任务明确为小鼠 V1、指定刺激汉字和预先固定的输出形式；除像素/感知指标外加入笔画或字符识别指标，并设置随机、刺激类别和会话泛化对照。所有迁移结论均需在本项目数据上重新验证，不跨论文横比数值。"
+    }
+  ]
+}
