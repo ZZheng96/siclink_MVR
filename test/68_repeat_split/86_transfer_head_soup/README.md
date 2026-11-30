@@ -37,6 +37,16 @@ clean m1 dev `s2/s3/s4 R4` 上最终为 `[28,24,25]`，mean 25.67、min 24。
 
 统一记录见 `exploratory/NEGATIVE_REPRESENTATION_RESULTS.json`。这说明当前数据量/表征下，继续换 head 或做浅层校准都不能得到可验证增益。
 
+## 全量 2748 字图结果
+
+- 全量 CSLS100 基线：**462 unique / 572 hits**，前100类只有 13 hits / 13 unique。
+- 直接训练 2748 类 hidden-feature ridge transfer head，8 折交叉拟合只有 **5 hits / 5 unique**，远低于基线。
+- 可部署的 c0–c99 all-row 校正：unique 可到 **523**，但 hits 崩到 **235**；保持 hits≥572 时 unique 仍为 **462**。
+- 只在真实 c0–c99 行上应用校正可到 526/707，但使用了行标签选择校正行，**属于泄漏，结果作废**。
+- c0-vs-rest 二分类 gate 的 8 折 AUC 均值只有 **0.482**，无法可靠识别应校正的 trial。
+
+**结论：当前最佳 c100 方案不能直接迁移到全量 2748 gallery，也不能在保持 hits≥572 的前提下过 500 unique。** 详见 `exploratory/FULL_GALLERY_RESULTS.json`。
+
 ## 严格选择协议
 
 - 目标：`mice1/session1/repeat4` 的固定 target ID 0–99。

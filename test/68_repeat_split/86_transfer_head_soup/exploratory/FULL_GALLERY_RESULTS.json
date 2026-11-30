@@ -1,0 +1,60 @@
+{
+  "protocol": "R4 full-gallery 2748-class coverage, all 8 mouse-day blocks; baseline is CSLS100 ensemble argmax",
+  "baseline": {
+    "hits": 572,
+    "unique": 462,
+    "c0_c99_hits": 13,
+    "non_c0_unique": 449
+  },
+  "pilot_full2748_hidden_ridge_crossfit": {
+    "hits": 5,
+    "unique": 5,
+    "conclusion": "hidden-feature 2748-class ridge transfer head is far below baseline"
+  },
+  "c0_only_leaky_correction": {
+    "best_unique": 526,
+    "best_hits": 707,
+    "alpha": 1.0,
+    "beta": 0.0,
+    "invalid_reason": "applied correction only to rows whose true class is c0-c99; uses row labels to choose correction rows"
+  },
+  "deployable_allrow_correction": {
+    "description": "c0-c99 linear transfer head trained cross-fitted, applied to every held R4 trial, then added to full-gallery CSLS c0 columns",
+    "unconstrained_best": {
+      "unique": 523,
+      "hits": 235,
+      "alpha": 0.0,
+      "beta": 1.2
+    },
+    "best_meeting_hits_at_least_572": {
+      "unique": 462,
+      "hits": 572,
+      "alpha": 0.0,
+      "beta": 0.0
+    },
+    "other_valid_points": [
+      {
+        "unique": 461,
+        "hits": 575,
+        "alpha": 0.0,
+        "beta": -0.05
+      }
+    ],
+    "conclusion": "Cannot reach 500 unique while preserving >=572 hits; stronger c0 correction collapses total hits to ~200-235."
+  },
+  "c0_vs_rest_gate": {
+    "ridge_auc_per_fold": [
+      0.457,
+      0.503,
+      0.459,
+      0.502,
+      0.425,
+      0.497,
+      0.485,
+      0.526
+    ],
+    "mean_auc": 0.482,
+    "conclusion": "no usable unlabeled gate; branch confidence precision is near the 3.6% base rate"
+  },
+  "global_conclusion": "No current best c100 scheme can be transplanted to the full 2748 gallery to pass 500 unique while keeping hits>=572. Full-gallery improvement requires a genuinely stronger 2748-class readout/representation, not c100 head stacking."
+}

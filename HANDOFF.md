@@ -351,6 +351,8 @@ v5 固定公开 heldout 三任务等权平均为 **19.67368**，只用于同协�
 - m1+m2 7 折 maximin 选权重：target 18。
 结论：head stacking、浅层校准和这些新 backbone/fine-tune 均无可验证增益；当前 canonical 23 与最佳观测 25 都只能算 screening。证据在 `test/68_repeat_split/86_transfer_head_soup/exploratory/NEGATIVE_REPRESENTATION_RESULTS.json`。
 
+**全量 2748 字图验证（重要阴性）**：全量 CSLS100 baseline 为 **462 unique / 572 hits**；前100类仅 13 hits/13 unique。把 c0–c99 transfer head 可部署地应用到全部 2748 trial 后，unique 可到 523，但 hits 崩到 235；保持 hits≥572 时 unique 仍为 462。只在真实 c0–c99 行校正可到 526/707，但这是标签选行泄漏，作废。c0-vs-rest gate 8 折 AUC 均值 0.482，无法选择性校正。结论：当前 c100 方案不能迁移到全量 gallery 过 500 unique。证据：`test/68_repeat_split/86_transfer_head_soup/exploratory/FULL_GALLERY_RESULTS.json`。
+
 **边界**：m1s1 R4 已被历史探索反复查看，不是 pristine blind test；本结果只是固定公开 train 的 screening，不是 Kaggle/Private 分数。生产 v5 与提交包未变。**三分支 transfer-head 净收益 +4；继续提升需要新的表征/训练目标，而不是继续堆同族线性/MLP head。**
 
 ## 7. 建议的下一项可证伪工作
