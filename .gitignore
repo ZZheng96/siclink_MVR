@@ -35,6 +35,9 @@ test/**/*.png
 test/**/*.zip
 test/**/*.log
 
+# 临时实验目录（本地运行产物不纳入版本控制）
+siclink_research_tmp/
+
 # 系统与工具
 .DS_Store
 Thumbs.db
