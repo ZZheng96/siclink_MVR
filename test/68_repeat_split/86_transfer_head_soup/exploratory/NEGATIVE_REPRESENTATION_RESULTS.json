@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-30",
+  "protocol": "all negative representation-level follow-ups use clean m1 s2-s4 R4; target m1s1 R4 is excluded from fitting/selection",
+  "results": {
+    "all_r4_50ms_backbone": {
+      "dev_ensemble_assignment": [
+        17,
+        13,
+        23
+      ],
+      "target_ensemble_assignment": 11,
+      "fusion_dev_best_weight": 0.0,
+      "conclusion": "does not add to canonical score"
+    },
+    "raw_25ms_plus_50ms_contrastive_100class": {
+      "dev_ensemble_assignment": [
+        11,
+        7,
+        10
+      ],
+      "fusion_best_weight": 0.0,
+      "conclusion": "too weak, no fusion gain"
+    },
+    "full_finetune_e53_50e9_100class_all_r4": {
+      "dev_ensemble_assignment": [
+        17,
+        8,
+        14
+      ],
+      "fusion_maximin_weight": 0.0,
+      "conclusion": "no fusion gain"
+    },
+    "glyph_similarity_smoothing_beta_neg_0_175": {
+      "dev": [
+        28,
+        24,
+        26
+      ],
+      "target": 23,
+      "conclusion": "target unchanged"
+    },
+    "seven_fold_m1_m2_maximin_weights": {
+      "dev_m1": [
+        25,
+        22,
+        25
+      ],
+      "dev_m2": [
+        12,
+        21,
+        16,
+        12
+      ],
+      "target": 18,
+      "conclusion": "robust-selection weights do not transfer to target"
+    }
+  },
+  "global_conclusion": "No further representation/fusion branch produced a validated gain. Keep production v5 unchanged; head stacking and shallow calibration are exhausted on this fixed c100 setup."
+}

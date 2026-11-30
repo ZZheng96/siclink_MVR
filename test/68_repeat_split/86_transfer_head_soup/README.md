@@ -27,6 +27,16 @@
 
 clean m1 dev `s2/s3/s4 R4` 上最终为 `[28,24,25]`，mean 25.67、min 24。
 
+## 进一步表征尝试（均阴性）
+
+- 训练新的 all-R4 50ms 2748 类 backbone：dev ensemble `[17,13,23]`，target 11，融合最优权重为 0。
+- 25+50ms raw counts 100 类 contrastive MLP：dev `[11,7,10]`，融合最优权重为 0。
+- e53_50e9 全模型 fine-tune 到 100 类：dev `[17,8,14]`，融合最优权重为 0。
+- glyph similarity smoothing：dev 可到 `[28,24,26]`，target 仍为 23。
+- m1+m2 7 折 maximin 选权重：target 18。
+
+统一记录见 `exploratory/NEGATIVE_REPRESENTATION_RESULTS.json`。这说明当前数据量/表征下，继续换 head 或做浅层校准都不能得到可验证增益。
+
 ## 严格选择协议
 
 - 目标：`mice1/session1/repeat4` 的固定 target ID 0–99。
