@@ -328,8 +328,9 @@ v5 固定公开 heldout 三任务等权平均为 **19.67368**，只用于同协�
 **继续实验的最佳观测：25/100，但不稳健，未采纳**：加入 session-aligned linear 分支（dev 权重 −0.375）后，clean m1 dev `[28,24,28]`，target 25/100，50 组扰动全为 25；但：
 - m1 nested leave-one-session-out 重选权重后 held 为 `[21,20,25]`，mean 22/min 20，aligned 分支在所有折均未被选中；
 - 同一组 m1-selected 权重迁移到 m2 R4 后，m2 dev 从 base+D mean 14.0 降到 11.25；
-- 再叠加 m1-only MLP + ridge（dev mean 28.33/min 25）后 target 反降到 19/100。
-因此 25 只记为 m1-dev-selected screening 候选，canonical 仍保持 23。相关证据在 `test/68_repeat_split/86_transfer_head_soup/exploratory/NESTED_M1_LOO.json`、`M2_TRANSFER_VALIDATION.json`、`FROZEN_FOURBRANCH_RESULTS.json`、`FROZEN_SIXBRANCH_RESULTS.json`。
+- 再叠加 m1-only MLP + ridge（dev mean 28.33/min 25）后 target 反降到 19/100；
+- 用 m1 s2-s4 + m2 s1-s4 共 7 个 clean dev block 做 maximin 联合选择（m1-only=0、all-m1 MLP=0.25、aligned=-0.5）时，dev mean 19.0/min 12，但 target 只有 18/100。
+因此 25 只记为 m1-dev-selected screening 候选，canonical 仍保持 23。相关证据在 `test/68_repeat_split/86_transfer_head_soup/exploratory/NESTED_M1_LOO.json`、`M2_TRANSFER_VALIDATION.json`、`FROZEN_FOURBRANCH_RESULTS.json`、`FROZEN_SIXBRANCH_RESULTS.json`、`FROZEN_SEVENFOLD_RESULTS.json`。
 
 **已否定假阳性**：
 1. 早期单次 24–26：dev-fold head 训练包含 m1s1 R4，且 Hungarian 对浮点差异敏感；排除泄漏后不可复现。

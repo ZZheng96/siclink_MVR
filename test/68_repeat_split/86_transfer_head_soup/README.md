@@ -14,9 +14,10 @@
 
 - m1 dev 的 nested leave-one-session-out 重选权重后为 `[21,20,25]`，mean 22/min 20；aligned 分支在所有折均未被选中；
 - 把同一组 m1-selected 权重迁移到 m2 R4 后，m2 dev 从 `base+D` mean 14.0 降到 11.25；
-- 继续叠加 m1-only MLP + ridge 到 dev mean 28.33/min 25 后，target 反而降到 19/100。
+- 继续叠加 m1-only MLP + ridge 到 dev mean 28.33/min 25 后，target 反而降到 19/100；
+- 直接用 m1 s2-s4 + m2 s1-s4 共 7 个 clean dev block 做 maximin 联合选择（权重 m1-only=0, all-m1 MLP=0.25, aligned=-0.5）时，7 折 dev mean 19.0/min 12，但 target 只有 **18/100**。
 
-因此 **25/100 只记为 m1-dev-selected screening 候选，不进入 canonical 结果**。详见 `exploratory/FROZEN_FOURBRANCH_RESULTS.json`、`NESTED_M1_LOO.json`、`M2_TRANSFER_VALIDATION.json` 和 `FROZEN_SIXBRANCH_RESULTS.json`。
+因此 **25/100 只记为 m1-dev-selected screening 候选，不进入 canonical 结果**。详见 `exploratory/FROZEN_FOURBRANCH_RESULTS.json`、`NESTED_M1_LOO.json`、`M2_TRANSFER_VALIDATION.json`、`FROZEN_SIXBRANCH_RESULTS.json` 和 `FROZEN_SEVENFOLD_RESULTS.json`。
 
 当前 canonical 配方由三个分支组成：
 

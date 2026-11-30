@@ -1,0 +1,56 @@
+{
+  "protocol": "m1+m2 seven-fold maximin selected four-branch ensemble",
+  "target": "m1s1R4",
+  "weights": {
+    "linear_m1only": 0.0,
+    "mlp_allm1": 0.25,
+    "linear_aligned": -0.5
+  },
+  "dev_selection": "maximise minimum robust 4/4 across m1 s2-s4 + m2 s1-s4, then m1 mean, then m2 mean",
+  "selected_dev": {
+    "m1": [
+      25,
+      22,
+      25
+    ],
+    "m1_mean": 24.0,
+    "m1_min": 22,
+    "m2": [
+      12,
+      21,
+      16,
+      12
+    ],
+    "m2_mean": 15.25,
+    "m2_min": 12,
+    "all_mean": 19.0,
+    "all_min": 12
+  },
+  "target_result": {
+    "same_code_all_four": 18,
+    "same_and_mutually_unique": 18,
+    "correct_and_same_and_unique": 18
+  },
+  "target_jitter_50x": {
+    "mean": 18.0,
+    "min": 18,
+    "max": 18,
+    "all_equal": true
+  },
+  "target_repeat_identity": [
+    100,
+    100,
+    100,
+    18
+  ],
+  "baseline_csls_column": {
+    "same_code_all_four": 18,
+    "same_and_mutually_unique": 18,
+    "correct_and_same_and_unique": 18
+  },
+  "handoff_best_before": 19,
+  "delta_vs_handoff": -1,
+  "target_r4_previously_inspected_exploratory": true,
+  "production_v5_changed": false,
+  "script_sha256": "26376c72a5e37c6b4ab161197a23d2846f67b7f18e78ad818bc5dd97dba32446"
+}
