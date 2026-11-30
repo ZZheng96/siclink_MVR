@@ -82,7 +82,9 @@
 ```powershell
 .\.venv\Scripts\python.exe -B -m py_compile src\final.py test\evaluate_final.py
 .\.venv\Scripts\python.exe -B test\collect_results.py
-.\.venv\Scripts\python.exe -B -u src\final.py --device cuda --reranker-run-name mlp_encoding_task2_rerank_task3_soft_v5
+# 复用已有 checkpoint，只补训缺失 seed，并重新打包（run-name 必须是新目录）
+.\.venv\Scripts\python.exe -B -m src.final --config srcinal_config.json --run-name <new_run_name> --skip-existing
+.\.venv\Scripts\python.exe -B test\90_submissionerify.py test\90_submissionrtifacts\<new_run_name>\kaggle_submission.zip
 ```
 
 完整评估与打包命令参数先读各自 `argparse`，不要凭记忆运行。生产改动后需回归合成/公开评估，并重新打包、校验条目和哈希；不得直接覆盖历史已提交包。

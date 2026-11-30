@@ -1,0 +1,113 @@
+{
+  "name": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
+  "models": {
+    "task1/mice1": {
+      "samples": 54960,
+      "epochs": 8,
+      "seed": 42,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task1\\mice1\\regressor.pt"
+    },
+    "task1/mice2": {
+      "samples": 54960,
+      "epochs": 11,
+      "seed": 42,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task1\\mice2\\regressor.pt"
+    },
+    "task2/mice1": {
+      "samples": 54960,
+      "epochs": 7,
+      "seed": 42,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task2\\mice1\\classifier.pt"
+    },
+    "task2/mice1/seed202": {
+      "samples": 54960,
+      "epochs": 7,
+      "seed": 202,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task2\\mice1\\classifier_seed202.pt"
+    },
+    "task2/mice1/seed777": {
+      "samples": 54960,
+      "epochs": 7,
+      "seed": 777,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task2\\mice1\\classifier_seed777.pt"
+    },
+    "task2/mice2": {
+      "samples": 54960,
+      "epochs": 4,
+      "seed": 42,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task2\\mice2\\classifier.pt"
+    },
+    "task2/mice2/seed202": {
+      "samples": 54960,
+      "epochs": 4,
+      "seed": 202,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task2\\mice2\\classifier_seed202.pt"
+    },
+    "task2/mice2/seed777": {
+      "samples": 54960,
+      "epochs": 4,
+      "seed": 777,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task2\\mice2\\classifier_seed777.pt"
+    },
+    "task2/reranker": {
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\listwise_cnn.pt",
+      "checkpoint_sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+      "manifest": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\reranker_provenance.json"
+    },
+    "task3/mice1": {
+      "samples": 43968,
+      "epochs": 7,
+      "seed": 42,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task3\\mice1\\classifier.pt"
+    },
+    "task3/mice1/seed202": {
+      "samples": 43968,
+      "epochs": 7,
+      "seed": 202,
+      "status": "trained",
+      "final_train_loss": 4.492301490456083,
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task3\\mice1\\classifier_seed202.pt"
+    },
+    "task3/mice1/seed777": {
+      "samples": 43968,
+      "epochs": 7,
+      "seed": 777,
+      "status": "trained",
+      "final_train_loss": 4.4773203164035404,
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task3\\mice1\\classifier_seed777.pt"
+    },
+    "task3/mice2": {
+      "samples": 43968,
+      "epochs": 7,
+      "seed": 42,
+      "status": "skipped",
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task3\\mice2\\classifier.pt"
+    },
+    "task3/mice2/seed202": {
+      "samples": 43968,
+      "epochs": 7,
+      "seed": 202,
+      "status": "trained",
+      "final_train_loss": 5.115741384081445,
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task3\\mice2\\classifier_seed202.pt"
+    },
+    "task3/mice2/seed777": {
+      "samples": 43968,
+      "epochs": 7,
+      "seed": 777,
+      "status": "trained",
+      "final_train_loss": 5.122561082742794,
+      "checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\task3\\mice2\\classifier_seed777.pt"
+    }
+  }
+}
