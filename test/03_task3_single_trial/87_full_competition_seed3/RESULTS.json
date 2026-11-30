@@ -1,0 +1,109 @@
+{
+  "experiment": "87_full_competition_seed3",
+  "scope": "fixed public split; Task1/Task2 frozen v5 anchors; Task3 end-to-end rerun with seeds [42,202,777]",
+  "config": "test\\03_task3_single_trial\\87_full_competition_seed3\\config_task3_seed3.json",
+  "config_sha256": "8e71761fd5eb5fd43b3c7c1712b3bf3ac4c456a6f3dcabb671b8a469e43820d5",
+  "protocol": {
+    "source": "test/evaluate_final.py public_protocol and src.final train_task/predict_task",
+    "heldout_historically_reused": true,
+    "pristine_confirmation": false,
+    "official_metric": "OCF PNG parity",
+    "task3_models": "trained from empty cache; 2 mice x 3 seeds",
+    "oracle_computed": false
+  },
+  "v5": {
+    "task1": {
+      "tune_final_ocf": 16.81193114696678,
+      "heldout_final_ocf": 18.437061915748913
+    },
+    "task2": {
+      "tune_final_ocf": 25.007632684652084,
+      "heldout_final_ocf": 23.824141005605483
+    },
+    "task3": {
+      "tune_final_ocf": 17.555725735517292,
+      "heldout_final_ocf": 16.7598316835003
+    },
+    "three_task_equal_weight_tune": 19.791763189045387,
+    "three_task_equal_weight_heldout": 19.67367820161823
+  },
+  "candidate_task3_seed3": {
+    "task1": {
+      "tune_final_ocf": 16.81193114696678,
+      "heldout_final_ocf": 18.437061915748913,
+      "changed": false
+    },
+    "task2": {
+      "tune_final_ocf": 25.007632684652084,
+      "heldout_final_ocf": 23.824141005605483,
+      "changed": false
+    },
+    "task3": {
+      "tune_final_ocf": 18.079839018246435,
+      "heldout_final_ocf": 17.459413611006568,
+      "changed": true,
+      "seeds": [
+        42,
+        202,
+        777
+      ]
+    },
+    "three_task_equal_weight_tune": 19.966467616621767,
+    "three_task_equal_weight_heldout": 19.906872177453653
+  },
+  "delta": {
+    "task3_tune": 0.524113282729143,
+    "task3_heldout": 0.6995819275062694,
+    "three_task_tune": 0.17470442757637983,
+    "three_task_heldout": 0.23319397583542312
+  },
+  "pass_rule_exp75": {
+    "heldout_up_both_mice": true,
+    "tune_within_tolerance": true,
+    "heldout_blocks_non_negative": 7,
+    "advance": true
+  },
+  "heldout_batch16_metrics": {
+    "n": 4096,
+    "ocf_mean": 17.459413611006568,
+    "ocf_std": 13.799258449935595,
+    "groups": {
+      "mice1/session1": {
+        "n": 512,
+        "ocf_mean": 18.516961234306123
+      },
+      "mice1/session2": {
+        "n": 512,
+        "ocf_mean": 18.72717448518984
+      },
+      "mice1/session3": {
+        "n": 512,
+        "ocf_mean": 17.85709898653065
+      },
+      "mice1/session4": {
+        "n": 512,
+        "ocf_mean": 19.021428255217458
+      },
+      "mice2/session1": {
+        "n": 512,
+        "ocf_mean": 16.63617139402023
+      },
+      "mice2/session2": {
+        "n": 512,
+        "ocf_mean": 15.427437305162295
+      },
+      "mice2/session3": {
+        "n": 512,
+        "ocf_mean": 17.18380654577113
+      },
+      "mice2/session4": {
+        "n": 512,
+        "ocf_mean": 16.305230681854816
+      }
+    },
+    "group_macro_mean": 17.459413611006568,
+    "metric": "official_ocf_png_parity"
+  },
+  "interpretation": "Under the frozen public protocol, the complete three-task solution is higher than v5: heldout average +0.2332 OCF, driven entirely by Task3 seed averaging (+0.6996). This is not a Kaggle score and not pristine confirmation. Production config/submission unchanged.",
+  "production_v5_changed": false
+}

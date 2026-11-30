@@ -355,6 +355,28 @@ v5 固定公开 heldout 三任务等权平均为 **19.67368**，只用于同协�
 
 **边界**：m1s1 R4 已被历史探索反复查看，不是 pristine blind test；本结果只是固定公开 train 的 screening，不是 Kaggle/Private 分数。生产 v5 与提交包未变。**三分支 transfer-head 净收益 +4；继续提升需要新的表征/训练目标，而不是继续堆同族线性/MLP head。**
 
+## 6.8 完整三任务协议验证：Task3 三种子优于 v5（实验 87，2026-11-30）
+
+**结论：在固定 public split / 官方 OCF 口径下，完整三任务等权方案优于 v5。**
+
+| 方案 | tune 三任务均分 | heldout 三任务均分 |
+|---|---:|---:|
+| v5 | 19.791763 | 19.673678 |
+| v5 + Task3 seeds `[42,202,777]` | 19.966468 | **19.906872** |
+| Δ | +0.174704 | **+0.233194** |
+
+Task3 单项：tune `17.555726 → 18.079839`（+0.524113），heldout `16.759832 → 17.459414`（**+0.699582**）。Task1/Task2 保持 v5 冻结配置和固定锚点不变。
+
+**协议**：
+- 使用 `test/evaluate_final.py` 的固定 public split；Task3 从空缓存端到端训练 2 mice × 3 seeds，官方 OCF PNG parity。
+- heldout batch=16 精确复现 exp75 记录：tune `18.079839018246435`，heldout `17.459413611006568`。
+- exp75 预注册门槛通过：两鼠 heldout 均上升、7/8 mouse-session blocks 非负、tune 未变差。
+- 本次没有重算 Task3 oracle；最终预测 OCF 不依赖 oracle。
+
+**入口**：`test/03_task3_single_trial/87_full_competition_seed3/`（README、RESULTS.json、候选配置、final-only evaluator、heldout batch16 结果）。
+
+**边界**：heldout 已被历史实验复用，不是 pristine confirmation；这是 public train 的固定 split OCF，不是 Kaggle/Private 分数。`src/final_config.json` 尚未改为三种子，生产提交包未变。**下一步若采纳，应把 `task3.seeds=[42,202,777]` 写进生产配置，全量重训、重新打包、校验哈希，并提交 Kaggle 获取真实 Public/Private 反馈。**
+
 ## 7. 建议的下一项可证伪工作
 
 
