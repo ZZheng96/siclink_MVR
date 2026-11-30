@@ -83,8 +83,10 @@
 .\.venv\Scripts\python.exe -B -m py_compile src\final.py test\evaluate_final.py
 .\.venv\Scripts\python.exe -B test\collect_results.py
 # 复用已有 checkpoint，只补训缺失 seed，并重新打包（run-name 必须是新目录）
-.\.venv\Scripts\python.exe -B -m src.final --config srcinal_config.json --run-name <new_run_name> --skip-existing
-.\.venv\Scripts\python.exe -B test\90_submissionerify.py test\90_submissionrtifacts\<new_run_name>\kaggle_submission.zip
+.\.venv\Scripts\python.exe -B -m src.final --config src
+inal_config.json --run-name <new_run_name> --skip-existing
+.\.venv\Scripts\python.exe -B test\90_submission
+erify.py test\90_submissionrtifacts\<new_run_name>\kaggle_submission.zip
 ```
 
 完整评估与打包命令参数先读各自 `argparse`，不要凭记忆运行。生产改动后需回归合成/公开评估，并重新打包、校验条目和哈希；不得直接覆盖历史已提交包。
@@ -414,7 +416,7 @@ Task3 单项：tune `17.555726 → 18.079839`（+0.524113），heldout `16.75983
 
 ## 8. Git 与当前运行状态
 
-- 最新（2026-11-30）：`69dcb66` 记录阴性表征实验；`2180537`/`aba3c9a` 已由他人提交到 origin，本地当前仅领先 1 个提交（按用户要求不再处理推送）。更早：`02ab939` 三分支 23/100、`5ca70f2` 记录 23/100、`7bef7c9` 记录四分支 25/100 screening 及负验证、`708f3c1` 澄清 screening/validation、`24f9abd` 记录七折联合选择 target 18 的负结果。提交均在本地；`main` 领先 `origin/main` 5 个提交。SSH remote 已确认，但 `git@github.com`/`ssh.github.com:22/443` 当前均连接超时/重置，需网络恢复后重试 `git push origin main`。
+- 最新（2026-11-30）：`9661895` 修正生产打包命令并记录模型 manifest；`f90a4e9` 生成 Task3 三种子候选生产包；`8174ad9` 清理空日志；`23814b0` 完整三任务协议验证 Task3 三种子优于 v5；`c424ebc` 记录全量 2748 阴性；`cb2da64`/`69dcb66` 记录表征级阴性实验。本地 `main` 领先 `origin/main` 7 个提交，按用户要求未推送。候选包 `kaggle_submission.zip` SHA256 `829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126`，已通过 30,200 条本地校验，但**尚未提交 Kaggle**。
 - 近期（2026-11-29）：`ab00586` 实验 86 clean transfer-head 记录、**`17cbbc7` 6 配置集成 + 堆叠**、`5cda176` 一对一分配先验、`330d7e7` 滤波/频域、`48ad852` 限定 100 候选、`033aae5` 分段变换、`a312450` 互不重复口径、`b909ce7` 3/4 与置换对照、`eda0a37` 交叉拟合上限、`f86eb67` 稳定性特征族、`7bef354` 分档对照、`aa224e0` 时序特征、`f294934` 噪声白化计数。
 - 更早（2026-11-28）：`fc4b13e` HANDOFF 记录 85 号结果；`8d62d85` 实验 85 Task1 多种子未通过；`f89135d` Task1 多种子预注册；`736a41e` HANDOFF 补记 84；`38fbeef` 实验 84 四折交叉拟合；`8b6bd68` HANDOFF 更新 69–83 + 84 预注册；`94d8434` Task3 重排器未采纳；`4311f3b` 重排器预注册；`78e846d` 实验 82 否定 PCA 截断；`7a0b218` 实验 81 维度；`b6b6933` 实验 80 噪声中性复评；`99dee7c` 实验 79 分配噪声带；`1e3891e` 实验 78 确定性与缩放敏感性；`64a7f0d` 实验 77 否定 trial_z；`9f85322` 实验 76 特征有效性；`7704d05` 实验 75 采纳三种子；`18204b8` 实验 74 否定验证器；`2751065` 实验 73 候选召回；`c5d8190` 本地 DINO 权重 + ignore；`1549018` 实验 71 DINO 特征；`3e3fa12` 实验 70 字形特征探针；`4f9953e` 实验 69 跨时段。
 - 更早：`7fc8587`（test 分组整理）、`f49f61c`、`41431b3`、`202eb41`（实验 66）、`107efb3`（实验 67）；实验 63 `1918cee`、62 `b77b11a`、61 `7f61925`、60 `2f5676a`、59 `ecae7fb`、58 `a85b915`、57 `4be8f17`、56 `a57df61`、55 `bb65d8d`/`dbd6c11`、54 `7a1e4bf`、53 `f1baae7`/`a591bcc`。
