@@ -1,0 +1,7 @@
+{
+  "task": "task2/reranker",
+  "operation": "loaded_for_prediction",
+  "source_checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\listwise_cnn.pt",
+  "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+  "size_bytes": 166214
+}

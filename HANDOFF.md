@@ -29,12 +29,18 @@
 
 真实分数和用户回报记录位于 `test/90_submission/kaggle_scores.json`。v5 同时改变 Task 2 reranker 和 Task 3 soft 融合，**不能把 +0.70973 单独归因于某任务**。不要用两个提交点拟合本地→Kaggle 的线性映射或固定比例。
 
-**已通过配对但尚未接入生产的唯一改动：Task3 三种子平均**（`task3.seeds = [42, 202, 777]`）。固定公开协议下 base 17.555726/16.759832 → seed3 18.079839/17.459414，两鼠 +1.050/+0.349，7/8 组非负；噪声中性口径复评仍 +0.556。`src/final_config.json` 目前仍是单种子，尚未重训打包，也没有新 Kaggle 成绩。详见实验 75/80。
+**Task3 三种子已通过完整三任务协议并打包为候选生产包**（`task3.seeds = [42, 202, 777]`）。固定公开协议下 base 17.555726/16.759832 → seed3 18.079839/17.459414，两鼠 +1.050/+0.349，7/8 组非负；三任务 heldout 等权均分 19.673678 → **19.906872**（+0.233194）。候选包：
+- `test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3/kaggle_submission.zip`
+- ZIP SHA256 `829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126`
+- content SHA256 `9833d9fc3fa6ec19f66b5c450d4cfe9a5c5ef591364e9ebb3a46fc75268ea5be`
+- 30,200 samples；Task1/Task2 与 v5 逐张相同，Task3 16,011 张改变。
+- `src/final_config.json` 已切到三种子；v5 配置备份为 `src/final_config_v5.json`。
+- **尚未上传 Kaggle，也没有新 Public/Private 分数**；真实最高提交分仍是 v5 的 21.80563。
 
 ## 3. 代码与评估入口
 
 - `src/final.py`：完整训练、公开评估、全量重训和 Kaggle 打包；公共 `train_task` / `predict_task` 供评估复用。
-- `src/final_config.json`：v5 配置。Task 2 为 MLP+encoding+OOF CNN reranker；Task 3 为 MLP+encoding+softmax DCT continuous 等权 row-z 融合。
+- `src/final_config.json`：当前候选生产配置 `mlp_encoding_task2_rerank_task3_soft_v5_task3seed3`。Task 2 为 MLP+encoding+OOF CNN reranker；Task 3 为 MLP+encoding+softmax DCT continuous 等权 row-z 融合，训练 seeds `[42,202,777]`。历史 v5 单种子配置在 `src/final_config_v5.json`。
 - `test/evaluate.py`：评估已有 `predictions.npz`，使用官方 OCF。
 - `test/evaluate_final.py`：固定公开 split 下端到端训练、预测和 final/oracle OCF，显式记录 reranker 来源和 SHA256。
 - `test/collect_results.py`：按任务、协议、鼠/日分组汇总 final 与 oracle，区分未评估 heldout 和历史结果；不要把跨协议最佳值拼成虚拟提交分。
@@ -375,9 +381,18 @@ Task3 单项：tune `17.555726 → 18.079839`（+0.524113），heldout `16.75983
 
 **入口**：`test/03_task3_single_trial/87_full_competition_seed3/`（README、RESULTS.json、候选配置、final-only evaluator、heldout batch16 结果）。
 
-**边界**：heldout 已被历史实验复用，不是 pristine confirmation；这是 public train 的固定 split OCF，不是 Kaggle/Private 分数。`src/final_config.json` 尚未改为三种子，生产提交包未变。**下一步若采纳，应把 `task3.seeds=[42,202,777]` 写进生产配置，全量重训、重新打包、校验哈希，并提交 Kaggle 获取真实 Public/Private 反馈。**
+**生产接入（2026-11-30）**：
+- `src/final_config.json` 已改为 Task3 seeds `[42,202,777]`，v5 配置备份为 `src/final_config_v5.json`。
+- 复用 v4 的 Task1/Task2 全量模型和 Task3 seed42；只补训 Task3 seed202/777，重建 Task3 编码原型。
+- 生成新包 `mlp_encoding_task2_rerank_task3_soft_v5_task3seed3`，`verify.py` 通过：30,200 张 64×64 二值 PNG、30,200 个唯一 sample ID、无重复/缺失。
+- Task1/Task2 与 v5 提交 CSV 逐条完全相同；Task3 有 16,011/21,984 条改变。
+- 新包与校验细节：`test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3/verification.json`；待提交登记在 `test/90_submission/pending_submissions.json`。
+
+**边界**：heldout 已被历史实验复用，不是 pristine confirmation；这是 public train 的固定 split OCF 和本地打包验证，不是 Kaggle/Private 分数。**下一步是将新包提交 Kaggle，以真实 Public/Private 反馈决定是否保留 Task3 三种子；失败可回退 v5 包。**
 
 ## 7. 建议的下一项可证伪工作
+
+**当前唯一待执行动作（2026-11-30）**：提交候选包 `mlp_encoding_task2_rerank_task3_soft_v5_task3seed3` 到 Kaggle，记录 Public OCF，并与 v5 的 21.80563 做单点配对。候选包已在本地通过 30,200 条完整性校验，ZIP/content SHA256 见第 2 节。没有在线提交前的任何新 Kaggle 分数。
 
 
 

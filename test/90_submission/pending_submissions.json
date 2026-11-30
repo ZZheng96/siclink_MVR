@@ -1,0 +1,25 @@
+[
+  {
+    "run_name": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
+    "status": "packaged_unsubmitted",
+    "config": "src/final_config.json",
+    "config_backup_v5": "src/final_config_v5.json",
+    "candidate_config": "src/final_config_task3_seed3.json",
+    "archive": "test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3/kaggle_submission.zip",
+    "archive_sha256": "829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126",
+    "content_sha256": "9833d9fc3fa6ec19f66b5c450d4cfe9a5c5ef591364e9ebb3a46fc75268ea5be",
+    "samples": 30200,
+    "task_counts": {
+      "task1": 2720,
+      "task2": 5496,
+      "task3": 21984
+    },
+    "local_verification": "PASS",
+    "fixed_public_split_expected_gain": {
+      "task3_heldout_ocf": 0.699581927506268,
+      "three_task_heldout_mean": 0.23319397583542312
+    },
+    "kaggle_score": null,
+    "submitted": false
+  }
+]

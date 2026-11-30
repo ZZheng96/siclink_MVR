@@ -1,0 +1,86 @@
+{
+  "png_archive": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\submission_png.zip",
+  "kaggle_archive": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\kaggle_submission.zip",
+  "kaggle_sha256": "829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126",
+  "samples": 30200,
+  "task2_reranker": {
+    "task": "task2/reranker",
+    "operation": "loaded_for_prediction",
+    "source_checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\listwise_cnn.pt",
+    "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+    "size_bytes": 166214
+  },
+  "name": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
+  "models_run_name": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
+  "task2_reranker_run_name": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
+  "task2_reranker_checkpoint": "D:\\WORK\\siclink\\test\\90_submission\\artifacts\\mlp_encoding_task2_rerank_task3_soft_v5_task3seed3\\models\\listwise_cnn.pt",
+  "task2_reranker_sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+  "verification": {
+    "run": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
+    "samples": 30200,
+    "unique_sample_ids": 30200,
+    "task_counts": {
+      "task1": 2720,
+      "task2": 5496,
+      "task3": 21984
+    },
+    "kaggle_csv_by_task_vs_v5": {
+      "task1": {
+        "same": 2720,
+        "diff": 0
+      },
+      "task2": {
+        "same": 5496,
+        "diff": 0
+      },
+      "task3": {
+        "same": 5973,
+        "diff": 16011
+      }
+    },
+    "kaggle_submission_sha256": "829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126",
+    "kaggle_submission_bytes": 6978875,
+    "config": "src\\final_config_task3_seed3.json",
+    "config_sha256": "6cf2c885d200d07093c6c70beb4439e70f3148c0707608ed812c9b675c86efb1",
+    "task3_checkpoints": {
+      "mice1/classifier.pt": {
+        "sha256": "5038d70fafae3114ba5ef79d658cf0bbe265cf69a3c6e22996984bb9a248caa3",
+        "bytes": 8077218
+      },
+      "mice1/classifier_seed202.pt": {
+        "sha256": "c4c7da01e595bc4965e714a3186e3b2bc51fe8a93d38f696fba04fe9ed0af657",
+        "bytes": 8077458
+      },
+      "mice1/classifier_seed777.pt": {
+        "sha256": "5c9aa032854fb073512e38e796cabd932a20da89dc2622b3802ae9b82d173a90",
+        "bytes": 8077458
+      },
+      "mice2/classifier.pt": {
+        "sha256": "cd942eccad4c5f2b10cb1651bc4051f19dbc778d35f71064b4e3e6b6bfe8e158",
+        "bytes": 7501602
+      },
+      "mice2/classifier_seed202.pt": {
+        "sha256": "5bd021999a3af0428c826c286f0c7b34063cba7326789d97df12330627e0def9",
+        "bytes": 7501714
+      },
+      "mice2/classifier_seed777.pt": {
+        "sha256": "d647f282a20dc2ac775b9f971a28973bb0d35eb60437beb3a207fb460145e4e3",
+        "bytes": 7501714
+      }
+    },
+    "png_archive_sha256": "8721f67ea8ac61c3ccccad2184445db9fcd7809d67cbefef44aa1ae2cfdbc7fb",
+    "png_entries": 30200,
+    "files": {
+      "kaggle_submission.zip": {
+        "sha256": "829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126",
+        "bytes": 6978875
+      },
+      "submission_png.zip": {
+        "sha256": "8721f67ea8ac61c3ccccad2184445db9fcd7809d67cbefef44aa1ae2cfdbc7fb",
+        "bytes": 12591691
+      }
+    },
+    "content_sha256": "9833d9fc3fa6ec19f66b5c450d4cfe9a5c5ef591364e9ebb3a46fc75268ea5be",
+    "verify_script": "test/90_submission/verify.py PASS"
+  }
+}

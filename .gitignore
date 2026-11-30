@@ -24,6 +24,7 @@ test/**/artifacts/**
 !test/**/artifacts/**/run_summary.json
 !test/**/artifacts/**/training_summary.json
 !test/**/artifacts/**/artifact_manifest.json
+!test/**/artifacts/**/verification.json
 !test/**/artifacts/**/reranker_provenance.json
 test/**/predictions/
 test/**/logs/
