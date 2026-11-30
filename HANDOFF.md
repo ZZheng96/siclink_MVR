@@ -343,6 +343,14 @@ v5 固定公开 heldout 三任务等权平均为 **19.67368**，只用于同协�
 - `train_transfer_heads.py`、`evaluate.py`、`RESULTS.json`、`predictions.npz`
 - `data/derived/transfer_head_v1/` 为训练缓存（gitignored）。
 
+**进一步表征级尝试（全部阴性）**：
+- 新训练 all-R4 50ms 2748-class backbone：dev ensemble `[17,13,23]`，target 11，融合最优权重为 0；
+- 25+50ms raw counts 100-class contrastive MLP：dev `[11,7,10]`，融合最优权重为 0；
+- e53_50e9 全模型 fine-tune 到 100 类：dev `[17,8,14]`，融合最优权重为 0；
+- glyph similarity smoothing：dev `[28,24,26]`，target 仍 23；
+- m1+m2 7 折 maximin 选权重：target 18。
+结论：head stacking、浅层校准和这些新 backbone/fine-tune 均无可验证增益；当前 canonical 23 与最佳观测 25 都只能算 screening。证据在 `test/68_repeat_split/86_transfer_head_soup/exploratory/NEGATIVE_REPRESENTATION_RESULTS.json`。
+
 **边界**：m1s1 R4 已被历史探索反复查看，不是 pristine blind test；本结果只是固定公开 train 的 screening，不是 Kaggle/Private 分数。生产 v5 与提交包未变。**三分支 transfer-head 净收益 +4；继续提升需要新的表征/训练目标，而不是继续堆同族线性/MLP head。**
 
 ## 7. 建议的下一项可证伪工作
@@ -365,7 +373,7 @@ v5 固定公开 heldout 三任务等权平均为 **19.67368**，只用于同协�
 
 ## 8. Git 与当前运行状态
 
-- 最新（2026-11-30）：`02ab939` 三分支 23/100、`5ca70f2` 记录 23/100、`7bef7c9` 记录四分支 25/100 screening 及负验证、`708f3c1` 澄清 screening/validation、`24f9abd` 记录七折联合选择 target 18 的负结果。提交均在本地；`main` 领先 `origin/main` 5 个提交。SSH remote 已确认，但 `git@github.com`/`ssh.github.com:22/443` 当前均连接超时/重置，需网络恢复后重试 `git push origin main`。
+- 最新（2026-11-30）：`69dcb66` 记录阴性表征实验；`2180537`/`aba3c9a` 已由他人提交到 origin，本地当前仅领先 1 个提交（按用户要求不再处理推送）。更早：`02ab939` 三分支 23/100、`5ca70f2` 记录 23/100、`7bef7c9` 记录四分支 25/100 screening 及负验证、`708f3c1` 澄清 screening/validation、`24f9abd` 记录七折联合选择 target 18 的负结果。提交均在本地；`main` 领先 `origin/main` 5 个提交。SSH remote 已确认，但 `git@github.com`/`ssh.github.com:22/443` 当前均连接超时/重置，需网络恢复后重试 `git push origin main`。
 - 近期（2026-11-29）：`ab00586` 实验 86 clean transfer-head 记录、**`17cbbc7` 6 配置集成 + 堆叠**、`5cda176` 一对一分配先验、`330d7e7` 滤波/频域、`48ad852` 限定 100 候选、`033aae5` 分段变换、`a312450` 互不重复口径、`b909ce7` 3/4 与置换对照、`eda0a37` 交叉拟合上限、`f86eb67` 稳定性特征族、`7bef354` 分档对照、`aa224e0` 时序特征、`f294934` 噪声白化计数。
 - 更早（2026-11-28）：`fc4b13e` HANDOFF 记录 85 号结果；`8d62d85` 实验 85 Task1 多种子未通过；`f89135d` Task1 多种子预注册；`736a41e` HANDOFF 补记 84；`38fbeef` 实验 84 四折交叉拟合；`8b6bd68` HANDOFF 更新 69–83 + 84 预注册；`94d8434` Task3 重排器未采纳；`4311f3b` 重排器预注册；`78e846d` 实验 82 否定 PCA 截断；`7a0b218` 实验 81 维度；`b6b6933` 实验 80 噪声中性复评；`99dee7c` 实验 79 分配噪声带；`1e3891e` 实验 78 确定性与缩放敏感性；`64a7f0d` 实验 77 否定 trial_z；`9f85322` 实验 76 特征有效性；`7704d05` 实验 75 采纳三种子；`18204b8` 实验 74 否定验证器；`2751065` 实验 73 候选召回；`c5d8190` 本地 DINO 权重 + ignore；`1549018` 实验 71 DINO 特征；`3e3fa12` 实验 70 字形特征探针；`4f9953e` 实验 69 跨时段。
 - 更早：`7fc8587`（test 分组整理）、`f49f61c`、`41431b3`、`202eb41`（实验 66）、`107efb3`（实验 67）；实验 63 `1918cee`、62 `b77b11a`、61 `7f61925`、60 `2f5676a`、59 `ecae7fb`、58 `a85b915`、57 `4be8f17`、56 `a57df61`、55 `bb65d8d`/`dbd6c11`、54 `7a1e4bf`、53 `f1baae7`/`a591bcc`。
