@@ -1,0 +1,27 @@
+{
+  "protocol": "canonical m2-trained transfer soup + clean m1-only branch",
+  "target": "m1s1R4",
+  "m1only_weight": 0.375,
+  "dev_selection": "max mean/min robust 4/4 on clean m1 s2-s4; selected w=0.375, dev [23,24,26] mean 24.333 min 23",
+  "target_result": {
+    "same_code_all_four": 23,
+    "same_and_mutually_unique": 23,
+    "correct_and_same_and_unique": 23
+  },
+  "target_repeat_identity": [
+    100,
+    100,
+    100,
+    23
+  ],
+  "baseline_csls_column": {
+    "same_code_all_four": 18,
+    "same_and_mutually_unique": 18,
+    "correct_and_same_and_unique": 18
+  },
+  "handoff_best_before": 19,
+  "delta_vs_handoff": 4,
+  "target_r4_previously_inspected_exploratory": true,
+  "production_v5_changed": false,
+  "script_sha256": "d6c6db1c881fb6cced28b6d780f95878bd6926730f62cdaa1da77186ce67bf00"
+}

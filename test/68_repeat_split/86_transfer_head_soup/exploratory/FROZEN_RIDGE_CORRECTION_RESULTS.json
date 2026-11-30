@@ -1,0 +1,27 @@
+{
+  "protocol": "canonical linear soup + clean all-m1 ridge correction",
+  "target": "m1s1R4",
+  "ridge_weight": -0.25,
+  "dev_selection": "max mean/min robust 4/4 on clean m1 s2-s4; selected w=-0.25 with dev [23,24,23] mean 23.333 min 23",
+  "target_result": {
+    "same_code_all_four": 20,
+    "same_and_mutually_unique": 20,
+    "correct_and_same_and_unique": 20
+  },
+  "target_repeat_identity": [
+    100,
+    100,
+    100,
+    20
+  ],
+  "baseline_csls_column": {
+    "same_code_all_four": 18,
+    "same_and_mutually_unique": 18,
+    "correct_and_same_and_unique": 18
+  },
+  "handoff_best_before": 19,
+  "delta_vs_handoff": 1,
+  "target_r4_previously_inspected_exploratory": true,
+  "production_v5_changed": false,
+  "script_sha256": "783cc182ded702cad6fdf99ab6c783fc64d2cfa8e6b58b963188fec37b1534db"
+}

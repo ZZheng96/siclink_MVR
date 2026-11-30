@@ -1,16 +1,7 @@
-﻿"""Canonical experiment 86 evaluator.
+﻿"""Canonical experiment 86 evaluator: clean three-branch transfer ensemble.
 
-Protocol (frozen before target evaluation):
-  * clean development: m1 session2-4 R4 only; m1s1 R4 never used to fit or select.
-  * base: class-z(csls)+class-z(column)+b0*class-z(c0 logits)
-          +b4*class-z(c4 logits)+bm*class-z(mean6 logits).
-  * head: transfer linear 512->100 heads, 18 production banks x 12 seeds,
-          trained with all m1 R1-3, m1 s2-s4 R4, and all m2 repeats.
-  * select base variant by mean/min robust 4/4 on clean m1 dev; base
-    variants within 1.0 point of both maxima are averaged (variant soup).
-  * per variant, weights within 1.0 dev point of its best are averaged.
-  * robust assignment = average of Hungarian solutions under scale-relative
-    Gaussian tie-breaks (eps=1e-3); final J=100.
+Selection is greedy maximin on the three clean m1 dev blocks (s2-s4 R4).
+Target m1s1 R4 is not used to fit any head or choose any weight.
 """
 import hashlib
 import json
@@ -24,24 +15,18 @@ K = 100
 EPS = 1e-3
 DEV_J = 20
 FINAL_J = 100
-SEED = 20261129
-VARIANT_BAND = 1.0
-WEIGHT_BAND = 1.0
-WEIGHTS = np.arange(0.0, 2.5001, 0.125)
+RNG_SEED = 20261129
+WEIGHT_GRID = np.arange(-2.0, 2.0001, 0.125)
+DEV_SESSIONS = (1, 2, 3)
 
 base_arrays = np.load(HERE / "base_scores.npz")
 logit_arrays = np.load(HERE / "config_logits.npz")
-head_arrays = np.load(HERE / "transfer_linear_allm1_scores.npz")
-DEV_HEADS = head_arrays["R4"][:, 3]       # fold x K x K; folds 1-3 are dev
-TARGET_HEADS = head_arrays["TGT"]         # repeat x K x K
-
-
-def sha_file(path):
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+linear_all = np.load(HERE / "transfer_linear_allm1_scores.npz")
+linear_m1 = np.load(HERE / "transfer_linear_m1only_scores.npz")
+mlp_all = np.load(HERE / "transfer_mlp_allm1_scores.npz")
+variant_spec = json.loads((HERE / "base_variant_soup.json").read_text(
+    encoding="utf-8"))
+VARIANTS = variant_spec["selected_variants"]
 
 
 def zscore(a):
@@ -56,6 +41,17 @@ def base_score(session, repeat, b0, b4, bm):
             + b0 * zscore(logit_arrays["c0"][session, repeat])
             + b4 * zscore(logit_arrays["c4"][session, repeat])
             + bm * zscore(logit_arrays["mean6"][session, repeat]))
+
+
+def linear_soup(session, repeat, head_scores):
+    mats = []
+    for v in VARIANTS:
+        m = np.mean([
+            base_score(session, repeat, v["b0"], v["b4"], v["bm"])
+            + w * head_scores for w in v["weight_soup"]
+        ], axis=0)
+        mats.append(zscore(m))
+    return np.mean(mats, axis=0)
 
 
 def robust_assignment(score, draws, rng):
@@ -90,61 +86,67 @@ def tally(pred):
     }
 
 
+def select_weight(score_fn, label):
+    rng = np.random.default_rng(RNG_SEED)
+    rows = []
+    for w in WEIGHT_GRID:
+        acc = [accuracy(score_fn(s, float(w)), rng) for s in DEV_SESSIONS]
+        rows.append({
+            "weight": float(w),
+            "dev": acc,
+            "dev_mean": float(np.mean(acc)),
+            "dev_min": int(min(acc)),
+        })
+    # Maximin, then mean, then smallest absolute weight; deterministic.
+    chosen = max(rows, key=lambda r: (r["dev_min"], r["dev_mean"],
+                                      -abs(r["weight"])))
+    return chosen, rows
+
+
 def main():
-    variants = []
-    for b0 in (0.0, 0.1, 0.2, 0.3, 0.4):
-        for b4 in (0.0, 0.1, 0.2, 0.3):
-            for bm in (0.0, 0.1, 0.2):
-                rng = np.random.default_rng(SEED)
-                candidates = []
-                for w in WEIGHTS:
-                    acc = [accuracy(base_score(s, 3, b0, b4, bm)
-                                    + w * DEV_HEADS[s], rng)
-                           for s in (1, 2, 3)]
-                    candidates.append((float(w), float(np.mean(acc)), int(min(acc))))
-                best = max(candidates, key=lambda x: (x[1], x[2]))
-                weights = [x[0] for x in candidates
-                           if x[1] >= best[1] - WEIGHT_BAND]
-                variants.append({
-                    "b0": b0, "b4": b4, "bm": bm,
-                    "best_dev_mean": best[1],
-                    "best_dev_min": best[2],
-                    "weight_soup": weights,
-                })
+    # Development branch scores.
+    d_dev = np.stack([zscore(linear_soup(s, 3, linear_all["R4"][s, 3]))
+                      for s in DEV_SESSIONS])
+    m_dev = np.stack([zscore(linear_m1["R4"][s, 3])
+                      for s in DEV_SESSIONS])
+    n_dev = np.stack([zscore(mlp_all["R4"][s, 3])
+                      for s in DEV_SESSIONS])
 
-    max_mean = max(v["best_dev_mean"] for v in variants)
-    max_min = max(v["best_dev_min"] for v in variants)
-    selected = [v for v in variants
-                if v["best_dev_mean"] >= max_mean - VARIANT_BAND
-                and v["best_dev_min"] >= max_min - VARIANT_BAND]
+    chosen_m, table_m = select_weight(
+        lambda s, w: zscore(d_dev[s - 1] + w * m_dev[s - 1]),
+        "m1-only linear")
+    wm = chosen_m["weight"]
+    chosen_n, table_n = select_weight(
+        lambda s, w: zscore(d_dev[s - 1] + wm * m_dev[s - 1]
+                            + w * n_dev[s - 1]),
+        "all-m1 MLP")
+    wn = chosen_n["weight"]
 
-    target_variant_scores = []
-    for v in selected:
-        repeats = []
-        for repeat in range(4):
-            mat = np.mean([
-                base_score(0, repeat, v["b0"], v["b4"], v["bm"])
-                + w * TARGET_HEADS[repeat] for w in v["weight_soup"]
-            ], axis=0)
-            repeats.append(zscore(mat))
-        target_variant_scores.append(np.stack(repeats))
-    target_scores = np.mean(target_variant_scores, axis=0)
-
-    rng = np.random.default_rng(SEED)
-    pred = np.stack([
-        robust_assignment(target_scores[r], FINAL_J, rng) for r in range(4)
+    # Target branch scores, using the same frozen weights.
+    d_target = np.stack([
+        zscore(linear_soup(0, r, linear_all["TGT"][r])) for r in range(4)
     ])
+    m_target = np.stack([zscore(linear_m1["TGT"][r]) for r in range(4)])
+    n_target = np.stack([zscore(mlp_all["TGT"][r]) for r in range(4)])
+    target_scores = np.stack([
+        zscore(d_target[r] + wm * m_target[r] + wn * n_target[r])
+        for r in range(4)
+    ])
+
+    rng = np.random.default_rng(RNG_SEED)
+    pred = np.stack([robust_assignment(target_scores[r], FINAL_J, rng)
+                     for r in range(4)])
     final = tally(pred)
 
     baseline_pred = np.stack([
         robust_assignment(base_score(0, r, 0.0, 0.0, 0.0),
-                          FINAL_J, np.random.default_rng(SEED + 1))
+                          FINAL_J, np.random.default_rng(RNG_SEED + 1))
         for r in range(4)
     ])
     baseline = tally(baseline_pred)
 
     jitter_values = []
-    for seed in range(20):
+    for seed in range(50):
         rng_j = np.random.default_rng(seed)
         p = np.stack([
             robust_assignment(target_scores[r], FINAL_J, rng_j)
@@ -152,27 +154,41 @@ def main():
         ])
         jitter_values.append(tally(p)["same_and_mutually_unique"])
 
+    def sha(name):
+        digest = hashlib.sha256()
+        with (HERE / name).open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1 << 20), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
     result = {
-        "protocol": "fixed c1-c100, transfer-head variant soup",
+        "protocol": "fixed c1-c100 clean three-branch transfer ensemble",
         "target": "mice1/session1/repeat4",
         "kpi": "same code R1-R4 and 100 mutually unique codes",
-        "selection_data": "clean mice1 session2-4 repeat4 only",
-        "target_r4_excluded_from_head_training_and_selection": True,
+        "selection_data": ["m1s2R4", "m1s3R4", "m1s4R4"],
+        "target_r4_used_for_fit_or_selection": False,
         "target_r4_previously_inspected_exploratory": True,
-        "head": "18 production hidden-feature banks x 12 seeds; linear 512->100",
-        "dev_max_mean": max_mean,
-        "dev_max_min": max_min,
-        "selected_variant_count": len(selected),
-        "selected_variants": selected,
+        "branches": {
+            "linear_m2_allm1": "m2-trained 18-bank x 12-seed linear soup",
+            "linear_m1only": "m1-only 18-bank x 12-seed linear branch",
+            "mlp_allm1": "all-m1 6-config x 3-seed MLP branch",
+        },
+        "selected_weights": {
+            "linear_m1only": wm,
+            "mlp_allm1": wn,
+            "selection_rule": "maximize dev minimum, then dev mean, then smaller |w|",
+        },
+        "selected_m1only_dev": chosen_m,
+        "selected_mlp_dev": chosen_n,
         "target_result": final,
         "target_repeat_identity": [
             int((pred[r] == np.arange(K)).sum()) for r in range(4)
         ],
-        "target_jitter_20x": {
+        "target_jitter_50x": {
             "mean": float(np.mean(jitter_values)),
             "min": int(min(jitter_values)),
             "max": int(max(jitter_values)),
-            "values": [int(v) for v in jitter_values],
+            "all_equal": bool(len(set(jitter_values)) == 1),
         },
         "baseline_csls_plus_column": baseline,
         "handoff_best_before": 19,
@@ -181,22 +197,29 @@ def main():
         "production_v5_changed": False,
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "artifact_sha256": {
-            name: sha_file(HERE / name) for name in (
+            name: sha(name) for name in (
                 "base_scores.npz", "config_logits.npz",
-                "transfer_linear_allm1_scores.npz")
+                "transfer_linear_allm1_scores.npz",
+                "transfer_linear_m1only_scores.npz",
+                "transfer_mlp_allm1_scores.npz",
+                "base_variant_soup.json")
         },
+        "dev_table_m1only": table_m,
+        "dev_table_mlp": table_n,
     }
     (HERE / "RESULTS.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")
-    np.savez_compressed(HERE / "predictions.npz",
-                        pred=pred, baseline_pred=baseline_pred,
+    np.savez_compressed(HERE / "predictions.npz", pred=pred,
+                        baseline_pred=baseline_pred,
                         target_scores=target_scores)
     print(json.dumps({
-        "variants": len(selected),
+        "weights": {"m1only_linear": wm, "allm1_mlp": wn},
+        "dev_m1only": chosen_m["dev"],
+        "dev_final": chosen_n["dev"],
         "target": final,
         "baseline": baseline,
-        "jitter": result["target_jitter_20x"]["mean"],
+        "jitter_mean": result["target_jitter_50x"]["mean"],
         "script_sha256": result["script_sha256"],
     }, indent=2))
 

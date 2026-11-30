@@ -309,29 +309,33 @@ v5 固定公开 heldout 三任务等权平均为 **19.67368**，只用于同协�
 
 19 → 30 需要 R4 单次准确率再提 1.6 倍。读出组合、集成、分配先验、跨场次模板均已用尽且错误高度相关。唯一可能突破的是**训练侧**：以跨重复正例的对比损失（SupCon/重复不变性）、泊松抖动与时间弯曲增强重训单次模型，再回到本节的评分脚本复评。任何新方案先看 R4 的 100 类准确率，再报 4/4，避免再次被样本内自洽误导。
 
-## 6.7 固定 c1–c100 transfer-head 实验 86（2026-11-29）
+## 6.7 固定 c1–c100 transfer-head 实验 86（2026-11-29，2026-11-30 更新）
 
 **目标**：在不使用 m1s1 R4 标签/选择的前提下，提升 `mice1/session1/repeat4` 的固定 c1–c100 `4/4 且互不重复`。
 
-**最终 clean 结果：21/100**（R1–R3 仍为 100/100/100 identity，21 个编码全部正确）。同口径 `csls+column` 基线为 18/100，HANDOFF 原最好为 19/100，因此 **+2**。20 组独立数值扰动复评均为 21/100，结果稳定。
+**最终 clean 结果：23/100**（R1–R3 仍为 100/100/100 identity，23 个编码全部正确）。同口径 `csls+column` 基线 18/100，HANDOFF 原最好 19/100，因此 **+4**。50 组独立数值扰动复评全部为 23/100，结果稳定。clean m1 dev `s2/s3/s4 R4` 为 `[28,24,25]`，mean 25.67 / min 24。
 
 **严格协议**：
 - 开发集只使用 `m1 s2/s3/s4 R4`；**m1s1 R4 从所有 head 训练和超参选择中排除**。
-- base = `z(csls)+z(column)+b0*z(e53_10e7)+b4*z(v5_250e7)+bm*z(mean6)`。
-- head = 18 个生产 hidden-feature bank × 12 seeds 的 512→100 线性 transfer head；训练数据为 m1 全部 s R1–R3、m1 s2–s4 R4、m2 全部 repeats，排除 m1s1 R4。
-- 在 clean m1 dev 上按 mean/min robust 4/4 选择权重与 base variant；variant soup 的 dev mean/min 与各自最大值差距 ≤1.0；最终用 100 次 `eps=1e-3*std` 扰动 Hungarian 的频率矩阵再分配。
+- base = `z(csls)+z(column)+b0*z(e53_10e7)+b4*z(v5_250e7)+bm*z(mean6)`；线性主分支保留 10 个 dev-selected base variants 的 score soup。
+- 三分支：
+  1. m2/all-m1 训练的 18-bank × 12-seed 512→100 线性 transfer head；
+  2. m1-only 训练的 18-bank × 12-seed 线性 branch，dev 权重 **0.375**；
+  3. all-m1 训练的 6-config × 3-seed MLP branch，dev 权重 **0.5**。
+- 权重选择规则：clean m1 dev 上 greedy maximin（先最大化最差 session 的 robust 4/4，再 mean，再较小 `|w|`）。
+- 最终用 100 次 `eps=1e-3*std` 扰动 Hungarian 的频率矩阵再分配。
 
-**重要否定记录**：探索中曾出现 24–26/100，但不可采用：
-1. 早期 dev-fold head 训练包含了 m1s1 R4，构成目标标签泄漏；
-2. 100×100 Hungarian 对微小浮点差异高度敏感，单次 24–26 无法在扰动复评中稳定复现。
-重新训练全部 dev heads 并严格排除 m1s1 R4 后，clean 结果稳定为 21。相关无效探索保存在 `test/68_repeat_split/86_transfer_head_soup/exploratory/`，不得引用为成绩。
+**已否定假阳性**：
+1. 早期单次 24–26：dev-fold head 训练包含 m1s1 R4，且 Hungarian 对浮点差异敏感；排除泄漏后不可复现。
+2. cached-logit ridge 曾出现 90+/100：根因是 `(config,row,col)` 直接 reshape 成 `(K,-1)`，把不同 trial 的 logits 混入了同一个特征向量；正确构造需 `transpose(row,config,col)` 后 reshape。该结果已作废。
+相关探索脚本/结果保存在 `test/68_repeat_split/86_transfer_head_soup/exploratory/`，不得引用为成绩。
 
 **入口与结果**：
 - `test/68_repeat_split/86_transfer_head_soup/README.md`
 - `train_transfer_heads.py`、`evaluate.py`、`RESULTS.json`、`predictions.npz`
 - `data/derived/transfer_head_v1/` 为训练缓存（gitignored）。
 
-**边界**：m1s1 R4 已被历史探索反复查看，不是 pristine blind test；本结果只是固定公开 train 的 screening，不是 Kaggle/Private 分数。生产 v5 与提交包未变。**训练侧 transfer head 的净收益仅 +2，下一轮不应重复该配方，需换表征/数据目标或先做更强的 mice2 信息量诊断。**
+**边界**：m1s1 R4 已被历史探索反复查看，不是 pristine blind test；本结果只是固定公开 train 的 screening，不是 Kaggle/Private 分数。生产 v5 与提交包未变。**三分支 transfer-head 净收益 +4；继续提升需要新的表征/训练目标，而不是继续堆同族线性/MLP head。**
 
 ## 7. 建议的下一项可证伪工作
 
