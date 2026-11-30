@@ -1,0 +1,25 @@
+{
+  "protocol": "apply m1-selected four-branch weights unchanged to four clean m2 R4 folds",
+  "weights": {
+    "main_D": 1.0,
+    "m1only_linear": 0.375,
+    "mlp_allm1": 0.5,
+    "aligned": -0.375
+  },
+  "base_plus_D_per_session": [
+    14,
+    17,
+    15,
+    10
+  ],
+  "base_plus_D_mean": 14.0,
+  "four_branch_per_session": [
+    9,
+    15,
+    17,
+    4
+  ],
+  "four_branch_mean": 11.25,
+  "delta_mean": -2.75,
+  "conclusion": "cross-mouse validation is negative; four-branch weights overfit m1 dev and are not robust."
+}

@@ -325,9 +325,16 @@ v5 固定公开 heldout 三任务等权平均为 **19.67368**，只用于同协�
 - 权重选择规则：clean m1 dev 上 greedy maximin（先最大化最差 session 的 robust 4/4，再 mean，再较小 `|w|`）。
 - 最终用 100 次 `eps=1e-3*std` 扰动 Hungarian 的频率矩阵再分配。
 
+**继续实验的最佳观测：25/100，但不稳健，未采纳**：加入 session-aligned linear 分支（dev 权重 −0.375）后，clean m1 dev `[28,24,28]`，target 25/100，50 组扰动全为 25；但：
+- m1 nested leave-one-session-out 重选权重后 held 为 `[21,20,25]`，mean 22/min 20，aligned 分支在所有折均未被选中；
+- 同一组 m1-selected 权重迁移到 m2 R4 后，m2 dev 从 base+D mean 14.0 降到 11.25；
+- 再叠加 m1-only MLP + ridge（dev mean 28.33/min 25）后 target 反降到 19/100。
+因此 25 只记为 m1-dev-selected screening 候选，canonical 仍保持 23。相关证据在 `test/68_repeat_split/86_transfer_head_soup/exploratory/NESTED_M1_LOO.json`、`M2_TRANSFER_VALIDATION.json`、`FROZEN_FOURBRANCH_RESULTS.json`、`FROZEN_SIXBRANCH_RESULTS.json`。
+
 **已否定假阳性**：
 1. 早期单次 24–26：dev-fold head 训练包含 m1s1 R4，且 Hungarian 对浮点差异敏感；排除泄漏后不可复现。
 2. cached-logit ridge 曾出现 90+/100：根因是 `(config,row,col)` 直接 reshape 成 `(K,-1)`，把不同 trial 的 logits 混入了同一个特征向量；正确构造需 `transpose(row,config,col)` 后 reshape。该结果已作废。
+3. 六分支 dev mean 28.33/min 25 后 target 19：典型 dev overfit，说明 3 个 m1 dev block 不足以支撑继续堆 head/权重。
 相关探索脚本/结果保存在 `test/68_repeat_split/86_transfer_head_soup/exploratory/`，不得引用为成绩。
 
 **入口与结果**：

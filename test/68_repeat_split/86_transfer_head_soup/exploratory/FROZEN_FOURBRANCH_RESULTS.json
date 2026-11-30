@@ -1,0 +1,37 @@
+{
+  "protocol": "four-branch transfer ensemble with session-aligned correction",
+  "target": "m1s1R4",
+  "weights": {
+    "linear_m2_soup": 1.0,
+    "linear_m1only": 0.375,
+    "mlp_allm1": 0.5,
+    "linear_aligned": -0.375
+  },
+  "dev_selection": "maximin clean m1 s2-s4; selected aligned w=-0.375, dev [28,24,28] mean 26.667 min 24",
+  "target_result": {
+    "same_code_all_four": 25,
+    "same_and_mutually_unique": 25,
+    "correct_and_same_and_unique": 25
+  },
+  "target_jitter_50x": {
+    "mean": 25.0,
+    "min": 25,
+    "max": 25
+  },
+  "target_repeat_identity": [
+    100,
+    100,
+    100,
+    25
+  ],
+  "baseline_csls_column": {
+    "same_code_all_four": 18,
+    "same_and_mutually_unique": 18,
+    "correct_and_same_and_unique": 18
+  },
+  "handoff_best_before": 19,
+  "delta_vs_handoff": 6,
+  "target_r4_previously_inspected_exploratory": true,
+  "production_v5_changed": false,
+  "script_sha256": "ba8bbfd57d1a1a8dd8a8771ca8ad1095b6bf5f56566320dc881012c78e8d9e11"
+}

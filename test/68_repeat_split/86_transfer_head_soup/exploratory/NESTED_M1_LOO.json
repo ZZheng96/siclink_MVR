@@ -1,0 +1,43 @@
+{
+  "protocol": "nested leave-one-session-out of the greedy branch-weight selection procedure on clean m1 s2-s4 R4",
+  "selection_metric": "maximin robust 4/4 on two training sessions; evaluate held session",
+  "held_results": [
+    {
+      "held": "m1s2R4",
+      "selected_weights": {
+        "m1only_linear": 0.125,
+        "mlp_allm1": 0.0,
+        "aligned": 0.0
+      },
+      "held_accuracy": 21
+    },
+    {
+      "held": "m1s3R4",
+      "selected_weights": {
+        "m1only_linear": 0.375,
+        "mlp_allm1": 1.5,
+        "aligned": 0.0
+      },
+      "held_accuracy": 20
+    },
+    {
+      "held": "m1s4R4",
+      "selected_weights": {
+        "m1only_linear": 0.375,
+        "mlp_allm1": 0.5,
+        "aligned": 0.0
+      },
+      "held_accuracy": 25
+    }
+  ],
+  "held_mean": 22.0,
+  "held_min": 20,
+  "reference_D_alone_per_session": [
+    19,
+    24,
+    26
+  ],
+  "reference_D_alone_mean": 23.0,
+  "reference_D_alone_min": 19,
+  "conclusion": "branch-weight selection procedure does not generalize across m1 sessions; aligned branch was never selected in nested LOO. Do not treat 23/25 as validated m1 multi-fold gains."
+}

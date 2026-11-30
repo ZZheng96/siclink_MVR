@@ -10,7 +10,15 @@
   `4/4` 等于 R4 的单次 100 类判别正确数。
 - 50 组独立数值扰动复评全部为 **23/100**，结果稳定。
 
-当前配方由三个分支组成：
+**继续实验的最佳观测：25/100**。加入一个 session-aligned linear 分支（dev 权重 -0.375）后，clean m1 dev 为 `[28,24,28]`（mean 26.67/min 24），target 25/100，50 组扰动也全部为 25。**但该结果未通过稳健性验证**：
+
+- m1 dev 的 nested leave-one-session-out 重选权重后为 `[21,20,25]`，mean 22/min 20；aligned 分支在所有折均未被选中；
+- 把同一组 m1-selected 权重迁移到 m2 R4 后，m2 dev 从 `base+D` mean 14.0 降到 11.25；
+- 继续叠加 m1-only MLP + ridge 到 dev mean 28.33/min 25 后，target 反而降到 19/100。
+
+因此 **25/100 只记为 m1-dev-selected screening 候选，不进入 canonical 结果**。详见 `exploratory/FROZEN_FOURBRANCH_RESULTS.json`、`NESTED_M1_LOO.json`、`M2_TRANSFER_VALIDATION.json` 和 `FROZEN_SIXBRANCH_RESULTS.json`。
+
+当前 canonical 配方由三个分支组成：
 
 1. m2-trained 线性 transfer-head soup（主分支）；
 2. m1-only 线性 transfer head（dev 选择权重 0.375）；
