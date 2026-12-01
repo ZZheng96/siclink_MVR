@@ -677,7 +677,7 @@
     "best_screening_observation": 25,
     "target_40_reached": false,
     "target_50_reached": false,
-    "conclusion": "E1-E11 all negative on the target metric. E11 shows template quantity saturates near 21/15 (m1/m2), below the deployable 23-25, so 40 is not reachable via better template estimation or readouts; only a better per-trial representation could move it, and 90+ such attempts failed."
+    "conclusion": "E1-E13 all negative on the target metric. E7/E10/E11 give the mechanism: oracle-union 49-62, class-centred reliability 0.03-0.08, and template-quantity saturation at 21/15 (m1/m2). Target stays 23/100 (best screening 25); 40/100 not reached."
   },
   "E9_glyph_graph_shrinkage": {
     "principle": "few-shot class centre is noisy; visually similar glyphs evoke similar responses, so graph-regularised shrinkage of the pooled class mean should cut variance",
@@ -894,5 +894,146 @@
   "E12_diagonal_noise_simulation": {
     "principle": "simulate Bayes accuracy with known templates and empirical noise",
     "verdict": "unusable: diagonal noise gives 100/100 for every space, i.e. trial noise is strongly correlated across dimensions; recorded as method negative"
+  },
+  "E13_poisson_latent_factor": {
+    "principle": "counts should be modelled with a low-rank Poisson rate (GPFA/LFADS family); denoising each trial before the 100-class readout should add information that Gaussian/PCA pipelines lose",
+    "model": "log lam[n,t,i] = mu[t,i] + sum_k v[n,k] u[k,t,i], 12 factors, alternating Poisson Newton with L2, fitted on the 15 labelled repeats only; held R4 inferred with u fixed",
+    "standalone": {
+      "m1": {
+        "latent": {
+          "0": 4,
+          "1": 5,
+          "2": 4,
+          "3": 8
+        },
+        "rate": {
+          "0": 3,
+          "1": 6,
+          "2": 3,
+          "3": 6
+        }
+      },
+      "m2": {
+        "latent": {
+          "0": 4,
+          "1": 3,
+          "2": 5,
+          "3": 4
+        },
+        "rate": {
+          "0": 3,
+          "1": 1,
+          "2": 8,
+          "3": 6
+        }
+      }
+    },
+    "fusion_beta_grid": {
+      "latent_b0.0": {
+        "m1": [
+          28,
+          24,
+          25
+        ],
+        "m2": [
+          14,
+          20,
+          14,
+          10
+        ]
+      },
+      "latent_b0.25": {
+        "m1": [
+          27,
+          23,
+          22
+        ],
+        "m2": [
+          13,
+          21,
+          10,
+          7
+        ]
+      },
+      "latent_b0.5": {
+        "m1": [
+          24,
+          22,
+          22
+        ],
+        "m2": [
+          9,
+          19,
+          11,
+          9
+        ]
+      },
+      "latent_b1.0": {
+        "m1": [
+          23,
+          21,
+          20
+        ],
+        "m2": [
+          11,
+          20,
+          11,
+          11
+        ]
+      },
+      "rate_b0.0": {
+        "m1": [
+          28,
+          24,
+          25
+        ],
+        "m2": [
+          14,
+          20,
+          14,
+          10
+        ]
+      },
+      "rate_b0.25": {
+        "m1": [
+          27,
+          22,
+          25
+        ],
+        "m2": [
+          13,
+          21,
+          12,
+          8
+        ]
+      },
+      "rate_b0.5": {
+        "m1": [
+          27,
+          22,
+          22
+        ],
+        "m2": [
+          13,
+          19,
+          10,
+          7
+        ]
+      },
+      "rate_b1.0": {
+        "m1": [
+          25,
+          22,
+          25
+        ],
+        "m2": [
+          9,
+          20,
+          14,
+          10
+        ]
+      }
+    },
+    "verdict": "standalone 3-8/100 and beta=0 is optimal in the fusion grid -> negative"
   }
 }
