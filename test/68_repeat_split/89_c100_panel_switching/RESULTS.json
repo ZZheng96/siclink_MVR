@@ -183,5 +183,32 @@
     "mean_m1": 4.75
   },
   "predicted_new_group_canonical": "base(12-26) + uplift(0-7) -> ~17-33, mean ~23; 40 unreachable on any frozen panel",
-  "conclusion": "panel difficulty is 85% block-level noise (split-half r=0.15), so no group is stably easier; selecting easy classes by dev blocks gives 15/100 on the held block, below the 18 of c0-c99 and below random (16.2)"
+  "conclusion": "panel difficulty is 85% block-level noise (split-half r=0.15), so no group is stably easier; selecting easy classes by dev blocks gives 15/100 on the held block, below the 18 of c0-c99 and below random (16.2)",
+  "E15_full_gallery_normalisation": {
+    "principle": "at test time the full 2748-class score matrix is available unlabelled, so CSLS/hubness and column statistics can be estimated on 2748 candidates instead of the 100-candidate panel; better cohort statistics should sharpen the readout for every group",
+    "variants": {
+      "panel": {
+        "dev_panel_mean": 17.875,
+        "dev_panel_std": 1.1796982347914522,
+        "target_c0_c99": 18
+      },
+      "full_csls": {
+        "dev_panel_mean": 18.0,
+        "dev_panel_std": 1.3363062095621219,
+        "target_c0_c99": 18
+      },
+      "full_csls_panel_column": {
+        "dev_panel_mean": 17.81547619047619,
+        "dev_panel_std": 1.3561896192814307,
+        "target_c0_c99": 18
+      },
+      "full_both": {
+        "dev_panel_mean": 18.19047619047619,
+        "dev_panel_std": 1.35191138729318,
+        "target_c0_c99": 18
+      }
+    },
+    "rule": "variants compared on the 24 frozen panels x 7 clean blocks (dev); target block evaluated once",
+    "verdict": "dev panel mean 17.88 -> 18.00/17.82/18.19, target c0-c99 18 for all variants -> no gain"
+  }
 }
