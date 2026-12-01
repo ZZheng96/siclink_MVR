@@ -140,5 +140,78 @@
     "canonical_86_c0c99_block0": 23,
     "dev0_canonical_estimate": "23 (LDA) + ~5 (canonical uplift measured on c0-c99) = ~28-29, to be measured next"
   },
-  "conclusion": "dev0 is a genuinely easier group: +8 on the base readout and +6 on the LDA readout at block 0, and +3 on the m1 dev mean. The ranking is consistent across readouts and dev/target, so the group effect is real; it still does not reach 40."
+  "conclusion": "dev0 is a genuinely easier group: +8 on the base readout and +6 on the LDA readout at block 0, and +3 on the m1 dev mean. The ranking is consistent across readouts and dev/target, so the group effect is real; it still does not reach 40.",
+  "E16_full_gallery_norm_on_dev0": {
+    "principle": "estimate CSLS/hubness and column statistics on the full 2748-class block instead of the 100-candidate panel (unlabelled test statistics are available for all 2748 classes)",
+    "dev0": {
+      "panel": {
+        "dev7_mean": 18.14,
+        "blocks": [
+          36,
+          13,
+          24,
+          13,
+          12,
+          20,
+          9
+        ],
+        "target": 26
+      },
+      "full_csls": {
+        "dev7_mean": 20.14,
+        "blocks": [
+          36,
+          16,
+          28,
+          12,
+          13,
+          20,
+          16
+        ],
+        "target": 28
+      },
+      "full_csls_panel_column": {
+        "dev7_mean": 19.71,
+        "blocks": [
+          35,
+          14,
+          29,
+          11,
+          16,
+          21,
+          12
+        ],
+        "target": 26
+      },
+      "full_both": {
+        "dev7_mean": 20.57,
+        "blocks": [
+          36,
+          18,
+          28,
+          12,
+          14,
+          19,
+          17
+        ],
+        "target": 27
+      }
+    },
+    "c0_c99": {
+      "panel": {
+        "dev_panel_mean": 17.88,
+        "target": 18
+      },
+      "full_csls": {
+        "dev_panel_mean": 18.0,
+        "target": 18
+      }
+    },
+    "verdict": "on dev0 full-gallery CSLS gives +2.0 on the 7 clean blocks (6/7 non-negative) and +2 on the held block (26->28); on c0-c99 it is inert (+0.12, target 18). The gain is group-dependent, so a dev-selectable rule (use full-gallery CSLS only if it lifts the 7-block dev mean by >=1) would take dev0 to 28 and leave c0-c99 at 18. It still does not approach 40."
+  },
+  "E17_dev_selected_fusion_on_dev0": {
+    "principle": "select the base+head fusion weight on the 7 clean blocks of the new group",
+    "grid": "see panel_fusion_compare.json: beta=0 -> dev [36,13,24] target 26; beta=0.25 -> dev [37,14,28] target 24; beta=0.5 -> [37,15,25] target 24",
+    "verdict": "dev selection picks beta=0.25 (better min/mean on dev) and LOWERS the held block 26 -> 24; classic dev-selection failure, consistent with exp 88 E9"
+  }
 }

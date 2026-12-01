@@ -47,6 +47,17 @@
 
 脚本：panel_canonical.py（单组约 13 分钟，4 折 × (216+216+54) 个 head）。
 
+
+## 7. 可迁移提升在 dev0 上的复核
+
+| 实验 | 原理 | dev0 结果 | 判定 |
+|---|---|---|---|
+| E16 全库归一化 | 用整块 2748 候选估 CSLS/hubness 与 column 统计 | dev7 均值 18.14 → **20.14**（6/7 block 非负），held 26 → **28**；c0–c99 上仍 inert（17.88→18.00，target 18） | **组相关正增益**：只在 dev0 有效；可做成 dev 可选的规则（dev 均值提升 ≥1 才启用），但离 40 仍远 |
+| E17 dev 选融合权重 | 在新组 7 个干净块上选 base+LDA 权重 | β=0 target 26；β=0.25（dev 最优）target **24** → dev 选择反而降低 held | 阴性，与实验 88 E9 的 dev-overfit 一致 |
+| E2/E14 复核 | 收缩 LDA / margin head | LDA 单独 23（已测）；margin 未在 dev0 上单独重训 | 已由 base(26)/canonical(20) 覆盖，无新增 |
+
+**比例（dev0 held = m1s1 R4）**：base **26**，LDA **23**，canonical **20**，全库归一化后 base **28**。仍未达 40。
+
 ## 5. 复现
 
 ```powershell
