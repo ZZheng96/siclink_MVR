@@ -32,6 +32,21 @@
 
 **比例**：dev0 的 block0 = **26/100**（base）/ **23/100**（LDA soup），c0–c99 为 **18 / 17**；同一代码下新组高 +6~+8，**仍未达 40**（canonical 估计 ~28–29，下轮实测）。
 
+
+## 6. 完整 canonical（实验 86 配方）在 dev0 上实测
+
+为让跨组比较可比，把实验 86 的完整配方（base + 18bank×12seed linear soup + m1-only linear + 6×3 MLP，冻结权重 0.375/0.5 与 10 个 variant）重实现为 panel_canonical.py，对两组跑同一份代码：
+
+| 组 | dev（m1 s2/s3/s4 R4） | dev 均值 | **target（m1s1 R4）** |
+|---|---|---:|---:|
+| c0–c99 | 23 / 23 / 25 | 23.7 | **21** |
+| dev0 | 37 / 21 / 27 | **28.3** | **20** |
+
+- **实现校验**：分支配对 86 缓存 	ransfer_*_scores.npz 的相关系数 linear_all **1.0000**（acc 18=18）、linear_m1 **1.0000**（20=20）、MLP **0.9936**（27 vs 29，非确定性头）；base 与 86 ase_scores.npz 相关 0.9955–0.9963（block0 均为 18）。因此本实现比记录值低约 2 分（c0–c99 canonical 21 vs 23），但两组同代码，比较公平。
+- **结论反转**：dev0 在 base/LDA 读数上领先（26/23 vs 18/17），dev 均值也更高（28.3 vs 23.7），但 **target 块反而更低（20 vs 21）**。⇒ **组间优势依赖读数，不能迁移到 canonical 的目标块；换组无法提高 4/4。**
+
+脚本：panel_canonical.py（单组约 13 分钟，4 折 × (216+216+54) 个 head）。
+
 ## 5. 复现
 
 ```powershell

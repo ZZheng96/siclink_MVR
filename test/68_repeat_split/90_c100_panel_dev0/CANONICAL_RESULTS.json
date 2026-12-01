@@ -1,0 +1,51 @@
+{
+  "purpose": "run the full experiment-86 canonical recipe on the pre-registered new group dev0 and on c0-c99 with identical code",
+  "implementation_validation": {
+    "branch_scores_vs_86_cache": {
+      "linear_all": "corr 1.0000, acc 18 vs 18",
+      "linear_m1": "corr 1.0000, acc 20 vs 20",
+      "mlp": "corr 0.9936, acc 27 vs 29 (nondeterministic head)"
+    },
+    "base_scores_vs_86_cache": "per-column corr 0.9955-0.9963, block0 acc 18 vs 18",
+    "note": "my reimplementation is ~2 points below the documented 86 canonical on c0-c99 (21 vs 23) because the MLP branch does not reproduce bit-exactly; both groups are run through the same code so the comparison is fair"
+  },
+  "c0_c99": {
+    "panel": "c0c99",
+    "dev": [
+      23,
+      23,
+      25
+    ],
+    "target": 21,
+    "dev_robust": [
+      23,
+      23,
+      25
+    ],
+    "target_robust": 21,
+    "seconds": 733.8
+  },
+  "dev0": {
+    "panel": "dev0",
+    "dev": [
+      37,
+      21,
+      27
+    ],
+    "target": 20,
+    "dev_robust": [
+      37,
+      21,
+      27
+    ],
+    "target_robust": 20,
+    "seconds": 782.1
+  },
+  "key": {
+    "c0c99_dev_mean": 23.67,
+    "dev0_dev_mean": 28.33,
+    "c0c99_target": 21,
+    "dev0_target": 20
+  },
+  "conclusion": "under the canonical recipe dev0 does NOT beat c0-c99 on the target block (20 vs 21) although it is clearly easier on the base/LDA readouts (26/23 vs 18/17) and on the m1 dev mean (28.3 vs 23.7). The group advantage is readout-dependent and does not transfer to the canonical KPI, so switching groups does not raise the 4/4."
+}
