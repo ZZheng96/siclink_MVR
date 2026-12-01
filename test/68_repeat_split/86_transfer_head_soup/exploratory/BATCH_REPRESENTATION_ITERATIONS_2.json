@@ -1,0 +1,34 @@
+{
+  "protocol": "m1 c100; held-session R4 cross-fitting; target R4 excluded from fitting; 50/100 is the only success threshold",
+  "iterations": [
+    {
+      "principle": "CORAL covariance alignment of R4 hidden features to same-session R1-R3",
+      "target_c100": 24,
+      "target_50": false
+    },
+    {
+      "principle": "literature-inspired population coupling, participation ratio and spike timing features",
+      "target_c100": 2,
+      "target_50": false
+    },
+    {
+      "principle": "temporal CNN directly on 5ms x unit spike-count matrices",
+      "target_c100": 1,
+      "target_50": false
+    },
+    {
+      "principle": "feature-level ridge fusion of 18 production hidden banks",
+      "dev_gate_passed": false,
+      "target_evaluated": false
+    },
+    {
+      "principle": "learned score-vector stacker over nine c100 branches",
+      "dev_loo_mean": 10.86,
+      "dev_gate_passed": false,
+      "target_evaluated": false
+    }
+  ],
+  "best_target_c100": 25,
+  "target_50_reached": false,
+  "conclusion": "All representation-level iterations failed to improve the target; 50/100 remains unreached. Further head stacking is not justified without a genuinely new signal source."
+}
