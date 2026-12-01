@@ -34,6 +34,8 @@ clean m1 dev `s2/s3/s4 R4` 上最终为 `[28,24,25]`，mean 25.67、min 24。
 - e53_50e9 全模型 fine-tune 到 100 类：dev `[17,8,14]`，融合最优权重为 0。
 - glyph similarity smoothing：dev 可到 `[28,24,26]`，target 仍为 23。
 - m1+m2 7 折 maximin 选权重：target 18。
+- CORAL：同 session R1–R3/R4 协方差校正后，dev `[28,25,26]`，target **24/100**，无增益。
+
 
 统一记录见 `exploratory/NEGATIVE_REPRESENTATION_RESULTS.json`。这说明当前数据量/表征下，继续换 head 或做浅层校准都不能得到可验证增益。
 
