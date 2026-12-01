@@ -1,7 +1,7 @@
 [
   {
     "run_name": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
-    "status": "packaged_unsubmitted",
+    "status": "submitted_scored",
     "config": "src/final_config.json",
     "config_backup_v5": "src/final_config_v5.json",
     "candidate_config": "src/final_config_task3_seed3.json",
@@ -19,7 +19,11 @@
       "task3_heldout_ocf": 0.699581927506268,
       "three_task_heldout_mean": 0.23319397583542312
     },
-    "kaggle_score": null,
-    "submitted": false
+    "kaggle_score": 22.03655,
+    "submitted": true,
+    "reported_at": "2026-12-01",
+    "metric": "Kaggle Public OCF",
+    "delta_vs_v5": 0.23091999999999757,
+    "leaderboard_top_reported": 58.0
   }
 ]

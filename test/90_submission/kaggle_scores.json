@@ -20,5 +20,20 @@
     "archive": "test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5/kaggle_submission.zip",
     "archive_sha256": "2311a23d3423fc77ab6814d121a06df280dfc480e59b695a47d4d05e406e03c9",
     "content_sha256": "86efc8dd09561fa3fd29d2856d0cb809954bc9119f2a22797427ca68da3af05e"
+  },
+  {
+    "run_name": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
+    "score": 22.03655,
+    "metric": "Kaggle Public OCF",
+    "source": "user_reported",
+    "reported_at": "2026-12-01",
+    "verified_online": false,
+    "archive": "test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3/kaggle_submission.zip",
+    "archive_sha256": "829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126",
+    "content_sha256": "9833d9fc3fa6ec19f66b5c450d4cfe9a5c5ef591364e9ebb3a46fc75268ea5be",
+    "leaderboard_top_reported": 58.0,
+    "delta_vs_previous_best": 0.23091999999999757,
+    "local_fixed_split_expected_delta": 0.23319397583542312,
+    "observed_minus_expected": -0.0022739758354255457
   }
 ]

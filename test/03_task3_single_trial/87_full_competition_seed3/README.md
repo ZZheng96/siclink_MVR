@@ -28,3 +28,12 @@ Task3 单项：
 - heldout 已被历史实验复用，**不是 pristine confirmation**。
 - 这是公开 train 的固定 public split OCF，不是 Kaggle/Private 分数。
 - `src/final_config.json` 和生产提交包尚未改为三种子；本次只做验证。
+## Kaggle 确认（2026-12-01）
+
+候选包提交后 Public OCF = **22.03655**。
+
+- v5 = 21.80563，实际提升 **+0.23092**；
+- 固定 public split 预测 +0.23319，实际/预测差 **−0.00227**，基本完整迁移；
+- 用户报告的排行榜最高分为 **58**，当前距榜首 **35.96345**。
+
+这确认了 Task3 三种子平均是真实可迁移增益，但距榜单顶部仍很远。

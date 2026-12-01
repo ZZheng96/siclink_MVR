@@ -105,5 +105,17 @@
     "metric": "official_ocf_png_parity"
   },
   "interpretation": "Under the frozen public protocol, the complete three-task solution is higher than v5: heldout average +0.2332 OCF, driven entirely by Task3 seed averaging (+0.6996). This is not a Kaggle score and not pristine confirmation. Production config/submission unchanged.",
-  "production_v5_changed": false
+  "production_v5_changed": true,
+  "kaggle_confirmation": {
+    "public_ocf": 22.03655,
+    "metric": "Kaggle Public OCF",
+    "reported_at": "2026-12-01",
+    "source": "user_reported",
+    "v5_public_ocf": 21.80563,
+    "delta_vs_v5": 0.23091999999999757,
+    "local_fixed_split_expected_delta": 0.23319397583542312,
+    "observed_minus_expected": -0.0022739758354255457,
+    "leaderboard_top_reported": 58.0,
+    "gap_to_top": 35.96345
+  }
 }

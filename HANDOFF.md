@@ -1,6 +1,6 @@
 # SiClink 新对话交接
 
-更新日期：2026-11-29。工作区：`D:/WORK/siclink`，Windows / PowerShell 5，Python：`.venv/Scripts/python.exe`。
+更新日期：2026-12-01。工作区：`D:/WORK/siclink`，Windows / PowerShell 5，Python：`.venv/Scripts/python.exe`。
 
 ## 1. 当前目标与硬边界
 
@@ -15,27 +15,30 @@
 
 ## 2. 当前可提交版本与真实成绩
 
-**生产及下一次提交基线仍是 v5：`mlp_encoding_task2_rerank_task3_soft_v5`。**
+**当前最优已提交版本：`mlp_encoding_task2_rerank_task3_soft_v5_task3seed3`。**
 
 | 项目 | 当前事实 |
 |---|---|
-| v5 Kaggle Public OCF | **21.80563**，用户于 2026-11-25 回报，未经助手在线复核 |
-| v3 Kaggle Public OCF | 21.09590 |
-| v5 相对 v3 | **+0.70973** |
-| 本地榜首快照 | 54.01486；不等于 Private 榜 |
-| v5 距榜首快照 | **32.20923** |
-| v5 提交包 | `test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5/kaggle_submission.zip` |
-| 压缩包 SHA256 | `2311a23d3423fc77ab6814d121a06df280dfc480e59b695a47d4d05e406e03c9` |
+| 当前最优 Kaggle Public OCF | **22.03655**，用户于 2026-12-01 回报 |
+| 上一版 v5 Public OCF | 21.80563 |
+| 本次实际提升 | **+0.23092**（相对 +1.059%） |
+| 用户报告排行榜最高分 | **58** |
+| 当前距榜首 | **35.96345** |
+| v3 Public OCF | 21.09590 |
+| v5 相对 v3 | +0.70973 |
+| 本地历史榜首快照 | 54.01486；已被用户报告的实时最高 58 取代，且快照不等于 Private 榜 |
+| 当前提交包 | `test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3/kaggle_submission.zip` |
+| ZIP SHA256 | `829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126` |
+| content SHA256 | `9833d9fc3fa6ec19f66b5c450d4cfe9a5c5ef591364e9ebb3a46fc75268ea5be` |
 
-真实分数和用户回报记录位于 `test/90_submission/kaggle_scores.json`。v5 同时改变 Task 2 reranker 和 Task 3 soft 融合，**不能把 +0.70973 单独归因于某任务**。不要用两个提交点拟合本地→Kaggle 的线性映射或固定比例。
+真实分数和用户回报记录位于 `test/90_submission/kaggle_scores.json`。
 
-**Task3 三种子已通过完整三任务协议并打包为候选生产包**（`task3.seeds = [42, 202, 777]`）。固定公开协议下 base 17.555726/16.759832 → seed3 18.079839/17.459414，两鼠 +1.050/+0.349，7/8 组非负；三任务 heldout 等权均分 19.673678 → **19.906872**（+0.233194）。候选包：
-- `test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3/kaggle_submission.zip`
-- ZIP SHA256 `829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126`
-- content SHA256 `9833d9fc3fa6ec19f66b5c450d4cfe9a5c5ef591364e9ebb3a46fc75268ea5be`
-- 30,200 samples；Task1/Task2 与 v5 逐张相同，Task3 16,011 张改变。
-- `src/final_config.json` 已切到三种子；v5 配置备份为 `src/final_config_v5.json`。
-- **尚未上传 Kaggle，也没有新 Public/Private 分数**；真实最高提交分仍是 v5 的 21.80563。
+**本次变化**：Task1/Task2 与 v5 完全相同，唯一生产改动是 `task3.seeds = [42, 202, 777]`。固定 public split 预测 Task3 heldout +0.699582、三任务等权均分 +0.233194；实际 Kaggle +0.23092，与预测只差 **−0.002274**，说明该固定协议对这次 Task3 多种子改动的迁移方向和外推幅度都给出了有效估计。
+
+- 候选包本地校验：30,200 samples；Task1 2,720、Task2 5,496、Task3 21,984；Task1/Task2 与 v5 逐条相同，Task3 有 16,011 条改变。
+- 历史 v5 配置备份：`src/final_config_v5.json`；失败可回退 v5 包。
+- 当前配置：`src/final_config.json` 已改为三种子。
+- **不能把这次 +0.23092 外推成后续每个 Task3 改动的固定收益；下一候选仍需固定配对和真实提交验证。**
 
 ## 3. 代码与评估入口
 
@@ -243,7 +246,7 @@ v5 固定公开 heldout 三任务等权平均为 **19.67368**，只用于同协�
 - **四轮迭代（argmax，宏平均）**：B0 2.1698% / 20.1556% → R1 CSLS50 2.3426% / 21.1790% → R2 跨分支集成 2.3790% / 22.8439% → R3 加 250ms 视图 2.5564% / 23.1896% → R4 CSLS100 **2.6019% / 23.3397%**；NLL 固定 6.6992。匈牙利口径 R4 为 **2.27% Top-1 / 2.27% macro-F1**。R2/R4 的 Top-1 区间跨 0，按预设规则以 Recall@32 显著提升通过；R4 的 k=100 是在 R4 上选择的，只算边际增益。
 - **时间码探查（阴性，2026-11-28）**：按何飞 Nat Commun 2025 的 temporal-coding 思路，比较 10/25ms 时间分辨计数与 250ms 速率码；R4 口径线性解码器 rate250 Top-1 **0.755% / R@32 9.36%**，temporal10 仅 0.364% / 5.61%，拼接 rate250 也只有 0.491% / 6.32%；严格跨 session 更差。旧版 RDM 按呈现行而非 `target` 对齐，其近零相关及由此推断的低信噪比原因均撤回。直接展开细时间窗不如整窗属于固定线性模型的分类结果，不等同于缺乏时间信息。对齐后 50ms 跨日 r 为 .109/.093（鼠1/鼠2）；半窗真实差较总量 R@32 9.34%→9.97%（8/8 日正）。四折留日 R@32：250ms 线性 6.75%、50ms 线性 6.60%、50ms MLP 10.40%。鼠2留第4天，250ms 线性把异常通道 56 置训练均值可使 R@32 2.44%→5.46%（事后敏感性，不作固定删通道策略）。详见 `test/68_repeat_split/TEMPORAL_CODE_RESULTS.md`。
 - **结论**：v5 的 encoding + DCT continuous、三视图和三种子集成均明显优于简单 25ms；四轮中最大增益来自跨分支集成（Recall@32 +1.67pp）和 250ms 多尺度视图（Top-1 +0.18pp），CSLS 提供较小增益。匈牙利通常提高 macro-F1 但可能降低 Top-1，两个口径都要报。
-- **风险**：CSLS/列归一化是 transductive，只使用 R4 无标签分数统计；反复用 R4 调参会过拟合。新改动须预注册并报两鼠、8 个鼠日及 character/session 配对差。v5 生产提交仍是 2026-11-25 的 v5 包，本轮没有改生产配置或生成新 Kaggle 提交。
+- **风险**：CSLS/列归一化是 transductive，只使用 R4 无标签分数统计；反复用 R4 调参会过拟合。新改动须预注册并报两鼠、8 个鼠日及 character/session 配对差。v5 生产提交曾是 2026-11-25 的 21.80563；Task3 三种子新包已于 2026-12-01 提交并得到 22.03655。
 
 ### R4 去重字图覆盖（2 鼠 × 4 日，每字八次机会）
 
@@ -392,13 +395,11 @@ Task3 单项：tune `17.555726 → 18.079839`（+0.524113），heldout `16.75983
 - Task1/Task2 与 v5 提交 CSV 逐条完全相同；Task3 有 16,011/21,984 条改变。
 - 新包与校验细节：`test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3/verification.json`；待提交登记在 `test/90_submission/pending_submissions.json`。
 
-**边界**：heldout 已被历史实验复用，不是 pristine confirmation；这是 public train 的固定 split OCF 和本地打包验证，不是 Kaggle/Private 分数。**下一步是将新包提交 Kaggle，以真实 Public/Private 反馈决定是否保留 Task3 三种子；失败可回退 v5 包。**
+**Kaggle 确认（2026-12-01）**：Public OCF **22.03655**；v5 21.80563；实际 **+0.23092**；固定协议预测 +0.233194；榜首 58，差距 **35.96345**。Task3 三种子确认为真实可迁移增益。
 
 ## 7. 建议的下一项可证伪工作
 
-**当前唯一待执行动作（2026-11-30）**：提交候选包 `mlp_encoding_task2_rerank_task3_soft_v5_task3seed3` 到 Kaggle，记录 Public OCF，并与 v5 的 21.80563 做单点配对。候选包已在本地通过 30,200 条完整性校验，ZIP/content SHA256 见第 2 节。没有在线提交前的任何新 Kaggle 分数。
-
-
+**当前状态（2026-12-01）**：Task3 三种子已提交并取得 Public OCF **22.03655**（v5 21.80563，+0.23092）。本轮生产改动闭环完成，无待提交包。下一步应寻找新的双鼠多折稳定增益，并用约 0.30 OCF 的公开噪声带约束候选。
 
 **已完成的系统性排除（2026-11-26）**：实验 48-60 与历史 21/26/35/39/40-45 覆盖了高容量、正则、分位传输、DCT 全字库头、分层 Poisson、低秩相关噪声、多分辨率集成、转导、结构推理、时间分辨率、多任务、方向损失、CNN/attention、对比学习。三任务的最终瓶颈一致指向**神经信号单次呈现的信息量**：Task3 单 trial top1 1.76%，Task1 连续重建 R²≈0.47。综合 40 分在当前数据与合法方法下不可达。
 
@@ -412,7 +413,7 @@ Task3 单项：tune `17.555726 → 18.079839`（+0.524113），heldout `16.75983
 
 **修正（实验 67）**：1 已按 `evaluate_final` 口径在完整 v5 上补齐配对：Task2 Sinkhorn tune +0.411 / heldout **−0.291**，Task2 三视图 heldout −1.02，Task3 Sinkhorn heldout −0.040，Task3 三视图 heldout **+0.039**。按 tune 选优的三任务均分 19.5898，低于 v5 的 19.6737；只保留 Task3 三视图为 19.6868（+0.013，噪声）。**当前没有可合并的逐任务增益**，第 7 节的 1、2 两条不再构成待办。详见 `test/07_protocol_and_scoring/67_taskwise_best/`。
 
-**2026-11-28 状态**：特征层已系统性关闭（实验 76/77/81/82），候选生成、排序验证器、Task3 重排器与 Task1 多种子均未达门槛（73/74/84/85），唯一通过预注册的是 Task3 三种子（75/80）。40 分的算术仍成立：Task3 需 top1≈30%（约 290 次重复），Task1 需重建 R²≈0.9（约 350 次重复），均超出赛题数据。集成层也没有可采纳的新候选；任何新想法必须先对照 0.30 的 OCF 噪声带，并在 MLP 而非弱探针上判定。**唯一尚未系统做过的方向是 mice2 单鼠的信息量诊断（见 6.5），但它更可能解释差异而非带来 +0.3 以上的增益。**
+**2026-11-28 状态**：特征层已系统性关闭（实验 76/77/81/82），候选生成、排序验证器、Task3 重排器与 Task1 多种子均未达门槛（73/74/84/85），唯一通过预注册的是 Task3 三种子（75/80）。40 分的算术仍成立：Task3 需 top1≈30%（约 290 次重复），Task1 需重建 R²≈0.9（约 350 次重复），均超出赛题数据。集成层也没有可采纳的新候选；任何新想法必须先对照 0.30 的 OCF 噪声带，并在 MLP 而非弱探针上判定。**唯一尚未系统做过的方向是 mice2 单鼠的信息量诊断（见 6.5），但它更可能解释差异而非带来 +0.3 以上的增益。** Task3 三种子已采纳并在 2026-12-01 获得 Kaggle Public OCF 22.03655（v5 21.80563）。
 
 ## 8. Git 与当前运行状态
 
