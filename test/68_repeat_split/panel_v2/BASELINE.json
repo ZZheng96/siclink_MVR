@@ -1,0 +1,312 @@
+{
+  "mode": "baseline",
+  "panels": "test\\68_repeat_split\\panel_v2\\panels_v1.json",
+  "panels_sha256": "6224c19d7f745eae2e18837e0f5e2fb2acf12542537649d76a2e04d55ab3e22a",
+  "base_a": "siclink_research_tmp\\panel_base_a_r4.npz",
+  "blocks": [
+    "mice1/session2",
+    "mice1/session3",
+    "mice1/session4",
+    "mice2/session1",
+    "mice2/session2",
+    "mice2/session3",
+    "mice2/session4"
+  ],
+  "draws": 20,
+  "baseline": {
+    "dev": {
+      "100": {
+        "n_units": 12,
+        "overall_fraction": 0.18369047619047618,
+        "min_block_fraction": 0.12000000000000001,
+        "per_block": {
+          "mice1/session2": {
+            "mean_fraction": 0.2708333333333333,
+            "mouse": "mice1"
+          },
+          "mice1/session3": {
+            "mean_fraction": 0.16999999999999996,
+            "mouse": "mice1"
+          },
+          "mice1/session4": {
+            "mean_fraction": 0.2416666666666667,
+            "mouse": "mice1"
+          },
+          "mice2/session1": {
+            "mean_fraction": 0.1625,
+            "mouse": "mice2"
+          },
+          "mice2/session2": {
+            "mean_fraction": 0.13833333333333334,
+            "mouse": "mice2"
+          },
+          "mice2/session3": {
+            "mean_fraction": 0.18250000000000002,
+            "mouse": "mice2"
+          },
+          "mice2/session4": {
+            "mean_fraction": 0.12000000000000001,
+            "mouse": "mice2"
+          }
+        },
+        "per_mouse": {
+          "mice1": 0.2275,
+          "mice2": 0.15083333333333335
+        },
+        "per_unit": {
+          "p0": 0.18142857142857144,
+          "p1": 0.19571428571428573,
+          "p2": 0.19,
+          "p3": 0.1742857142857143,
+          "p4": 0.18571428571428572,
+          "p5": 0.19142857142857145,
+          "p6": 0.17714285714285713,
+          "p7": 0.17857142857142858,
+          "p8": 0.19,
+          "p9": 0.1857142857142857,
+          "p10": 0.1885714285714286,
+          "p11": 0.16571428571428573
+        }
+      },
+      "300": {
+        "n_units": 4,
+        "overall_fraction": 0.09738095238095237,
+        "min_block_fraction": 0.05333333333333333,
+        "per_block": {
+          "mice1/session2": {
+            "mean_fraction": 0.1625,
+            "mouse": "mice1"
+          },
+          "mice1/session3": {
+            "mean_fraction": 0.09083333333333334,
+            "mouse": "mice1"
+          },
+          "mice1/session4": {
+            "mean_fraction": 0.1333333333333333,
+            "mouse": "mice1"
+          },
+          "mice2/session1": {
+            "mean_fraction": 0.075,
+            "mouse": "mice2"
+          },
+          "mice2/session2": {
+            "mean_fraction": 0.05333333333333333,
+            "mouse": "mice2"
+          },
+          "mice2/session3": {
+            "mean_fraction": 0.09916666666666667,
+            "mouse": "mice2"
+          },
+          "mice2/session4": {
+            "mean_fraction": 0.0675,
+            "mouse": "mice2"
+          }
+        },
+        "per_mouse": {
+          "mice1": 0.1288888888888889,
+          "mice2": 0.07375
+        },
+        "per_unit": {
+          "g0": 0.09238095238095237,
+          "g1": 0.09476190476190474,
+          "g2": 0.10142857142857144,
+          "g3": 0.10095238095238093
+        }
+      },
+      "1200": {
+        "n_units": 1,
+        "overall_fraction": 0.040476190476190485,
+        "min_block_fraction": 0.0175,
+        "per_block": {
+          "mice1/session2": {
+            "mean_fraction": 0.07416666666666667,
+            "mouse": "mice1"
+          },
+          "mice1/session3": {
+            "mean_fraction": 0.0375,
+            "mouse": "mice1"
+          },
+          "mice1/session4": {
+            "mean_fraction": 0.06416666666666666,
+            "mouse": "mice1"
+          },
+          "mice2/session1": {
+            "mean_fraction": 0.029166666666666667,
+            "mouse": "mice2"
+          },
+          "mice2/session2": {
+            "mean_fraction": 0.0175,
+            "mouse": "mice2"
+          },
+          "mice2/session3": {
+            "mean_fraction": 0.03333333333333333,
+            "mouse": "mice2"
+          },
+          "mice2/session4": {
+            "mean_fraction": 0.0275,
+            "mouse": "mice2"
+          }
+        },
+        "per_mouse": {
+          "mice1": 0.058611111111111114,
+          "mice2": 0.026875
+        },
+        "per_unit": {
+          "all": 0.040476190476190485
+        }
+      }
+    },
+    "confirm": {
+      "100": {
+        "n_units": 12,
+        "overall_fraction": 0.1736904761904762,
+        "min_block_fraction": 0.13416666666666668,
+        "per_block": {
+          "mice1/session2": {
+            "mean_fraction": 0.26249999999999996,
+            "mouse": "mice1"
+          },
+          "mice1/session3": {
+            "mean_fraction": 0.15416666666666667,
+            "mouse": "mice1"
+          },
+          "mice1/session4": {
+            "mean_fraction": 0.23333333333333336,
+            "mouse": "mice1"
+          },
+          "mice2/session1": {
+            "mean_fraction": 0.13416666666666668,
+            "mouse": "mice2"
+          },
+          "mice2/session2": {
+            "mean_fraction": 0.1433333333333333,
+            "mouse": "mice2"
+          },
+          "mice2/session3": {
+            "mean_fraction": 0.14583333333333334,
+            "mouse": "mice2"
+          },
+          "mice2/session4": {
+            "mean_fraction": 0.1425,
+            "mouse": "mice2"
+          }
+        },
+        "per_mouse": {
+          "mice1": 0.21666666666666667,
+          "mice2": 0.14145833333333332
+        },
+        "per_unit": {
+          "p12": 0.16285714285714284,
+          "p13": 0.18999999999999997,
+          "p14": 0.18142857142857144,
+          "p15": 0.13857142857142857,
+          "p16": 0.1742857142857143,
+          "p17": 0.18285714285714283,
+          "p18": 0.1757142857142857,
+          "p19": 0.1657142857142857,
+          "p20": 0.18142857142857144,
+          "p21": 0.1785714285714286,
+          "p22": 0.17857142857142858,
+          "p23": 0.17428571428571424
+        }
+      },
+      "300": {
+        "n_units": 4,
+        "overall_fraction": 0.09726190476190477,
+        "min_block_fraction": 0.0625,
+        "per_block": {
+          "mice1/session2": {
+            "mean_fraction": 0.165,
+            "mouse": "mice1"
+          },
+          "mice1/session3": {
+            "mean_fraction": 0.09,
+            "mouse": "mice1"
+          },
+          "mice1/session4": {
+            "mean_fraction": 0.1425,
+            "mouse": "mice1"
+          },
+          "mice2/session1": {
+            "mean_fraction": 0.0625,
+            "mouse": "mice2"
+          },
+          "mice2/session2": {
+            "mean_fraction": 0.08083333333333334,
+            "mouse": "mice2"
+          },
+          "mice2/session3": {
+            "mean_fraction": 0.07500000000000001,
+            "mouse": "mice2"
+          },
+          "mice2/session4": {
+            "mean_fraction": 0.065,
+            "mouse": "mice2"
+          }
+        },
+        "per_mouse": {
+          "mice1": 0.13249999999999998,
+          "mice2": 0.07083333333333333
+        },
+        "per_unit": {
+          "g0": 0.1019047619047619,
+          "g1": 0.09523809523809525,
+          "g2": 0.0980952380952381,
+          "g3": 0.0938095238095238
+        }
+      },
+      "1200": {
+        "n_units": 1,
+        "overall_fraction": 0.04416666666666667,
+        "min_block_fraction": 0.0275,
+        "per_block": {
+          "mice1/session2": {
+            "mean_fraction": 0.07916666666666666,
+            "mouse": "mice1"
+          },
+          "mice1/session3": {
+            "mean_fraction": 0.03666666666666667,
+            "mouse": "mice1"
+          },
+          "mice1/session4": {
+            "mean_fraction": 0.059166666666666666,
+            "mouse": "mice1"
+          },
+          "mice2/session1": {
+            "mean_fraction": 0.0375,
+            "mouse": "mice2"
+          },
+          "mice2/session2": {
+            "mean_fraction": 0.035833333333333335,
+            "mouse": "mice2"
+          },
+          "mice2/session3": {
+            "mean_fraction": 0.0275,
+            "mouse": "mice2"
+          },
+          "mice2/session4": {
+            "mean_fraction": 0.03333333333333333,
+            "mouse": "mice2"
+          }
+        },
+        "per_mouse": {
+          "mice1": 0.05833333333333333,
+          "mice2": 0.033541666666666664
+        },
+        "per_unit": {
+          "all": 0.04416666666666667
+        }
+      }
+    }
+  },
+  "target_sanity": {
+    "n": 100,
+    "exact_correct": 18,
+    "robust_correct": 18,
+    "exact_fraction": 0.18,
+    "robust_fraction": 0.18,
+    "changed_by_assignment": 0,
+    "block": "mice1/session1",
+    "purpose": "sanity only; not used for panel selection"
+  }
+}

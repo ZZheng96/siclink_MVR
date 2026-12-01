@@ -56,10 +56,10 @@
 
 | 分组 | 内容 |
 |---|---|
-| `00_infra/` | 00_sanity、46_shared_preprocessing、68_repeat_split（按呈现次数拆分数据） |
+| `00_infra/` | 00_sanity、46_shared_preprocessing、68_repeat_split（按呈现次数拆分数据；panel_v2 快速 c100 面板族） |
 | `01_task1_reconstruction/` | 01、05、10、11、14、15、20、21、33、37、56、57、59、60、61（Task1 重建/字体/检索/损失） |
 | `02_task2_cross_day/` | 02、03、04、06、08、09、19、31、34、42、43、47（Task2 跨日与 reranker） |
-| `03_task3_single_trial/` | 22、32、36、38、44、45、54、58、62；69 跨时段、70 字形特征探针、71 DINO 特征、73 候选召回、74 特征验证器、75 多种子、76 特征变换、77 trial_z 验证、78 确定性、79 分配噪声、80 噪声中性复评、81 维度、82 PCA 截断、83 重排器、84 重排器交叉拟合 |
+| `03_task3_single_trial/` | 22、32、36、38、44、45、54、58、62；69 跨时段、70 字形特征探针、71 DINO 特征、73 候选召回、74 特征验证器、75 多种子、76 特征变换、77 trial_z 验证、78 确定性、79 分配噪声、80 噪声中性复评、81 维度、82 PCA 截断、83 重排器、84 重排器交叉拟合、87 完整三任务三种子验证 |
 | `04_representation_structure/` | 35、50、51、52、64、65、66（对比学习、字形结构、族聚类、窗内时序） |
 | `05_model_architecture/` | 07、17、24、26、27、28、40、41（DDPM、CNN、attention、layout teacher） |
 | `06_fusion_transduction/` | 12、13、16、18、23、30、39、48、49、53、55（集成、转导、结构重排） |
@@ -396,6 +396,71 @@ Task3 单项：tune `17.555726 → 18.079839`（+0.524113），heldout `16.75983
 - 新包与校验细节：`test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3/verification.json`；待提交登记在 `test/90_submission/pending_submissions.json`。
 
 **Kaggle 确认（2026-12-01）**：Public OCF **22.03655**；v5 21.80563；实际 **+0.23092**；固定协议预测 +0.233194；榜首 58，差距 **35.96345**。Task3 三种子确认为真实可迁移增益。
+
+## 6.9 快速 c100 面板族验证范式（panel_v2，2026-12-01）
+
+目标：不再用单面板 c100 或每次全量 2748 做试错，而是在 24 个平衡难度、互不重叠的 100 类面板上快速筛选表征候选，再用 K=300/1200 排除小候选集过拟合。
+
+### 冻结划分
+
+- 目标面板 `c0-c99` 完全保留，不参与面板构造或选择；
+- Dev：12×100 类，`dev_panels`；
+- Confirm：12×100 类，`confirm_panels`；
+- Reserve：`c2500-c2747`，248 类，本次未使用；
+- 按 7 个 clean block 上基线的真类全库名次分层 round-robin，保证每个面板混合易/中/难类；
+- 七个 clean block：m1 s2–s4 R4 + m2 s1–s4 R4；m1s1 R4 只做最终 sanity，不参与选择；
+- 面板协议哈希：`6224c19d7f745eae2e18837e0f5e2fb2acf12542537649d76a2e04d55ab3e22a`。
+
+### 尺度与指标
+
+- K=100：单 panel；
+- K=300：3 个 panel 合并，4 组；
+- K=1200：整个 dev/confirm pool；
+- 每个 unit/block 在候选类内重新算 CSLS100 + column，class-z 融合，exact Hungarian + 20 jitter robust Hungarian；
+- 主指标：`same_and_mutually_unique / K`；固定 c100 协议 R1–R3 identity，因此等于 R4 Hungarian accuracy。
+
+### 基线
+
+| Pool | K | Overall | m1 | m2 | 最差 block |
+|---|---:|---:|---:|---:|---:|
+| Dev | 100 | 18.37 | 22.75 | 15.08 | 12.00 |
+| Dev | 300 | 9.73 | 12.86 | 7.38 | 5.33 |
+| Dev | 1200 | 4.04 | 5.83 | 2.69 | 1.75 |
+| Confirm | 100 | 17.37 | 21.67 | 14.15 | 13.42 |
+| Confirm | 300 | 9.73 | 13.25 | 7.08 | 6.25 |
+| Confirm | 1200 | 4.42 | 5.83 | 3.35 | 2.75 |
+
+目标 sanity（m1s1R4 c0-c99）精确/robust 均为 **18/100**，与实验 86 的 `csls+column` 基线一致；说明面板难度与目标面板可比。完整结果在 `test/68_repeat_split/panel_v2/BASELINE.json`。
+
+### 候选门槛
+
+Dev：
+
+- K=100 mean Δ ≥ +0.02（+2/100）；
+- paired bootstrap 95% CI 下界 > 0；
+- ≥5/7 block 为正；
+- m1、m2 均值均为正；
+- K=300、K=1200 的 Δ 均不为负。
+
+Confirm：
+
+- 只评 dev gate 通过的 1–2 个候选；
+- 同样满足 K=100 门槛；
+- K=300、K=1200 均不为负；
+- 不得根据 confirm 结果重选权重。
+
+只有 confirm 通过才评目标 c100；只有目标不崩、完整 Task3 fixed public split 相对当前 17.459 至少 +0.30，才重训打包并提交 Kaggle。
+
+### 入口
+
+- `test/68_repeat_split/panel_v2/panels_v1.json`：冻结面板与 scale groups；
+- `test/68_repeat_split/panel_v2/panel_suite.py`：baseline/evaluate harness；
+- `test/68_repeat_split/panel_v2/BASELINE.json`：基线全表；
+- `test/68_repeat_split/panel_v2/SELF_CHECK.json`：同分数自比较（Δ=0，gate=False）；
+- `test/68_repeat_split/panel_v2/README.md`：候选格式和命令；
+- 大缓存 `siclink_research_tmp/panel_base_a_r4.npz`（忽略，SHA256 `757de35eb2ed807e46a545be864f634f2b265013aa584401fbc22e35695a32ec`）。
+
+**边界**：这是快速 screening，不是完整 OCF/Kaggle 分数；候选必须通过 K=300/1200 尺度检查，最终仍需完整 Task3 与真实提交。
 
 ## 7. 建议的下一项可证伪工作
 
