@@ -117,6 +117,23 @@ E11 的数值是本批最重要的可行性证据：在 m1 上，模板从 1 个
 - 下一步若继续，只能走「新信息源」：计数似然潜因子（GPFA/Poisson FA）重训的**新 backbone**，
   或改变评测侧（更多 repeat 聚合）；在本数据 ~3 spikes/unit 下，单纯换 spike 特征不可达 40。
 
+
+
+## 5. 训练侧补充（E14）：角度 margin head
+
+原理：现有 100 类 head 都是普通 CE 线性映射；CosFace/ArcFace 的角度 margin 是「少样本注册也能迁移」的标准配方，
+特征冻结时只改 head 就能判定 margin 本身是否有用。
+
+结果（同数据、同 seed 对照，3 seeds × 18 banks soup）：
+
+| 条件 | m1 s1/s2/s3/s4（R4，target=第 1 列） | m2 s1/s2/s3/s4 |
+|---|---|---|
+| margin 0（cosine head） | 20 / 19 / 23 / 27 | 15 / 20 / 15 / 8 |
+| margin 0.2 | 19 / **25** / 23 / 28 | 15 / 20 / 16 / 6 |
+
+margin 只把 m1 的 dev s2 从 19 抬到 25，**target 列没有变化（19 vs 20）**；与 canonical 融合时 β>0 一律让 m2 退化
+（如 β=0.25：m2 13/18/17/10 vs base 14/20/14/10）。**阴性，不采纳。**
+
 ## 4. 复现
 
 本目录与 `siclink_research_tmp/` 中是同一批脚本（后者是运行时副本）。在本目录下运行：
