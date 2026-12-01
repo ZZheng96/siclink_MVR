@@ -1,0 +1,212 @@
+{
+  "question1": "are the characters that come out consistent the same ones each time?",
+  "within_block_across_readouts": {
+    "sizes": {
+      "base_csls_column": 18,
+      "bank00": 3,
+      "bank01": 5,
+      "bank02": 7,
+      "bank03": 14,
+      "bank04": 9,
+      "bank05": 9,
+      "bank06": 13,
+      "bank07": 12,
+      "bank08": 13,
+      "bank09": 8,
+      "bank10": 11,
+      "bank11": 7,
+      "bank12": 6,
+      "bank13": 6,
+      "bank14": 7,
+      "bank15": 12,
+      "bank16": 13,
+      "bank17": 12,
+      "canonical86": 23,
+      "base86": 18
+    },
+    "union_all": 49,
+    "intersection_all": 0,
+    "canonical_vs_base_overlap": 15,
+    "canonical_vs_mean_single_bank": 6.11,
+    "verdict": "the 23 canonical hits share only 15 with the base readout and ~6 with a typical single bank; union 49, intersection 0 -> hit sets are largely readout-specific"
+  },
+  "across_sessions_same_readout": {
+    "sizes": {
+      "0": 18,
+      "1": 21,
+      "2": 17,
+      "3": 25,
+      "4": 12,
+      "5": 18,
+      "6": 13,
+      "7": 10
+    },
+    "m1": {
+      "0-1": {
+        "inter": 7,
+        "jaccard": 0.219,
+        "frac_of_A": 0.389
+      },
+      "0-2": {
+        "inter": 3,
+        "jaccard": 0.094,
+        "frac_of_A": 0.167
+      },
+      "0-3": {
+        "inter": 5,
+        "jaccard": 0.132,
+        "frac_of_A": 0.278
+      },
+      "1-2": {
+        "inter": 5,
+        "jaccard": 0.152,
+        "frac_of_A": 0.238
+      },
+      "1-3": {
+        "inter": 6,
+        "jaccard": 0.15,
+        "frac_of_A": 0.286
+      },
+      "2-3": {
+        "inter": 4,
+        "jaccard": 0.105,
+        "frac_of_A": 0.235
+      }
+    },
+    "m2": {
+      "4-5": {
+        "inter": 4,
+        "jaccard": 0.154,
+        "frac_of_A": 0.333
+      },
+      "4-6": {
+        "inter": 1,
+        "jaccard": 0.042,
+        "frac_of_A": 0.083
+      },
+      "4-7": {
+        "inter": 3,
+        "jaccard": 0.158,
+        "frac_of_A": 0.25
+      },
+      "5-6": {
+        "inter": 4,
+        "jaccard": 0.148,
+        "frac_of_A": 0.222
+      },
+      "5-7": {
+        "inter": 4,
+        "jaccard": 0.167,
+        "frac_of_A": 0.222
+      },
+      "6-7": {
+        "inter": 2,
+        "jaccard": 0.095,
+        "frac_of_A": 0.154
+      }
+    },
+    "target_vs_m1_others": {
+      "0-1": 7,
+      "0-2": 3,
+      "0-3": 5
+    }
+  },
+  "verdict2": "overlap of correct sets between sessions is only 2-7 trials out of 17-25 (17-39% of a set) -> the consistently-correct characters are mostly session-specific luck",
+  "question2": "does a process-of-elimination assignment improve the 4/4?",
+  "elimination": {
+    "plain": {
+      "0": 18,
+      "1": 21,
+      "2": 17,
+      "3": 25,
+      "4": 12,
+      "5": 18,
+      "6": 13,
+      "7": 10
+    },
+    "variants": {
+      "k1_mutual0": {
+        "0": 17,
+        "1": 17,
+        "2": 20,
+        "3": 24,
+        "4": 12,
+        "5": 19,
+        "6": 13,
+        "7": 10
+      },
+      "k1_mutual1": {
+        "0": 17,
+        "1": 19,
+        "2": 21,
+        "3": 24,
+        "4": 12,
+        "5": 19,
+        "6": 13,
+        "7": 10
+      },
+      "k2_mutual0": {
+        "0": 18,
+        "1": 19,
+        "2": 21,
+        "3": 25,
+        "4": 12,
+        "5": 20,
+        "6": 13,
+        "7": 10
+      },
+      "k2_mutual1": {
+        "0": 19,
+        "1": 19,
+        "2": 22,
+        "3": 23,
+        "4": 12,
+        "5": 20,
+        "6": 13,
+        "7": 10
+      },
+      "k5_mutual0": {
+        "0": 18,
+        "1": 17,
+        "2": 21,
+        "3": 24,
+        "4": 12,
+        "5": 20,
+        "6": 13,
+        "7": 12
+      },
+      "k5_mutual1": {
+        "0": 18,
+        "1": 19,
+        "2": 22,
+        "3": 22,
+        "4": 12,
+        "5": 20,
+        "6": 12,
+        "7": 13
+      },
+      "k10_mutual0": {
+        "0": 18,
+        "1": 17,
+        "2": 22,
+        "3": 23,
+        "4": 12,
+        "5": 20,
+        "6": 13,
+        "7": 10
+      },
+      "k10_mutual1": {
+        "0": 19,
+        "1": 19,
+        "2": 22,
+        "3": 23,
+        "4": 11,
+        "5": 19,
+        "6": 15,
+        "7": 10
+      }
+    }
+  },
+  "verdict3": "8 variants (k in 1/2/5/10, mutual or not): dev (m1 s2-s4) 21.0 -> at best 21.33, target 18 -> 19 (k2_mutual / k10_mutual). Within the +-2 noise band -> negative",
+  "conclusion": "No: the consistent characters are not a fixed subset, and elimination gives at most +1 on the held block. Both are recorded negatives."
+}
