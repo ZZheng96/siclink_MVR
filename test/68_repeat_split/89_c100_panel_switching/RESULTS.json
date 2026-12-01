@@ -1,0 +1,187 @@
+{
+  "purpose": "answer whether switching the fixed c100 class group can raise the 4/4 KPI",
+  "frozen_panels_block0": {
+    "dev0": {
+      "exact": 26,
+      "robust": 26,
+      "clean_mean": 18.14
+    },
+    "dev1": {
+      "exact": 19,
+      "robust": 19,
+      "clean_mean": 19.57
+    },
+    "dev2": {
+      "exact": 21,
+      "robust": 21,
+      "clean_mean": 19.0
+    },
+    "dev3": {
+      "exact": 17,
+      "robust": 17,
+      "clean_mean": 17.43
+    },
+    "dev4": {
+      "exact": 18,
+      "robust": 18,
+      "clean_mean": 18.57
+    },
+    "dev5": {
+      "exact": 16,
+      "robust": 16,
+      "clean_mean": 19.14
+    },
+    "dev6": {
+      "exact": 18,
+      "robust": 18,
+      "clean_mean": 17.71
+    },
+    "dev7": {
+      "exact": 17,
+      "robust": 17,
+      "clean_mean": 17.86
+    },
+    "dev8": {
+      "exact": 18,
+      "robust": 18,
+      "clean_mean": 19.0
+    },
+    "dev9": {
+      "exact": 20,
+      "robust": 20,
+      "clean_mean": 18.57
+    },
+    "dev10": {
+      "exact": 18,
+      "robust": 18,
+      "clean_mean": 18.86
+    },
+    "dev11": {
+      "exact": 15,
+      "robust": 15,
+      "clean_mean": 16.57
+    },
+    "confirm0": {
+      "exact": 16,
+      "robust": 16,
+      "clean_mean": 16.29
+    },
+    "confirm1": {
+      "exact": 12,
+      "robust": 12,
+      "clean_mean": 19.0
+    },
+    "confirm2": {
+      "exact": 25,
+      "robust": 25,
+      "clean_mean": 18.14
+    },
+    "confirm3": {
+      "exact": 14,
+      "robust": 16,
+      "clean_mean": 13.86
+    },
+    "confirm4": {
+      "exact": 24,
+      "robust": 24,
+      "clean_mean": 17.57
+    },
+    "confirm5": {
+      "exact": 13,
+      "robust": 13,
+      "clean_mean": 18.29
+    },
+    "confirm6": {
+      "exact": 21,
+      "robust": 21,
+      "clean_mean": 17.57
+    },
+    "confirm7": {
+      "exact": 20,
+      "robust": 20,
+      "clean_mean": 16.57
+    },
+    "confirm8": {
+      "exact": 18,
+      "robust": 18,
+      "clean_mean": 18.14
+    },
+    "confirm9": {
+      "exact": 16,
+      "robust": 16,
+      "clean_mean": 18.0
+    },
+    "confirm10": {
+      "exact": 20,
+      "robust": 20,
+      "clean_mean": 17.86
+    },
+    "confirm11": {
+      "exact": 17,
+      "robust": 17,
+      "clean_mean": 17.43
+    }
+  },
+  "c0_c99": {
+    "block0_exact": 18,
+    "clean_mean": 16.571
+  },
+  "summary": {
+    "panels_block0_mean": 18.375,
+    "panels_block0_min": 12,
+    "panels_block0_max": 26,
+    "c0_rank_among_25": 16,
+    "corr_block0_vs_clean": 0.101
+  },
+  "class_difficulty_reliability": {
+    "split_half_corr_mean_rank": 0.14953888729938775,
+    "mean_pairwise_block_corr": 0.05478572077394841,
+    "top1_hit_split_half_corr": 0.1754931762152117
+  },
+  "easy_panel_test": {
+    "per_class_mean_rank_summary": {
+      "min": 0.8571428571428571,
+      "max": 1250.142857142857,
+      "median": 337.57142857142856
+    },
+    "c0_c99_target": {
+      "exact": 18
+    },
+    "easy100_all_classes": {
+      "exact": 15,
+      "robust": 15,
+      "n": 100,
+      "mean_rank_threshold": 44.0
+    },
+    "easy100_excluding_c0_c99": {
+      "exact": 19,
+      "robust": 19,
+      "n": 100,
+      "mean_rank_threshold": 44.714285714285715
+    },
+    "hard100_excluding_c0_c99": {
+      "exact": 14,
+      "robust": 14,
+      "n": 100,
+      "mean_rank_threshold": 1250.142857142857
+    },
+    "random100_outside_robust": [
+      14,
+      21,
+      18,
+      15,
+      13
+    ],
+    "random100_outside_mean": 16.2,
+    "selection": "mean full-gallery rank of the true class over the 7 clean blocks; block 0 never used"
+  },
+  "canonical_uplift_over_base": {
+    "m1s1R4": 5,
+    "m1s2R4": 7,
+    "m1s3R4": 7,
+    "m1s4R4": 0,
+    "mean_m1": 4.75
+  },
+  "predicted_new_group_canonical": "base(12-26) + uplift(0-7) -> ~17-33, mean ~23; 40 unreachable on any frozen panel",
+  "conclusion": "panel difficulty is 85% block-level noise (split-half r=0.15), so no group is stably easier; selecting easy classes by dev blocks gives 15/100 on the held block, below the 18 of c0-c99 and below random (16.2)"
+}
