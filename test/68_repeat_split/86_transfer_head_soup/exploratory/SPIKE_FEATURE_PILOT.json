@@ -1,0 +1,11 @@
+{
+  "principle": "Literature-inspired spike features: population coupling, population participation ratio/eigenspectrum, first-spike latency, temporal centroid/peak, population temporal profile and coincidence statistics.",
+  "scope": "m1 only; 5x50ms counts plus population/timing extras; 3-seed MLP; held-session R4 cross-fitting; target R4 never trained",
+  "ratio": {
+    "target_c100_4_4": 2,
+    "denominator": 100,
+    "target_50_reached": false,
+    "best_current": 25
+  },
+  "conclusion": "Standalone population/timing features are too weak. They may only be tested as a residual branch fused into the current c100 score, not as a replacement."
+}
