@@ -677,7 +677,7 @@
     "best_screening_observation": 25,
     "target_40_reached": false,
     "target_50_reached": false,
-    "conclusion": "E1-E10 all negative on the target metric; the dev-gated glyph-graph candidate (dev +2.33/+0.75) still fell to 21 on target. Canonical 23/100 stands."
+    "conclusion": "E1-E11 all negative on the target metric. E11 shows template quantity saturates near 21/15 (m1/m2), below the deployable 23-25, so 40 is not reachable via better template estimation or readouts; only a better per-trial representation could move it, and 90+ such attempts failed."
   },
   "E9_glyph_graph_shrinkage": {
     "principle": "few-shot class centre is noisy; visually similar glyphs evoke similar responses, so graph-regularised shrinkage of the pooled class mean should cut variance",
@@ -858,5 +858,41 @@
     "class_centred_corr_session_mean_vs_R4": 0.03438799688592553,
     "verdict": "encoding prototypes carry no class-specific signal (r~0.03); not usable as prior",
     "note": "class-centred reliability numbers; explains why templates and priors cannot add much"
+  },
+  "E11_template_quantity_ceiling": {
+    "principle": "if the bottleneck were template estimation, accuracy should keep rising with the number of labelled repeats; a saturation below 40 means no estimator can reach the stage line",
+    "design": "18-bank shrinkage-LDA soup; n in {1,2,4,8,15} of the 15 labelled repeats per class as template; held R4 never in the template; 12 random subsets per (block,n)",
+    "curve_m1": {
+      "1": 7.916666666666667,
+      "2": 11.395833333333334,
+      "4": 15.333333333333334,
+      "8": 19.458333333333332,
+      "15": 21.75
+    },
+    "curve_m2": {
+      "1": 6.5,
+      "2": 8.520833333333334,
+      "4": 10.5,
+      "8": 13.687499999999998,
+      "15": 16.25
+    },
+    "exponential_saturation_fit": {
+      "m1": {
+        "asymptote": 21.007593097626785,
+        "rate": 0.3790717868906952,
+        "rms": 0.8710298324589744
+      },
+      "m2": {
+        "asymptote": 15.146825571587193,
+        "rate": 0.3871256143545764,
+        "rms": 1.1633924084679472
+      }
+    },
+    "leak_note": "first version of this script accidentally included the held block in the template pool and produced an invalid 60/100 at n=15; fixed, results above are leak-free",
+    "verdict": "saturation asymptote ~21 (m1) / ~15 (m2), i.e. NOT above the deployable 23-25; more repeats would not reach 40"
+  },
+  "E12_diagonal_noise_simulation": {
+    "principle": "simulate Bayes accuracy with known templates and empirical noise",
+    "verdict": "unusable: diagonal noise gives 100/100 for every space, i.e. trial noise is strongly correlated across dimensions; recorded as method negative"
   }
 }
