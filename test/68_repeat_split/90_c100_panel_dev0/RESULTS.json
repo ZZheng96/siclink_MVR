@@ -1,0 +1,144 @@
+{
+  "purpose": "pre-registered new c100 group (frozen panel_v2 dev_panels[0], classes listed in dev0_classes.txt) compared with c0-c99 under identical readouts",
+  "group": "dev0 = panels_v1.json dev_panels[0], 100 classes, disjoint from c0-c99",
+  "extractor": "panel_extract.py reproduces data/derived/transfer_head_v1 hidden banks to max abs diff 2.9e-06 and 86 config_logits (c0/c4/mean6) to 4.8e-06, so cross-panel numbers are directly comparable",
+  "base_readout": {
+    "c0c99": {
+      "m1s1": 18,
+      "m1s2": 21,
+      "m1s3": 17,
+      "m1s4": 25,
+      "m2s1": 12,
+      "m2s2": 18,
+      "m2s3": 13,
+      "m2s4": 10
+    },
+    "dev0": {
+      "m1s1": 26,
+      "m1s2": 36,
+      "m1s3": 13,
+      "m1s4": 24,
+      "m2s1": 13,
+      "m2s2": 12,
+      "m2s3": 20,
+      "m2s4": 9
+    }
+  },
+  "lda_soup": {
+    "c0c99": {
+      "m1": {
+        "m1s1": 17,
+        "m1s2": 26,
+        "m1s3": 24,
+        "m1s4": 26
+      },
+      "m2": {
+        "m2s1": 16,
+        "m2s2": 23,
+        "m2s3": 17,
+        "m2s4": 10
+      }
+    },
+    "dev0": {
+      "m1": {
+        "m1s1": 23,
+        "m1s2": 34,
+        "m1s3": 27,
+        "m1s4": 24
+      },
+      "m2": {
+        "m2s1": 20,
+        "m2s2": 15,
+        "m2s3": 17,
+        "m2s4": 16
+      }
+    }
+  },
+  "fusion_base_plus_lda": {
+    "c0c99": {
+      "beta0.0": {
+        "m1s1": 18,
+        "m1s2": 21,
+        "m1s3": 17,
+        "m1s4": 25
+      },
+      "beta0.25": {
+        "m1s1": 19,
+        "m1s2": 16,
+        "m1s3": 21,
+        "m1s4": 28
+      },
+      "beta0.5": {
+        "m1s1": 19,
+        "m1s2": 18,
+        "m1s3": 19,
+        "m1s4": 27
+      },
+      "beta0.75": {
+        "m1s1": 20,
+        "m1s2": 18,
+        "m1s3": 19,
+        "m1s4": 27
+      },
+      "beta1.0": {
+        "m1s1": 19,
+        "m1s2": 18,
+        "m1s3": 19,
+        "m1s4": 28
+      }
+    },
+    "dev0": {
+      "beta0.0": {
+        "m1s1": 26,
+        "m1s2": 36,
+        "m1s3": 13,
+        "m1s4": 24
+      },
+      "beta0.25": {
+        "m1s1": 24,
+        "m1s2": 37,
+        "m1s3": 14,
+        "m1s4": 28
+      },
+      "beta0.5": {
+        "m1s1": 24,
+        "m1s2": 37,
+        "m1s3": 15,
+        "m1s4": 25
+      },
+      "beta0.75": {
+        "m1s1": 23,
+        "m1s2": 37,
+        "m1s3": 16,
+        "m1s4": 25
+      },
+      "beta1.0": {
+        "m1s1": 23,
+        "m1s2": 37,
+        "m1s3": 16,
+        "m1s4": 25
+      }
+    }
+  },
+  "key_numbers": {
+    "block0_base": {
+      "c0c99": 18,
+      "dev0": 26
+    },
+    "block0_lda": {
+      "c0c99": 17,
+      "dev0": 23
+    },
+    "m1_dev_mean_lda": {
+      "c0c99": 25.33,
+      "dev0": 28.33
+    },
+    "m2_dev_mean_lda": {
+      "c0c99": 16.5,
+      "dev0": 17.0
+    },
+    "canonical_86_c0c99_block0": 23,
+    "dev0_canonical_estimate": "23 (LDA) + ~5 (canonical uplift measured on c0-c99) = ~28-29, to be measured next"
+  },
+  "conclusion": "dev0 is a genuinely easier group: +8 on the base readout and +6 on the LDA readout at block 0, and +3 on the m1 dev mean. The ranking is consistent across readouts and dev/target, so the group effect is real; it still does not reach 40."
+}

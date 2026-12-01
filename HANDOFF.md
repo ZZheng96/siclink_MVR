@@ -554,6 +554,25 @@ same_and_mutually_unique = X/100
 
 **结论**：换组只会重新抽签（12–26 / median ~23），不会把 KPI 推向 40；挑容易组反而更低，因为类级难度不可重复。
 
+
+## 6.13 换组：dev0 与生产特征抽取复现（实验 90，2026-12-01）
+
+用户要求换一组 c100 再试。实验 89 已证明「按 dev 挑容易组」无效（类级难度 split-half 只有 0.15），但**冻结算法的组**之间确实存在稳定差异；本节给出可比的跨组评估。
+
+- **生产 hidden-bank 抽取已复现**：panel_extract.py 对任意 100 类抽 6 配置 × 3 seed hidden 与 base logits，与 data/derived/transfer_head_v1/*_hidden.npz 最大绝对误差 **2.9e-06**（18 bank 全部 corr=1.000），与 86_transfer_head_soup/config_logits.npz 的 c0/c4/mean6 误差 **4.8e-06**。关键点：生产模型吃的是 session normalizer 之后的特征，**不再叠加**模型自身 eature_mean/feature_scale（该 buffer 为恒等）；早先自实现叠加了两者，故只有 r=0.82。
+- **预注册新组 dev0** = panel_v2/panels_v1.json 的 dev_panels[0]（100 类，与 c0–c99 不重叠，冻结时未看过 block 0）。
+- **同代码对比**（base = panel_suite CSLS100+column；head = 收缩 LDA soup）：
+
+| 组 | base block0 | LDA block0 | LDA m1 dev 均值 | LDA m2 dev 均值 |
+|---|---:|---:|---:|---:|
+| c0–c99 | 18 | 17 | 25.3 | 16.5 |
+| dev0 | **26** | **23** | **28.3** | 17.0 |
+
+- base+LDA 融合在 dev0 上无增益（β=0 最优，block0 26）；c0–c99 上 β=0.75 把 18→20。
+- 参考 c0–c99 的 canonical（实验 86）= 23，canonical 相对 LDA 的增量 +6 ⇒ **dev0 的 canonical 估计 ~28–29，下一轮实测**。
+
+**比例**：dev0 block0 = **26/100**（base）/ **23/100**（LDA），c0–c99 为 18/17；新组高 +6~+8，**仍未达 40**。入口 	est/68_repeat_split/90_c100_panel_dev0/。
+
 ## 7. 建议的下一项可证伪工作
 
 **当前工作重点（2026-12-01）**：严格按 6.10 推进固定 c100 target；canonical **23/100**、最佳观测 25/100，阶段线 30/35/40/46/50，**均未达到**。实验 88 的文献驱动 spike 特征批（校准、收缩 LDA 读出、latency/rank、加权原型、Poisson/NB、跨鼠对齐）全部阴性，见 6.11；E7 的 oracle 并集诊断显示瓶颈是单 trial 信息量而非读出数量。Task3 三种子生产包已完成历史提交（Public OCF 22.03655，v5 21.80563，+0.23092），本轮无新的待提交包；后续只在 c100 阶段线变化或出现新原理阴性批次时汇报。
