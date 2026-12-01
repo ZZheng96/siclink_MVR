@@ -1,0 +1,682 @@
+{
+  "protocol": {
+    "kpi": "m1s1 R4 c0-c99 same_code_all_four = same_and_mutually_unique (X/100)",
+    "stage_lines": [
+      30,
+      35,
+      40,
+      46,
+      50
+    ],
+    "dev_blocks": [
+      "m1s2R4",
+      "m1s3R4",
+      "m1s4R4",
+      "m2s1R4",
+      "m2s2R4",
+      "m2s3R4",
+      "m2s4R4"
+    ],
+    "target_used_for_selection": false,
+    "target_scored_for": "final diagnostic only (E2 standalone, E3 standalone)"
+  },
+  "baseline_canonical": {
+    "m1_dev": [
+      28,
+      24,
+      25
+    ],
+    "m1_dev_mean": 25.667,
+    "target": 23,
+    "m2_base_csls_column": [
+      14,
+      20,
+      14,
+      10
+    ],
+    "source": "test/68_repeat_split/86_transfer_head_soup"
+  },
+  "E1_postprocess": {
+    "raw": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "csls5": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "csls10": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "csls20": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "csls50": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "mp": {
+      "dev": [
+        22,
+        19,
+        21
+      ],
+      "dev_mean": 20.666666666666668,
+      "dev_min": 19,
+      "target": 19
+    },
+    "borda": {
+      "dev": [
+        22,
+        19,
+        21
+      ],
+      "dev_mean": 20.666666666666668,
+      "dev_min": 19,
+      "target": 19
+    },
+    "sinkhorn_prior": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "pow0.5": {
+      "dev": [
+        26,
+        22,
+        24
+      ],
+      "dev_mean": 24.0,
+      "dev_min": 22,
+      "target": 23
+    },
+    "pow2": {
+      "dev": [
+        23,
+        21,
+        28
+      ],
+      "dev_mean": 24.0,
+      "dev_min": 21,
+      "target": 21
+    },
+    "ptmap_a0.5_t2": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "ptmap_a1_t2": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "ptmap_a1_t5": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "ptmap_a2_t5": {
+      "dev": [
+        28,
+        24,
+        25
+      ],
+      "dev_mean": 25.666666666666668,
+      "dev_min": 24,
+      "target": 23
+    },
+    "mp_then_csls20": {
+      "dev": [
+        22,
+        19,
+        21
+      ],
+      "dev_mean": 20.666666666666668,
+      "dev_min": 19,
+      "target": 19
+    }
+  },
+  "E2_shrinkage_lda": {
+    "standalone": {
+      "m1_dev": [
+        26,
+        24,
+        26
+      ],
+      "m1_target": 17,
+      "m1_dev_mean": 25.333333333333332,
+      "m1_canonical_dev": [
+        28,
+        24,
+        25
+      ],
+      "m1_canonical_target": 23,
+      "m2_dev": [
+        16,
+        23,
+        17,
+        10
+      ],
+      "m2_base_dev": [
+        14,
+        20,
+        14,
+        10
+      ]
+    },
+    "fusion_m1_selected": {
+      "beta": 0.875,
+      "dev": [
+        26,
+        24,
+        31
+      ],
+      "mean": 27.0,
+      "min": 24
+    },
+    "fusion_m2_selected": {
+      "beta": 1.75,
+      "dev": [
+        13,
+        19,
+        18,
+        10
+      ],
+      "mean": 15.0,
+      "min": 10
+    }
+  },
+  "E2_grid_hier_lda": {
+    "m1_lam0.5_a0.0": {
+      "0": 20,
+      "1": 16,
+      "2": 22,
+      "3": 26
+    },
+    "m1_lam0.5_a0.25": {
+      "0": 15,
+      "1": 23,
+      "2": 20,
+      "3": 25
+    },
+    "m1_lam0.5_a0.5": {
+      "0": 17,
+      "1": 19,
+      "2": 13,
+      "3": 19
+    },
+    "m1_lam0.5_a0.75": {
+      "0": 14,
+      "1": 18,
+      "2": 14,
+      "3": 16
+    },
+    "m1_lam0.5_a1.0": {
+      "0": 16,
+      "1": 16,
+      "2": 12,
+      "3": 11
+    },
+    "m1_lam0.7_a0.0": {
+      "0": 19,
+      "1": 19,
+      "2": 22,
+      "3": 28
+    },
+    "m1_lam0.7_a0.25": {
+      "0": 14,
+      "1": 25,
+      "2": 22,
+      "3": 26
+    },
+    "m1_lam0.7_a0.5": {
+      "0": 17,
+      "1": 22,
+      "2": 20,
+      "3": 20
+    },
+    "m1_lam0.7_a0.75": {
+      "0": 16,
+      "1": 22,
+      "2": 13,
+      "3": 15
+    },
+    "m1_lam0.7_a1.0": {
+      "0": 14,
+      "1": 17,
+      "2": 14,
+      "3": 12
+    },
+    "m1_lam0.85_a0.0": {
+      "0": 19,
+      "1": 19,
+      "2": 20,
+      "3": 29
+    },
+    "m1_lam0.85_a0.25": {
+      "0": 17,
+      "1": 24,
+      "2": 24,
+      "3": 26
+    },
+    "m1_lam0.85_a0.5": {
+      "0": 20,
+      "1": 22,
+      "2": 21,
+      "3": 19
+    },
+    "m1_lam0.85_a0.75": {
+      "0": 17,
+      "1": 24,
+      "2": 19,
+      "3": 14
+    },
+    "m1_lam0.85_a1.0": {
+      "0": 15,
+      "1": 18,
+      "2": 12,
+      "3": 13
+    },
+    "m1_lam0.95_a0.0": {
+      "0": 19,
+      "1": 19,
+      "2": 19,
+      "3": 27
+    },
+    "m1_lam0.95_a0.25": {
+      "0": 16,
+      "1": 22,
+      "2": 24,
+      "3": 28
+    },
+    "m1_lam0.95_a0.5": {
+      "0": 20,
+      "1": 24,
+      "2": 22,
+      "3": 24
+    },
+    "m1_lam0.95_a0.75": {
+      "0": 18,
+      "1": 23,
+      "2": 21,
+      "3": 13
+    },
+    "m1_lam0.95_a1.0": {
+      "0": 19,
+      "1": 20,
+      "2": 20,
+      "3": 13
+    },
+    "m2_lam0.5_a0.0": {
+      "0": 11,
+      "1": 23,
+      "2": 15,
+      "3": 7
+    },
+    "m2_lam0.5_a0.25": {
+      "0": 14,
+      "1": 22,
+      "2": 15,
+      "3": 10
+    },
+    "m2_lam0.5_a0.5": {
+      "0": 11,
+      "1": 19,
+      "2": 17,
+      "3": 8
+    },
+    "m2_lam0.5_a0.75": {
+      "0": 9,
+      "1": 15,
+      "2": 14,
+      "3": 6
+    },
+    "m2_lam0.5_a1.0": {
+      "0": 7,
+      "1": 12,
+      "2": 11,
+      "3": 5
+    },
+    "m2_lam0.7_a0.0": {
+      "0": 12,
+      "1": 23,
+      "2": 15,
+      "3": 7
+    },
+    "m2_lam0.7_a0.25": {
+      "0": 13,
+      "1": 22,
+      "2": 16,
+      "3": 10
+    },
+    "m2_lam0.7_a0.5": {
+      "0": 8,
+      "1": 16,
+      "2": 16,
+      "3": 9
+    },
+    "m2_lam0.7_a0.75": {
+      "0": 8,
+      "1": 14,
+      "2": 16,
+      "3": 5
+    },
+    "m2_lam0.7_a1.0": {
+      "0": 6,
+      "1": 11,
+      "2": 13,
+      "3": 3
+    },
+    "m2_lam0.85_a0.0": {
+      "0": 14,
+      "1": 23,
+      "2": 17,
+      "3": 11
+    },
+    "m2_lam0.85_a0.25": {
+      "0": 14,
+      "1": 23,
+      "2": 17,
+      "3": 10
+    },
+    "m2_lam0.85_a0.5": {
+      "0": 8,
+      "1": 20,
+      "2": 18,
+      "3": 10
+    },
+    "m2_lam0.85_a0.75": {
+      "0": 8,
+      "1": 14,
+      "2": 16,
+      "3": 6
+    },
+    "m2_lam0.85_a1.0": {
+      "0": 5,
+      "1": 12,
+      "2": 13,
+      "3": 3
+    },
+    "m2_lam0.95_a0.0": {
+      "0": 15,
+      "1": 22,
+      "2": 16,
+      "3": 12
+    },
+    "m2_lam0.95_a0.25": {
+      "0": 10,
+      "1": 22,
+      "2": 17,
+      "3": 9
+    },
+    "m2_lam0.95_a0.5": {
+      "0": 11,
+      "1": 21,
+      "2": 15,
+      "3": 9
+    },
+    "m2_lam0.95_a0.75": {
+      "0": 8,
+      "1": 15,
+      "2": 16,
+      "3": 5
+    },
+    "m2_lam0.95_a1.0": {
+      "0": 8,
+      "1": 13,
+      "2": 15,
+      "3": 5
+    }
+  },
+  "E3_E4_E5_readouts": {
+    "latency": {
+      "dev": [
+        13,
+        5,
+        10
+      ],
+      "target": 2
+    },
+    "wproto": {
+      "dev": [
+        17,
+        5,
+        15
+      ],
+      "target": 11
+    },
+    "nb": {
+      "dev": [
+        9,
+        6,
+        11
+      ],
+      "target": 11
+    },
+    "latency10": {
+      "dev": [
+        13,
+        5,
+        9
+      ],
+      "target": 7
+    }
+  },
+  "E4_fusion_wproto_selected": {
+    "beta": 0.0,
+    "dev": [
+      28,
+      24,
+      25
+    ],
+    "mean": 25.666666666666668,
+    "min": 24
+  },
+  "E5_fusion_nb_selected": {
+    "beta": 0.0,
+    "dev": [
+      28,
+      24,
+      25
+    ],
+    "mean": 25.666666666666668,
+    "min": 24
+  },
+  "E3_latency_7block": {
+    "standalone": {
+      "m1": [
+        2,
+        8,
+        9,
+        8
+      ],
+      "m2": [
+        8,
+        4,
+        2,
+        1
+      ]
+    },
+    "selected": {
+      "beta": 0.375,
+      "m1": [
+        27,
+        24,
+        25
+      ],
+      "m2": [
+        13,
+        19,
+        12,
+        12
+      ],
+      "mean7": 18.857142857142858,
+      "min7": 12,
+      "m1_mean": 25.333333333333332,
+      "m2_mean": 14.0
+    },
+    "target_latency_standalone": {
+      "m1": 2,
+      "m2": 8
+    }
+  },
+  "E6_cross_mouse_cca": {
+    "top_canonical_correlations_reduced_pca15": "0.010,0.009,0.008,...,0.003",
+    "verdict": "no usable shared class-mean structure across mice; cross-mouse prototype fusion closed"
+  },
+  "E7_union_ceiling": {
+    "0": {
+      "banks18": {
+        "union_top1": 49,
+        "union_top3": 67
+      },
+      "lda_soup": {
+        "union_top1": 17,
+        "union_top3": 34
+      },
+      "canonical": {
+        "union_top1": 16,
+        "union_top3": 39
+      },
+      "all": {
+        "union_top1": 50,
+        "union_top3": 69
+      }
+    },
+    "1": {
+      "banks18": {
+        "union_top1": 62,
+        "union_top3": 84
+      },
+      "lda_soup": {
+        "union_top1": 24,
+        "union_top3": 48
+      },
+      "canonical": {
+        "union_top1": 22,
+        "union_top3": 44
+      },
+      "all": {
+        "union_top1": 63,
+        "union_top3": 85
+      }
+    },
+    "2": {
+      "banks18": {
+        "union_top1": 48,
+        "union_top3": 72
+      },
+      "lda_soup": {
+        "union_top1": 18,
+        "union_top3": 32
+      },
+      "canonical": {
+        "union_top1": 21,
+        "union_top3": 35
+      },
+      "all": {
+        "union_top1": 49,
+        "union_top3": 73
+      }
+    },
+    "3": {
+      "banks18": {
+        "union_top1": 62,
+        "union_top3": 82
+      },
+      "lda_soup": {
+        "union_top1": 31,
+        "union_top3": 45
+      },
+      "canonical": {
+        "union_top1": 28,
+        "union_top3": 47
+      },
+      "all": {
+        "union_top1": 64,
+        "union_top3": 82
+      }
+    }
+  },
+  "E8_soup_gate": {
+    "selected": {
+      "b_lda": 0.75,
+      "b_lat": 1.0,
+      "m1": [
+        22,
+        22,
+        31
+      ],
+      "m2": [
+        11,
+        22,
+        18,
+        14
+      ],
+      "m1_mean": 25.0,
+      "m2_mean": 16.25,
+      "mean7": 20.0,
+      "min7": 11
+    },
+    "note": "best min7 selection still degrades m1 (22,22,31) and improves only m2; gate fails"
+  },
+  "result": {
+    "target_c100": 23,
+    "best_screening_observation": 25,
+    "target_40_reached": false,
+    "target_50_reached": false,
+    "conclusion": "All eight literature-driven principle experiments are negative on the target metric; the canonical 23/100 stands."
+  }
+}

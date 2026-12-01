@@ -1,0 +1,78 @@
+# 实验 88：文献驱动的 spike 特征批（固定 c100 协议）
+
+日期：2026-12-01。入口脚本见本目录 `*.py`（与 `siclink_research_tmp` 中的临时版一致），
+机器可读结果见 `RESULTS.json`。
+
+目标仍是 HANDOFF 6.10 的唯一主指标：`m1s1 R4, c0-c99` 的
+`same_code_all_four = same_and_mutually_unique = X/100`，阶段线 30 → 35 → 40 → 46 → 50。
+本批**没有改变** canonical 结果：target **23/100**（历史最佳观测 25，未通过稳健验证）。
+
+## 1. 文献检索结论（外部来源，均为稀疏发放下的外推）
+
+数据事实先行：m1 134 units、250 ms 窗口、单 trial 平均 **419.7** 个事件（m1s1），
+即约 **3 spikes/unit/trial**；m2 约 488 事件 / 78 units。这个稀疏度低于检索到的所有
+spike 特征文献，因此“文献有增益”不能直接外推。
+
+| 家族 | 机制 | 代表来源 | 本数据可用性 |
+|---|---|---|---|
+| 计数似然潜因子（GPFA / Poisson FA / LFADS） | 低维潜轨迹 + 显式 Poisson 发射，跨 unit/bin 池化证据 | [Yu 2009](https://europepmc.org/article/MED/19357332)、[Pandarinath 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6380887/) | 中；与已试 PCA/白化只差计数似然与时间先验 |
+| 群体 rank-order / 首波编码 | 用 unit 间首次发放的**先后次序**而非绝对潜伏期 | [Portelli 2016](https://europepmc.org/article/MED/27275008) | 有；但每 trial 仅 3 spikes，且次序≈逐 trial 归一化潜伏期（trial_z 已阴性） |
+| 非线性 spike-train 核（spikernel / exp 核） | 滤波后的非线性相似度容忍抖动 | [Shpigelman 2002](https://papers.nips.cc/paper_files/paper/2002/hash/06d5ae105ea1bea4d800bc96491876e9-Abstract.html) | 低；线性版本≈已试高斯平滑 |
+| 过散负二项似然 | 显式建模过散，避免 0→1 变化被当过强证据 | [Taouali 2016](https://europepmc.org/articles/PMC4760471) | 有；本批已测 |
+| 最优传输 / Wasserstein 距离 | 对时序平移与增删 spike 同时惩罚 | [Cuturi 2013](https://arxiv.org/abs/1306.0895) | 低；0–3 spikes 时退化为带时序的计数差 |
+| burst / doublet 与 ISI 形状 | 短 ISI 标记 burst 模式 | [Reinagel & Koch 1999](https://europepmc.org/article/MED/10322089) | 低；多数 unit 不足 4 spikes，只能做群体 doublet 率 |
+| 可靠度/KL 加权距离 | 按 unit 判别力加权，压制噪声 unit | [Marsat 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10277732/) | 有；本批已测 |
+| 二阶（trial 内 RSA）特征 | 用时间 bin 间关系几何而非绝对值 | [Raju 2026 预印本](https://arxiv.org/abs/2606.29655) | 低，证据最弱 |
+
+检索还给出：一对一指派的标准解法是 Hungarian；Sinkhorn 是均匀列先验的快速近似
+（[Cuturi 2013](https://arxiv.org/abs/1306.0895)）；hubness 校正（CSLS）在检索任务上
+只有 +0.025 Recall@1 量级（[Conneau 2018](https://arxiv.org/abs/1710.04087)）；
+Z-norm/T-norm 只把 EER 18.8% 降到 18.2%（[van Dyke 2013](https://www.isca-archive.org/interspeech_2013/vandyke13_interspeech.pdf)）。
+**结论：spike 特征文献里没有与本数据稀疏度匹配的结构性新信息源。**
+
+## 2. 本批原理实验与比例
+
+canonical（复现实验 86）：dev m1 s2/s3/s4 = **28/24/25**（mean 25.67，min 24），
+target **23**；m2 base（CSLS+column）= 14/20/14/10（mean 14.5）。
+
+| # | 原理（一句话） | dev（m1 s2-s4 / m2 s1-s4） | target | 判定 |
+|---|---|---|---|---|
+| E1 | 若瓶颈是分数未校准，则 scale-free 归一化（MP/Borda/CSLS/Sinkhorn/PT-MAP 平衡转导）应提升指派正确数 | 等于或低于 canonical；MP/Borda −5 | 23（MP/Borda 19） | 阴性；多数方案数值上完全等价（inert） |
+| E2 | 若 ridge 头不是小样本的匹配估计器，则全协方差收缩 LDA（RDA，Ledoit-Wolf 式收缩）应更好 | m1 [26,24,26] mean 25.33；m2 [16,23,17,10] mean 16.5（**+2.0**，3/4 正） | **17** | 阴性（target 低于 23）；m2 单独有 +2 但不过双鼠门 |
+| E3 | 若身份由首波发放次序而非计数承载，则首 spike 时间/首波直方图分支应补信息 | 单独 m1 [2,8,9,8]、m2 [8,4,2,1]；融合 dev m1 [28,26,26]（+1.0） | 2（单独） | 7 折门阴性：无 β 同时改善两鼠 |
+| E4 | 若噪声 unit 拖累距离，则按 between/within 判别力加权的原型距离应更好 | 单独 m1 [17,5,15] | 11 | 融合最优权重 β=0，阴性 |
+| E5 | 若计数过散，则 Poisson/负二项类条件似然应优于欧氏原型 | 单独 m1 [9,6,11] | 11 | 融合 β=0，阴性 |
+| E6 | 若两鼠共享同一字形表征，则跨鼠 class-mean CCA 对齐可降原型噪声 | 跨鼠 class-mean 典型相关 **≈0.01** | — | 不可行，路线关闭 |
+| E7 | oracle 诊断：任何逐 trial 选择读出的方法上界 = 各读出 argmax 并集 | 18 logit bank 并集@1 = 62/48/62；全部读出并集@1 = 63/49/64 | 并集@1 = **50**，@3 = 69 | 上界 50，可部署仅 23；40 需拿走该松上界的 80% |
+| E8 | 若多族相加可过门，则 7 块联合选 (β_lda, β_lat) 应双鼠非负 | 最优 mean7 = 20.4：m1 [28,22,31]、m2 [12,22,18,10] | 未评（门未过） | 阴性；两种子空间都过不了「两鼠均正、多数 block 非负」 |
+
+## 3. 结论
+
+- 本批 8 个原理实验全部阴性：target 仍是 **23/100**，历史最佳观测 25，**40/100 未达到**。
+- 唯一可记录的正面子结果：收缩 LDA 读出在 **m2** 上比 CSLS+column 基线高 +2.0（16.5 vs 14.5，3/4 block 正），
+  但在 m1/target 上不成立，不进入任何提交。
+- 诊断 E7 说明瓶颈不是“分数没校准”或“少了一个读出”，而是**单 trial 信息量**：
+  连 18 个 bank 的 oracle 并集也只有 49–62/100，可部署融合只拿到 23–25。
+- 下一步若继续，只能走「新信息源」：计数似然潜因子（GPFA/Poisson FA）重训的**新 backbone**，
+  或改变评测侧（更多 repeat 聚合）；在本数据 ~3 spikes/unit 下，单纯换 spike 特征不可达 40。
+
+## 4. 复现
+
+本目录与 `siclink_research_tmp/` 中是同一批脚本（后者是运行时副本）。在本目录下运行：
+
+```powershell
+# 共享核心：复现实验 86 canonical 分数（dev 28/24/25、target 23）
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\c100_core.py
+# 各原理实验
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\postproc_probe.py        # E1
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x2_hier_lda.py          # E2 网格
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x3_lda_soup.py          # E2 soup+融合
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x4_spike_lit_readouts.py # E3/E4/E5 单独
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x5_latency_fusion.py    # E3 7 折门
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x6_union_ceiling.py     # E7
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x7_soup_gate.py         # E8
+```
+
+`x1_lda_readout.py` 是 E2 的单配置版本（`x2`/`x3` 的超集前身）。读模型的脚本必须用
+`.\.venv\Scripts\python.exe`；本批全部为 numpy/scipy，无 GPU 训练。
+target m1s1 R4 只在 E2/E3 的最终诊断里各读了一次，未参与任何权重或特征选择。
