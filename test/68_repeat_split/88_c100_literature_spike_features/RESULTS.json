@@ -677,6 +677,186 @@
     "best_screening_observation": 25,
     "target_40_reached": false,
     "target_50_reached": false,
-    "conclusion": "All eight literature-driven principle experiments are negative on the target metric; the canonical 23/100 stands."
+    "conclusion": "E1-E10 all negative on the target metric; the dev-gated glyph-graph candidate (dev +2.33/+0.75) still fell to 21 on target. Canonical 23/100 stands."
+  },
+  "E9_glyph_graph_shrinkage": {
+    "principle": "few-shot class centre is noisy; visually similar glyphs evoke similar responses, so graph-regularised shrinkage of the pooled class mean should cut variance",
+    "readout": "shrinkage LDA lambda=0.85, alpha=0.25, 18-bank soup; graph = cosine on 64x64 glyph gallery (c0-c99), zero diagonal, row-normalised",
+    "standalone_8_gammas": {
+      "0.0": {
+        "gamma": 0.0,
+        "m1_standalone": [
+          24,
+          24,
+          26
+        ],
+        "m1_fused": [
+          27,
+          25,
+          26
+        ],
+        "m2_standalone": [
+          14,
+          23,
+          17,
+          10
+        ],
+        "m2_fused": [
+          12,
+          20,
+          17,
+          9
+        ]
+      },
+      "0.1": {
+        "gamma": 0.1,
+        "m1_standalone": [
+          25,
+          23,
+          26
+        ],
+        "m1_fused": [
+          27,
+          25,
+          29
+        ],
+        "m2_standalone": [
+          11,
+          24,
+          16,
+          10
+        ],
+        "m2_fused": [
+          12,
+          20,
+          17,
+          9
+        ]
+      },
+      "0.2": {
+        "gamma": 0.2,
+        "m1_standalone": [
+          25,
+          23,
+          27
+        ],
+        "m1_fused": [
+          27,
+          25,
+          29
+        ],
+        "m2_standalone": [
+          11,
+          23,
+          16,
+          10
+        ],
+        "m2_fused": [
+          12,
+          20,
+          17,
+          12
+        ]
+      },
+      "0.3": {
+        "gamma": 0.3,
+        "m1_standalone": [
+          25,
+          22,
+          25
+        ],
+        "m1_fused": [
+          30,
+          25,
+          29
+        ],
+        "m2_standalone": [
+          10,
+          24,
+          17,
+          12
+        ],
+        "m2_fused": [
+          12,
+          20,
+          17,
+          12
+        ]
+      },
+      "0.5": {
+        "gamma": 0.5,
+        "m1_standalone": [
+          26,
+          19,
+          26
+        ],
+        "m1_fused": [
+          30,
+          25,
+          29
+        ],
+        "m2_standalone": [
+          11,
+          21,
+          17,
+          9
+        ],
+        "m2_fused": [
+          13,
+          20,
+          17,
+          10
+        ]
+      }
+    },
+    "dev_gate_grid_7blocks": {
+      "selected": {
+        "gamma": 0.3,
+        "beta": 0.5,
+        "acc": {
+          "m1s2": 30,
+          "m1s3": 25,
+          "m1s4": 29,
+          "m2s1": 12,
+          "m2s2": 20,
+          "m2s3": 17,
+          "m2s4": 12
+        },
+        "delta": {
+          "m1s2": 2,
+          "m1s3": 1,
+          "m1s4": 4,
+          "m2s1": -2,
+          "m2s2": 0,
+          "m2s3": 3,
+          "m2s4": 2
+        },
+        "m1_mean": 28.0,
+        "m2_mean": 15.25,
+        "mean7": 20.714285714285715,
+        "min_acc": 12,
+        "n_pos": 5,
+        "min_delta": -2
+      },
+      "reference": {
+        "m1s2": 28,
+        "m1s3": 24,
+        "m1s4": 25,
+        "m2s1": 14,
+        "m2s2": 20,
+        "m2s3": 14,
+        "m2s4": 10
+      }
+    },
+    "target_selected_config": 21,
+    "target_reference": 23,
+    "verdict": "dev gate technically passes (m1 +2.33, m2 +0.75, 5/7 blocks positive) but target 21 < 23 -> negative, classic dev overfit"
+  },
+  "E10_prototype_prior_and_reliability": {
+    "class_centred_corr_prototype_vs_pooled_mean": 0.03196236118674278,
+    "class_centred_corr_session_mean_vs_other_sessions": 0.08248763158917427,
+    "class_centred_corr_session_mean_vs_R4": 0.03438799688592553,
+    "verdict": "encoding prototypes carry no class-specific signal (r~0.03); not usable as prior",
+    "note": "class-centred reliability numbers; explains why templates and priors cannot add much"
   }
 }

@@ -46,13 +46,32 @@ target **23**；m2 base（CSLS+column）= 14/20/14/10（mean 14.5）。
 | E7 | oracle 诊断：任何逐 trial 选择读出的方法上界 = 各读出 argmax 并集 | 18 logit bank 并集@1 = 62/48/62；全部读出并集@1 = 63/49/64 | 并集@1 = **50**，@3 = 69 | 上界 50，可部署仅 23；40 需拿走该松上界的 80% |
 | E8 | 若多族相加可过门，则 7 块联合选 (β_lda, β_lat) 应双鼠非负 | 最优 mean7 = 20.4：m1 [28,22,31]、m2 [12,22,18,10] | 未评（门未过） | 阴性；两种子空间都过不了「两鼠均正、多数 block 非负」 |
 
+第二轮补充（同一批口径）：
+
+| # | 原理（一句话） | dev | target | 判定 |
+|---|---|---|---|---|
+| E9 | 小样本类中心噪声大，而视觉相似字的神经响应也相似 ⇒ 用公开字图相似度图对 pooled 类中心做结构化收缩（图正则） | 7 块 maximin 选中 γ=0.3、β=0.5：m1 [30,25,29] mean 28.0（+2.33）、m2 [12,20,17,12] mean 15.25（+0.75），5/7 block 正、最差 −2 | **21**（参照 23） | **门过但 target 反向**，典型 dev 过拟合；不采纳 |
+| E10 | 生产 encoding prototype 可当类中心的先验收缩目标 | class-centred r(prototype, pooled mean) = **0.032**；session mean vs 其它场次 = 0.082；session mean vs R4 = 0.034 | — | 先验不可用，路线关闭 |
+
+E9 的 dev 网格（γ ∈ {0,0.1,0.2,0.3,0.5} × β ∈ {0,0.25,0.5,0.75,1.0}，7 块 maximin）里
+m1 最高到 mean 28.0、m2 +0.75，看起来像第一个过门候选；但同一配置在 target 上只有
+**21/100**，低于 canonical 23。这与 HANDOFF 6.7 的「dev-selected screening 不迁移」一致，
+说明**在 3 个 m1 块 + 4 个 m2 块上选出的任何 +2 量级增益都不能外推**。
+
+E10 的可靠性数值同时给出机制解释：单 trial 与同 session 其余三次均值的 class-centred 相关
+只有 **0.034**，跨场次 0.082，encoding prototype 0.032 —— 类特异信号本身极弱，
+任何「更好的模板估计 / 先验收缩」都只能在小数点后动手。
+
 ## 3. 结论
 
-- 本批 8 个原理实验全部阴性：target 仍是 **23/100**，历史最佳观测 25，**40/100 未达到**。
+- 本批 10 个原理实验全部阴性：target 仍是 **23/100**，历史最佳观测 25，**40/100 未达到**。
+- 唯一一次「dev 门通过」的候选（E9 图正则 + LDA soup 融合，m1 +2.33、m2 +0.75、5/7 block 正）在
+  target 上跌到 **21**，**不采纳**；这再次确认 dev 选择不可外推。
 - 唯一可记录的正面子结果：收缩 LDA 读出在 **m2** 上比 CSLS+column 基线高 +2.0（16.5 vs 14.5，3/4 block 正），
   但在 m1/target 上不成立，不进入任何提交。
 - 诊断 E7 说明瓶颈不是“分数没校准”或“少了一个读出”，而是**单 trial 信息量**：
-  连 18 个 bank 的 oracle 并集也只有 49–62/100，可部署融合只拿到 23–25。
+  连 18 个 bank 的 oracle 并集也只有 49–62/100，可部署融合只拿到 23–25；E10 的相关性
+  0.03–0.08 给出同一结论。
 - 下一步若继续，只能走「新信息源」：计数似然潜因子（GPFA/Poisson FA）重训的**新 backbone**，
   或改变评测侧（更多 repeat 聚合）；在本数据 ~3 spikes/unit 下，单纯换 spike 特征不可达 40。
 
@@ -71,8 +90,10 @@ target **23**；m2 base（CSLS+column）= 14/20/14/10（mean 14.5）。
 .\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x5_latency_fusion.py    # E3 7 折门
 .\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x6_union_ceiling.py     # E7
 .\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x7_soup_gate.py         # E8
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x8_glyph_graph.py       # E9/E10 单独
+.\.venv\Scripts\python.exe -B test\68_repeat_split\88_c100_literature_spike_features\x9_graph_gate.py        # E9 7 块门 + 一次 target
 ```
 
 `x1_lda_readout.py` 是 E2 的单配置版本（`x2`/`x3` 的超集前身）。读模型的脚本必须用
 `.\.venv\Scripts\python.exe`；本批全部为 numpy/scipy，无 GPU 训练。
-target m1s1 R4 只在 E2/E3 的最终诊断里各读了一次，未参与任何权重或特征选择。
+target m1s1 R4 只在 E2/E3 的单独诊断与 E9 过门候选上各读了一次，未参与任何权重或特征选择。
