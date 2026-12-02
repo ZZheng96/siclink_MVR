@@ -199,6 +199,34 @@ def test_top3_pruning_happens_after_recoverable_metadata():
             runner.FORMAL = old_formal
 
 
+def test_integration_rejects_non_fallback_superset():
+    n = 6
+    rng = np.random.default_rng(909)
+    with tempfile.TemporaryDirectory(dir=WORK) as temporary:
+        candidates = []
+        for name in ("A", "B", "C"):
+            codes = rng.integers(0, n, size=(4, n))
+            if name == "A":
+                codes[:, :3] = np.arange(3)[None, :]
+            elif name == "B":
+                codes[:, 3:] = np.arange(3, 6)[None, :]
+            scores = np.zeros((4, n, n), dtype=np.float32)
+            for repeat in range(4):
+                scores[repeat, np.arange(n), codes[repeat]] = 1.0
+            path = ROOT / temporary / f"eligibility_{name}.npy"
+            np.save(path, scores, allow_pickle=False)
+            candidates.append({"name": name, "scores_path": path.relative_to(ROOT).as_posix()})
+        entry = {
+            "round": 1, "remaining_ids": list(range(n)), "candidates": candidates,
+            "top3": ["A", "B", "C"], "winner": "A",
+        }
+        chosen, report = integration_round(entry, None, False)
+        candidate_b = next(item for item in report["candidates"] if item["name"] == "B")
+        assert not candidate_b["eligible"]
+        assert candidate_b["missing_required_count"] > 0
+        assert {0, 1, 2}.issubset(chosen["covered_ids"])
+
+
 def run_all():
     tests = [(name, function) for name, function in list(globals().items()) if name.startswith("test_")]
     for name, function in tests:
