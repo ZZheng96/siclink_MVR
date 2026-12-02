@@ -1,0 +1,32 @@
+{
+  "seeds_3": {
+    "same_code_all_four": 16,
+    "same_and_mutually_unique": 16,
+    "per_repeat_identity": [
+      100,
+      96,
+      97,
+      17
+    ]
+  },
+  "seeds_0_1": {
+    "same_code_all_four": 16,
+    "same_and_mutually_unique": 16,
+    "per_repeat_identity": [
+      100,
+      96,
+      97,
+      17
+    ]
+  },
+  "seeds_1": {
+    "same_code_all_four": 17,
+    "same_and_mutually_unique": 17,
+    "per_repeat_identity": [
+      100,
+      96,
+      91,
+      19
+    ]
+  }
+}
