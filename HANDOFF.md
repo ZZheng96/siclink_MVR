@@ -693,6 +693,17 @@ same_and_mutually_unique = X/100
 - 全部 17 轮的 51 个 checkpoint、动态类映射、训练行数、归一化器、encoding 哈希及逐种子轮间参数差已审计通过；第 1、2、16、17 轮已从原始 NPZ 独立复算三种子、三路融合与 Hungarian，四次 identity 和 solved IDs 均逐项一致。仅 R4 是真正 backbone/encoding held-out，R1–R3 为样本内；这是 **target-guided diagnostic**，不是四次完全 OOF、不是盲测、不可部署，也不能把 139 当成单模型四码一致数。
 - 入口 `test/68_repeat_split/100_submission_recipe_peel/`（`peel.py`、`RESULTS.json`）；正式模型与恢复状态在 `data/derived/submission_recipe_peel_v2/`（gitignored）。`submission_recipe_peel_v1` 为修正前废弃派生物，不得引用。
 
+## 6.24 固定码本直接编码的开放迭代覆盖（实验 101，2026-12-02）
+
+用户要求从问题本身重新构建：每轮寻找能覆盖最多剩余字的**新特征提取器**，达到当轮搜索网格饱和后剥离，再对剩余集开放搜索，直至全部覆盖；最后分析共性并尝试整合。实验 99 的 2/2748 与实验 100 的 139/2748 只是旧身份判定/匈牙利配方结果，不是本任务答案或上限。
+
+- 冻结协议在 `test/68_repeat_split/101_open_feature_cover/preregistration.json`。同一提取器、同一固定剩余类码本对四个 repeat **独立 argmax**；只要求同字 4/4 同码、被覆盖字共识码互异，**不要求码等于真实 ID，也不把分类正确率混入目标**。禁止逐 repeat Hungarian、独立码排列和事后任意赋码。
+- 同码冲突按四次归一化 top1-top2 margin 的最小值裁决，并列取较小 glyph ID。常数提取器最多覆盖 1 个；码列置换与字行置换不变性、repeat 独立性、独立审计重放、row-z 编码不变性及融合回退等 10 项单测已通过。
+- 比旧协议更严格：`m1s1 R1–R4` 全部只作推理和覆盖选择，训练、归一化统计、码本拟合只用 `m1s2–s4` 的 12 块；不沿用 99/100 的 15/16 可见性。候选选择和剥离仍使用 m1s1 真值，因此只是 **target-guided diagnostic**，不是盲测或可部署结果。
+- 每轮必须完整评完 20 个统计/线性候选与 5 个非线性候选，再选最大直接覆盖的单个提取器；最多 40 轮。第一次 0 新增不能称上限，只有完整 25 候选同剩余集 0 新增才称**本网格计算饱和**。
+- 每轮保存全部候选直接 codes/置信度/覆盖 ID，前三名另存完整 scores 和无 pickle 模型 state；独立 `audit.py` 重放所有候选冲突裁决及前三名直接 argmax。`integration.py` 预注册前三名 row-z 等权两两/三者融合与连续重放，原胜者作回退，不能用多提取器并集冒充单提取器。
+- 入口：`test/68_repeat_split/101_open_feature_cover/`；5ms 原始计数缓存和正式模型在 `data/derived/open_feature_cover_v1/`（gitignored）。已跨 7 块、14 个字独立从原始事件重算并逐值核对缓存。**当前完成协议与主线预检，候选实现/正式搜索进行中，尚无覆盖结果。**
+
 ## 7. 建议的下一项可证伪工作
 
 **当前工作重点（2026-12-01）**：严格按 6.10 推进固定 c100 target；canonical **23/100**、最佳观测 25/100，阶段线 30/35/40/46/50，**均未达到**。实验 88 的文献驱动 spike 特征批（校准、收缩 LDA 读出、latency/rank、加权原型、Poisson/NB、跨鼠对齐）全部阴性，见 6.11；E7 的 oracle 并集诊断显示瓶颈是单 trial 信息量而非读出数量。Task3 三种子生产包已完成历史提交（Public OCF 22.03655，v5 21.80563，+0.23092），本轮无新的待提交包；后续只在 c100 阶段线变化或出现新原理阴性批次时汇报。
