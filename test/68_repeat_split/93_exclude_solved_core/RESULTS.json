@@ -1,0 +1,99 @@
+{
+  "question": "exclude the glyphs that can already be made consistent, then work on the rest - does that help?",
+  "stable_core_2748": {
+    "per_block": [
+      122,
+      51,
+      92,
+      32,
+      40,
+      37,
+      43
+    ],
+    "core_ge7": {
+      "n": 0
+    },
+    "core_ge6": {
+      "n": 0
+    },
+    "core_ge5": {
+      "n": 0
+    },
+    "core_ge4": {
+      "n": 1
+    },
+    "core_ge3": {
+      "n": 5
+    },
+    "core_ge2": {
+      "n": 48
+    },
+    "c0_hits_in_core_ge5": 0,
+    "c0_hits_in_core_ge6": 0,
+    "c0_hits_in_core_ge7": 0,
+    "hits_per_class_hist": [
+      2385,
+      315,
+      43,
+      4,
+      1,
+      0,
+      0,
+      0
+    ],
+    "note": "full 2748-class readout on the 7 clean blocks; a class counts as correct when its own R4 trial is assigned to it"
+  },
+  "stable_core_100class": {
+    "per_block_correct": [
+      21,
+      17,
+      25,
+      12,
+      18,
+      13,
+      10
+    ],
+    "ge7": 0,
+    "ge6": 1,
+    "ge5": 1,
+    "ge4": 4,
+    "ge3": 10,
+    "ge2": 35,
+    "ge1": 65,
+    "never_correct_in_7_blocks": 35,
+    "hit_count_hist_0to7": [
+      35,
+      30,
+      25,
+      6,
+      3,
+      0,
+      1,
+      0
+    ]
+  },
+  "target_hits_dev_support": "the 23 canonical hits on the held block have 38 dev hits over 23x7=161 opportunities (24%), i.e. the same rate as the panel baseline (18-25%); two of them (id 17, id 43) are 0/7 on dev blocks",
+  "peeling_100class": "exp 91: 8 variants, best +1 on the held block (noise)",
+  "peeling_2748": {
+    "1": {
+      "plain": 122,
+      "peel0.05": 116,
+      "peel0.1": 114,
+      "peel0.2": 120
+    },
+    "2": {
+      "plain": 51,
+      "peel0.05": 52,
+      "peel0.1": 50,
+      "peel0.2": 52
+    },
+    "3": {
+      "plain": 92,
+      "peel0.05": 89,
+      "peel0.1": 91,
+      "peel0.2": 91
+    }
+  },
+  "near_miss": "of 84 misses on the held block, true class in top-2 for 14-16, top-3 for 22-23, top-5 for 30; the Hungarian permutation error sits in 1-2 cycles larger than 5 (a big confused block), not in isolated swaps",
+  "verdict": "no stable solvable core exists to exclude (0 classes at >=5/7 across 2748; 1 at 100-class), and peeling is negative at both scales -> the idea does not help as a mechanism or as triage"
+}
