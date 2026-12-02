@@ -679,7 +679,19 @@ same_and_mutually_unique = X/100
 - **最终覆盖 = 2/2748（0.0728%），剩余 2746；c0–c99 覆盖 = 0/100，未达到 50/100。**没有进入“合并为单个全库提取器”的阶段，也没有找到这种单提取器。
 - 这不是冻结特征的复现：第 2、3 轮相对前一轮的 backbone 参数 L2 差分别为 `18.3230`、`12.9011`，变化比例为 `1.0`、`0.999998`（每轮 607,232 个 trunk 参数）；三轮训练后相对各自同种子初始化的 L2 差为 `20.5014/20.8116/20.7884`，607,232 个参数全部改变。checkpoint、动态类别映射、归一化器隔离及参数哈希已独立审计；从原始 NPZ 独立重算三轮 trunk + LDA + Hungarian，12 个 repeat 的 identity 数与三轮 solved IDs 均逐项一致。
 - **边界**：仅 R4 是 backbone 真正 held-out，R1–R3 是 backbone 样本内；剥离又使用 target ID 选择已解决类，因此这是 **target-guided diagnostic**，不是四次完全 OOF、不是盲测、不可部署。结论只覆盖本次固定重训配方，不能外推为所有可能训练目标都失败。
+- **对照修正**：实验 98 的 15 来自 6 配置融合和每 session R1–R3（12/16）训练；实验 99 同时改成单 50ms bank 和 15/16 训练。因此 2 与 15 **不可直接比较**，实验 99 不能用来否定“保持六配置、逐轮全部重训”的方案。
 - 入口 `test/68_repeat_split/99_peel_backbone_retrain/`（`peel.py`、`RESULTS.json`）；逐轮模型与恢复状态在 `data/derived/peel_backbone_retrain_v1/`（gitignored）。
+
+## 6.23 以指定 Kaggle 提交配方逐轮完整重训（实验 100，2026-12-02）
+
+用户明确“最近一次提交”指 `test/90_submission/artifacts/mlp_encoding_task2_rerank_task3_soft_v5_task3seed3`，不是 Git commit。实验 100 固定该提交的 Task3 配方：50ms、512 hidden、7 epochs、seeds `42/202/777`，三种子平均 logits + encoding + softmax-DCT continuous 三路 row-z 等权融合，再经剩余类受限匈牙利分配。配置与三个源 checkpoint 的 SHA256 均与 `run_summary.json` 一致；源权重见过全部 16 块，故只作 provenance，首轮和后续均按同配方以 15/16 重训，绝不把源权重的 R4 记忆当 held-out。
+
+- 每轮三个完整 backbone 均从各自种子随机初始化，动态 `n_classes=剩余类数`；`m1s1 R4` 永久排除于 backbone 和 encoding 拟合。每轮还重新拟合 session normalizers 与 encoding Ridge，不复用提交 prototypes。
+- **逐轮新增 = 25 → 16 → 14 → 14 → 8 → 11 → 7 → 2 → 8 → 7 → 10 → 3 → 4 → 3 → 4 → 3 → 0。**第 17 轮新增 0，固定确定性配方停止。
+- **最终覆盖 = 139/2748（5.0560%），剩余 2609；首轮 25，累计为首轮的 5.56 倍。c0–c99 覆盖 = 5/100，未达到 50/100。**没有覆盖全库，也没有进入单提取器合并阶段；未修改生产提交、未产生新 Kaggle 成绩。
+- 初版实验误按单 repeat 拟合 encoding，所得首轮 29 已废弃。修正为生产的“每 session 对允许 repeats 求 target 均值”后，与 `c100_15of16_v1` 同配方 reference prototypes **逐值完全相同（max_abs_diff=0）**，再从干净状态运行得到上述正式结果。
+- 全部 17 轮的 51 个 checkpoint、动态类映射、训练行数、归一化器、encoding 哈希及逐种子轮间参数差已审计通过；第 1、2、16、17 轮已从原始 NPZ 独立复算三种子、三路融合与 Hungarian，四次 identity 和 solved IDs 均逐项一致。仅 R4 是真正 backbone/encoding held-out，R1–R3 为样本内；这是 **target-guided diagnostic**，不是四次完全 OOF、不是盲测、不可部署，也不能把 139 当成单模型四码一致数。
+- 入口 `test/68_repeat_split/100_submission_recipe_peel/`（`peel.py`、`RESULTS.json`）；正式模型与恢复状态在 `data/derived/submission_recipe_peel_v2/`（gitignored）。`submission_recipe_peel_v1` 为修正前废弃派生物，不得引用。
 
 ## 7. 建议的下一项可证伪工作
 
