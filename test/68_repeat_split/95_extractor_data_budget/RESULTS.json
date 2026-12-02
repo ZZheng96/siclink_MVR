@@ -1,0 +1,37 @@
+{
+  "question": "can the c100 feature extractor be trained on all available data instead of repeat1-3 only?",
+  "answer": "yes for production, but not for a valid c100 evaluation: the evaluated block must stay unseen, so the legal maximum is 15/16 blocks. Trained that extractor and measured no gain.",
+  "runs": {
+    "bench_r1r3": "frozen repeat_bench_v1 e53_50e9 (12 blocks, 9 epochs)",
+    "ctl_12of16": "retrained 12 blocks, identical recipe/7 epochs (control)",
+    "new_15of16": "retrained 15 blocks (all but m1s1 R4), identical recipe/7 epochs"
+  },
+  "results_3bank_lda_soup": {
+    "ctl_12of16": {
+      "target": 17,
+      "dev": [
+        21,
+        19,
+        25
+      ]
+    },
+    "new_15of16": {
+      "target": 17,
+      "dev": [
+        63,
+        54,
+        60
+      ]
+    },
+    "bench_r1r3": {
+      "target": 11,
+      "dev": [
+        18,
+        14,
+        29
+      ]
+    }
+  },
+  "reading": "12 -> 15 blocks (+25% incl. other sessions R4) leaves the held-out target at 17; the frozen 9-epoch benchmark is 11, so recipe (epochs) matters more than the extra blocks. The 15-block extractor makes the dev blocks in-sample (63/54/60), which is exactly why all-data training cannot be evaluated on them.",
+  "conclusion": "no measurable gain from the extra data budget; single-trial information remains the bottleneck"
+}
