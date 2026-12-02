@@ -1,0 +1,35 @@
+{
+  "question": "does the current feature extractor give the same output for the four repeats of one character?",
+  "answer": "at the level of the discrete code, yes for 23 (frozen protocol) or 16 (cross-fitted); at the level of continuous features, no",
+  "cross_fitted": {
+    "same_code_all_four": 16,
+    "same_and_mutually_unique": 16,
+    "per_repeat_identity": [
+      100,
+      96,
+      97,
+      17
+    ],
+    "ids": [
+      5,
+      11,
+      17,
+      29,
+      30,
+      36,
+      43,
+      46,
+      53,
+      57,
+      62,
+      64,
+      84,
+      94,
+      95,
+      99
+    ]
+  },
+  "frozen_protocol_reference": 23,
+  "interpretation": "per-repeat identity is 100/96/97/17: repeats 1-3 are essentially memorised by the production model (it was trained on them), only R4 is genuinely decoded. So 4/4 collapses to R4 accuracy; the equality of the first three codes is an artefact of in-sample training, not evidence that the four EEGs carry equal features.",
+  "continuous_features": "same-character R4-vs-R1..R3 feature correlation is 0.180 (hits) / 0.107 (misses), max 0.312; no character reaches 0.5"
+}
