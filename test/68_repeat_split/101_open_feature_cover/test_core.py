@@ -1,6 +1,7 @@
 """实验101的反坍塌与码排列不变性测试。"""
 
 import tempfile
+from pathlib import Path
 
 import numpy as np
 
@@ -162,6 +163,40 @@ def test_integration_fallback_uses_unnormalized_scores():
         _, report = integration_round(entry, None, False)
         fallback = next(item for item in report["candidates"] if item["name"] == "A")
         np.testing.assert_array_equal(fallback["covered_ids"], direct_coverage(sensitive)["covered_ids"])
+
+
+def test_top3_pruning_happens_after_recoverable_metadata():
+    import run_open_cover as runner
+
+    with tempfile.TemporaryDirectory(dir=WORK) as temporary:
+        old_formal = runner.FORMAL
+        try:
+            runner.FORMAL = Path(temporary)
+            round_dir = runner.FORMAL / "round_001"
+            candidates = []
+            for index, name in enumerate(("A", "B", "C", "D")):
+                candidate_dir = round_dir / "candidates" / name
+                candidate_dir.mkdir(parents=True)
+                np.save(candidate_dir / "scores.npy", np.zeros((1, 1), dtype=np.float32))
+                np.savez(candidate_dir / "state.npz", value=np.asarray(index))
+                value = 11 if name == "D" else 10 - index
+                candidates.append({
+                    "name": name, "covered_count": value,
+                    "consistent_count": value, "confidence_sum": float(value),
+                })
+            current = {"round": 1, "candidates": candidates, "top3": ["A", "B", "C"]}
+            runner.retain_top3(current)
+            assert current["top3"] == ["D", "A", "B"]
+            assert (round_dir / "candidates/C/scores.npy").is_file()
+            assert (round_dir / "candidates/C/state.npz").is_file()
+            runner.prune_evicted(round_dir, current)
+            assert not (round_dir / "candidates/C/scores.npy").exists()
+            assert not (round_dir / "candidates/C/state.npz").exists()
+            for name in current["top3"]:
+                assert (round_dir / f"candidates/{name}/scores.npy").is_file()
+                assert (round_dir / f"candidates/{name}/state.npz").is_file()
+        finally:
+            runner.FORMAL = old_formal
 
 
 def run_all():
