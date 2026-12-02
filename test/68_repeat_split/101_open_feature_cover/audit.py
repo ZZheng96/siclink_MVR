@@ -76,6 +76,16 @@ def main():
         raise ValueError("Preregistration hash mismatch")
     if state["preregistration"] != protocol:
         raise ValueError("Protocol changed")
+    if result["status"] not in {"covered", "grid_saturated", "round_budget_exhausted"}:
+        raise ValueError("Audit requires a terminal completed status")
+    if state.get("current_round") is not None or state.get("error") is not None:
+        raise ValueError("Audit rejects an interrupted or failed state")
+    if not result["rounds"]:
+        raise ValueError("Audit requires at least one completed round")
+    if result["status"] == "round_budget_exhausted" and len(result["rounds"]) != 40:
+        raise ValueError("Round-budget exhaustion requires exactly 40 completed rounds")
+    if state.get("next_round") != len(result["rounds"]) + 1:
+        raise ValueError("next_round is inconsistent with completed rounds")
     if result["status"] != state["status"] or result["rounds"] != state["rounds"]:
         raise ValueError("RESULTS and formal state disagree")
     solved_at = np.full(2748, -1, dtype=np.int64)

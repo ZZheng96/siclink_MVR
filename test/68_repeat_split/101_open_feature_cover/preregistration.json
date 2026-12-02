@@ -103,7 +103,7 @@
   "post_chain_commonality_and_integration": {
     "commonality": "比较候选覆盖Jaccard、共识码共现关系、row-z分数相关和获胜配置族；不比较需要真实ID的命中率",
     "integration_pool": "每轮覆盖排名前三的提取器",
-    "fixed_integrations": "三个单模型为对照；三个两两组合及一个三者组合为融合；逐repeat逐字row-z后等权融合，仍用同一直接编码规则",
+    "fixed_integrations": "三个单模型保留原scores作对照；三个两两组合及一个三者组合为融合；仅融合时逐repeat逐字row-z后等权求均值，仍用同一直接编码规则",
     "integration_replay": "从2748字开始逐轮使用已保存的前三名scores和固定融合，按原规则剥离；新剩余集必须是对应原轮remaining子集，scores只限制字行、保留原固定码本全部列；每个候选必须覆盖原轮winner在当前剩余集中原本可解的全部字，原winner单模型为回退，保证下一原轮模型适用",
     "integration_changes_primary_chain": false,
     "union_of_extractors_is_not_single_extractor": true

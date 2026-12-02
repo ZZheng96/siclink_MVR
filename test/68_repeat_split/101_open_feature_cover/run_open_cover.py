@@ -183,22 +183,31 @@ def validate_state(state, protocol, prereg_sha, code_sha):
                 raise ValueError(f"Missing retained top3 artifacts for {name}")
 
 
-def retain_top3(round_dir, current):
-    """只保留冻结排名前三名的完整分数和模型状态。"""
+def retain_top3(current):
+    """更新前三名元数据；文件清理必须在新状态持久化之后执行。"""
     ranked = sorted(current["candidates"], key=rank_summary)
     top3 = [entry["name"] for entry in ranked[:3]]
+    round_dir = FORMAL / f"round_{current['round']:03d}"
     for entry in current["candidates"]:
         candidate_dir = round_dir / "candidates" / entry["name"]
         retained = entry["name"] in top3
         entry["scores_retained"] = retained
         entry["scores_path"] = relative(candidate_dir / "scores.npy") if retained else None
         entry["state_path"] = relative(candidate_dir / "state.npz") if retained else None
-        if not retained:
-            for filename in ("scores.npy", "state.npz"):
-                path = candidate_dir / filename
-                if path.exists():
-                    path.unlink()
     current["top3"] = top3
+
+
+def prune_evicted(round_dir, current):
+    """新状态已可恢复后，再删除不再需要的旧前三名文件。"""
+    retained_names = set(current["top3"])
+    for entry in current["candidates"]:
+        if entry["name"] in retained_names:
+            continue
+        candidate_dir = round_dir / "candidates" / entry["name"]
+        for filename in ("scores.npy", "state.npz"):
+            path = candidate_dir / filename
+            if path.exists():
+                path.unlink()
 
 
 def evaluate_candidate(name, family, spec, counts, remaining, images, round_dir, device):
@@ -304,8 +313,9 @@ def run(resume=False, run_id=None):
                         atomic_npz(round_dir / "candidates" / name / "state.npz", extractor_state)
                     current["candidates"].append(summary)
                     current["top3"] = next_top3
-                    retain_top3(round_dir, current)
+                    retain_top3(current)
                     persist(state)
+                    prune_evicted(round_dir, current)
                     print(
                         f"DONE round={round_number} candidate={name} "
                         f"covered={summary['covered_count']} consistent={summary['consistent_count']}",

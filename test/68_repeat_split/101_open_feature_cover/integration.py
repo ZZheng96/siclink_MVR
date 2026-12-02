@@ -128,13 +128,16 @@ def integration_round(entry, current_remaining, replay):
     scores = {}
     for name in entry["top3"]:
         full = np.load(ROOT / candidates[name]["scores_path"], allow_pickle=False)
-        scores[name] = row_z(full[:, row_indices, :])
+        scores[name] = full[:, row_indices, :]
     combinations = [(name,) for name in entry["top3"]]
     combinations += list(itertools.combinations(entry["top3"], 2))
     combinations += [tuple(entry["top3"])]
     evaluated = []
     for combo in combinations:
-        fused = np.stack([scores[name] for name in combo]).mean(axis=0)
+        if len(combo) == 1:
+            fused = scores[combo[0]]
+        else:
+            fused = np.stack([row_z(scores[name]) for name in combo]).mean(axis=0)
         evaluated.append(summarize_scores("+".join(combo), fused, glyph_ids))
     winner_name = entry["winner"]
     fallback = next(item for item in evaluated if item["name"] == winner_name)

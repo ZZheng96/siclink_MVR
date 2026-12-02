@@ -100,7 +100,9 @@ def test_row_z_fusion_preserves_single_extractor_encoding():
     original = direct_coverage(scores)
     normalized = direct_coverage(row_z(scores))
     np.testing.assert_array_equal(original["codes"], normalized["codes"])
-    np.testing.assert_array_equal(original["covered_ids"], normalized["covered_ids"])
+    np.testing.assert_array_equal(
+        original["consistent_before_collision"], normalized["consistent_before_collision"]
+    )
     np.testing.assert_allclose(original["confidence"], normalized["confidence"], rtol=2e-5, atol=2e-6)
 
 
@@ -132,6 +134,34 @@ def test_integration_replay_keeps_fallback_coverage():
         chosen, report = integration_round(entry, current, False)
         assert {2, 3}.issubset(chosen["covered_ids"])
         assert report["remaining_after"] == len(current) - chosen["covered_count"]
+
+
+def test_integration_fallback_uses_unnormalized_scores():
+    sensitive = None
+    for seed in range(1000):
+        rng = np.random.default_rng(seed)
+        scores = rng.normal(size=(4, 4, 3)).astype(np.float32)
+        scores[:, :, 0] = scores.max(axis=-1) + rng.uniform(0.01, 2.0, size=(4, 4))
+        scores *= (10.0 ** np.linspace(-8, 8, 4, dtype=np.float32))[None, :, None]
+        raw_ids = direct_coverage(scores)["covered_ids"]
+        normalized_ids = direct_coverage(row_z(scores))["covered_ids"]
+        if not np.array_equal(raw_ids, normalized_ids):
+            sensitive = scores
+            break
+    assert sensitive is not None, "Failed to construct epsilon-sensitive collision regression"
+    with tempfile.TemporaryDirectory(dir=WORK) as temporary:
+        candidates = []
+        for name in ("A", "B", "C"):
+            path = ROOT / temporary / f"fallback_{name}.npy"
+            np.save(path, sensitive, allow_pickle=False)
+            candidates.append({"name": name, "scores_path": path.relative_to(ROOT).as_posix()})
+        entry = {
+            "round": 1, "remaining_ids": [0, 1, 2, 3], "candidates": candidates,
+            "top3": ["A", "B", "C"], "winner": "A",
+        }
+        _, report = integration_round(entry, None, False)
+        fallback = next(item for item in report["candidates"] if item["name"] == "A")
+        np.testing.assert_array_equal(fallback["covered_ids"], direct_coverage(sensitive)["covered_ids"])
 
 
 def run_all():
