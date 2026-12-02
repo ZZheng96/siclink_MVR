@@ -688,7 +688,7 @@ same_and_mutually_unique = X/100
 
 - 每轮三个完整 backbone 均从各自种子随机初始化，动态 `n_classes=剩余类数`；`m1s1 R4` 永久排除于 backbone 和 encoding 拟合。每轮还重新拟合 session normalizers 与 encoding Ridge，不复用提交 prototypes。
 - **逐轮新增 = 25 → 16 → 14 → 14 → 8 → 11 → 7 → 2 → 8 → 7 → 10 → 3 → 4 → 3 → 4 → 3 → 0。**第 17 轮新增 0，固定确定性配方停止。
-- **最终覆盖 = 139/2748（5.0560%），剩余 2609；首轮 25，累计为首轮的 5.56 倍。c0–c99 覆盖 = 5/100，未达到 50/100。**没有覆盖全库，也没有进入单提取器合并阶段；未修改生产提交、未产生新 Kaggle 成绩。
+- **最终覆盖 = 139/2748（5.0582%），剩余 2609；首轮 25，累计为首轮的 5.56 倍。c0–c99 覆盖 = 5/100，未达到 50/100。**没有覆盖全库，也没有进入单提取器合并阶段；未修改生产提交、未产生新 Kaggle 成绩。
 - 初版实验误按单 repeat 拟合 encoding，所得首轮 29 已废弃。修正为生产的“每 session 对允许 repeats 求 target 均值”后，与 `c100_15of16_v1` 同配方 reference prototypes **逐值完全相同（max_abs_diff=0）**，再从干净状态运行得到上述正式结果。
 - 全部 17 轮的 51 个 checkpoint、动态类映射、训练行数、归一化器、encoding 哈希及逐种子轮间参数差已审计通过；第 1、2、16、17 轮已从原始 NPZ 独立复算三种子、三路融合与 Hungarian，四次 identity 和 solved IDs 均逐项一致。仅 R4 是真正 backbone/encoding held-out，R1–R3 为样本内；这是 **target-guided diagnostic**，不是四次完全 OOF、不是盲测、不可部署，也不能把 139 当成单模型四码一致数。
 - 入口 `test/68_repeat_split/100_submission_recipe_peel/`（`peel.py`、`RESULTS.json`）；正式模型与恢复状态在 `data/derived/submission_recipe_peel_v2/`（gitignored）。`submission_recipe_peel_v1` 为修正前废弃派生物，不得引用。
