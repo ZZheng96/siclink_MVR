@@ -14,6 +14,7 @@ import numpy as np
 from src.features import trial_count_features
 
 ROOT = Path(__file__).resolve().parents[3]
+DATA = ROOT / "data/siclink-mouse-visual-reconstruction-bci-challenge/siclink_chinese_character_decoding_dataset"
 SPLIT = ROOT / "data/derived/repeat_split_v1/mice1"
 WORK = ROOT / "data/derived/open_feature_cover_v1"
 CACHE = WORK / "counts5.npy"

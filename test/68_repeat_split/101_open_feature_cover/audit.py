@@ -153,6 +153,8 @@ def main():
         raise ValueError("Final totals mismatch")
     if result["status"] == "covered" and len(previous_remaining):
         raise ValueError("Covered status with remaining glyphs")
+    if result["status"] in {"grid_saturated", "round_budget_exhausted"} and not len(previous_remaining):
+        raise ValueError("Incomplete-terminal status with no remaining glyphs")
     if result["status"] == "grid_saturated":
         if not result["rounds"] or result["rounds"][-1]["solved_this_round"] != 0:
             raise ValueError("Grid saturation requires a complete zero-new round")

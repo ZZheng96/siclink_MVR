@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import K, WORK, atomic_json, direct_coverage, load_counts  # noqa: E402
+from core import DATA, K, WORK, atomic_json, direct_coverage, load_counts  # noqa: E402
 from nonlinear import NONLINEAR_SPECS, run_nonlinear  # noqa: E402
 from statistical import STATS_SPECS, run_statistical  # noqa: E402
 from src.dataloader import load_images  # noqa: E402
@@ -272,7 +272,7 @@ def run(resume=False, run_id=None):
     persist(state)
 
     counts = load_counts()
-    images = (load_images(ROOT / "data") >= 128).astype(np.float32)
+    images = (load_images(DATA) >= 128).astype(np.float32)
     if images.shape != (K, 64, 64):
         raise ValueError(f"Unexpected glyph bank: {images.shape}")
     device = "cuda"
