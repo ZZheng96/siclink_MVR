@@ -1,0 +1,379 @@
+{
+  "part_a_strict_peel": {
+    "round1_solved": 15,
+    "round2_solved": 0,
+    "note": "refitting only on survivors stalls immediately"
+  },
+  "part_b_union_ceiling": {
+    "rounds": 24,
+    "union_covered": 136,
+    "fraction": 0.049490538573508006,
+    "detail": [
+      {
+        "round": 1,
+        "banks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "lam": 0.7,
+        "solved": 52,
+        "new": 52,
+        "cumulative": 52
+      },
+      {
+        "round": 2,
+        "banks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lam": 0.85,
+        "solved": 47,
+        "new": 23,
+        "cumulative": 75
+      },
+      {
+        "round": 3,
+        "banks": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "lam": 0.95,
+        "solved": 30,
+        "new": 12,
+        "cumulative": 87
+      },
+      {
+        "round": 4,
+        "banks": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "lam": 0.7,
+        "solved": 22,
+        "new": 7,
+        "cumulative": 94
+      },
+      {
+        "round": 5,
+        "banks": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "lam": 0.85,
+        "solved": 8,
+        "new": 2,
+        "cumulative": 96
+      },
+      {
+        "round": 6,
+        "banks": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "lam": 0.95,
+        "solved": 4,
+        "new": 2,
+        "cumulative": 98
+      },
+      {
+        "round": 7,
+        "banks": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "lam": 0.7,
+        "solved": 1,
+        "new": 0,
+        "cumulative": 98
+      },
+      {
+        "round": 8,
+        "banks": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "lam": 0.85,
+        "solved": 0,
+        "new": 0,
+        "cumulative": 98
+      },
+      {
+        "round": 9,
+        "banks": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "lam": 0.95,
+        "solved": 1,
+        "new": 0,
+        "cumulative": 98
+      },
+      {
+        "round": 10,
+        "banks": [
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "lam": 0.7,
+        "solved": 0,
+        "new": 0,
+        "cumulative": 98
+      },
+      {
+        "round": 11,
+        "banks": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "lam": 0.85,
+        "solved": 0,
+        "new": 0,
+        "cumulative": 98
+      },
+      {
+        "round": 12,
+        "banks": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "lam": 0.95,
+        "solved": 0,
+        "new": 0,
+        "cumulative": 98
+      },
+      {
+        "round": 13,
+        "banks": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "lam": 0.7,
+        "solved": 1,
+        "new": 0,
+        "cumulative": 98
+      },
+      {
+        "round": 14,
+        "banks": [
+          13,
+          14,
+          15,
+          16,
+          17,
+          0
+        ],
+        "lam": 0.85,
+        "solved": 2,
+        "new": 1,
+        "cumulative": 99
+      },
+      {
+        "round": 15,
+        "banks": [
+          14,
+          15,
+          16,
+          17,
+          0,
+          1
+        ],
+        "lam": 0.95,
+        "solved": 8,
+        "new": 2,
+        "cumulative": 101
+      },
+      {
+        "round": 16,
+        "banks": [
+          15,
+          16,
+          17,
+          0,
+          1,
+          2
+        ],
+        "lam": 0.7,
+        "solved": 44,
+        "new": 17,
+        "cumulative": 118
+      },
+      {
+        "round": 17,
+        "banks": [
+          16,
+          17,
+          0,
+          1,
+          2,
+          3
+        ],
+        "lam": 0.85,
+        "solved": 43,
+        "new": 7,
+        "cumulative": 125
+      },
+      {
+        "round": 18,
+        "banks": [
+          17,
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "lam": 0.95,
+        "solved": 49,
+        "new": 11,
+        "cumulative": 136
+      },
+      {
+        "round": 19,
+        "banks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "lam": 0.7,
+        "solved": 52,
+        "new": 0,
+        "cumulative": 136
+      },
+      {
+        "round": 20,
+        "banks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lam": 0.85,
+        "solved": 47,
+        "new": 0,
+        "cumulative": 136
+      },
+      {
+        "round": 21,
+        "banks": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "lam": 0.95,
+        "solved": 30,
+        "new": 0,
+        "cumulative": 136
+      },
+      {
+        "round": 22,
+        "banks": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "lam": 0.7,
+        "solved": 22,
+        "new": 0,
+        "cumulative": 136
+      },
+      {
+        "round": 23,
+        "banks": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "lam": 0.85,
+        "solved": 8,
+        "new": 0,
+        "cumulative": 136
+      },
+      {
+        "round": 24,
+        "banks": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "lam": 0.95,
+        "solved": 4,
+        "new": 0,
+        "cumulative": 136
+      }
+    ]
+  },
+  "part_c_single_combined_score": {
+    "solved": 26,
+    "fraction": 0.009461426491994178
+  },
+  "pairwise_jaccard_mean": 0.0945492701257806
+}
