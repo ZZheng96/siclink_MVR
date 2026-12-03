@@ -1,0 +1,85 @@
+{
+  "experiment": "110_108_production_transfer",
+  "freeze_revision": 2,
+  "created": "2026-12-03",
+  "status": "preregistered_before_candidate_training_or_candidate_metrics",
+  "revision_note": "revision2在任何candidate训练或candidate指标前仅澄清Task2当前留出session、session内repeat均值和formal_gate聚合口径；实验臂、数据边界和数值门槛不变。",
+  "purpose": "把实验108的两条可部署假设分别放进生产语义做严格配对：A仅替换Task3推理normalizer；B仅把生产MLP输入替换为108三分支特征。实验108的全块拟合样本内指标不作为泛化证据。",
+  "scope": {
+    "production_files_read_only": [
+      "src/final.py",
+      "src/final_config.json"
+    ],
+    "public_train_only": true,
+    "hidden_test_or_targets_used": false,
+    "sample_id_or_hidden_index_alignment_used": false,
+    "oracle_model_or_candidate_selection_used": false,
+    "new_submission_created": false
+  },
+  "common": {
+    "n_classes": 2748,
+    "window_ms": 250,
+    "picture_partition": "np.random.default_rng(123).permutation(2748); tune=sort(first256), heldout=sort(next512)",
+    "assignment": "对每个完整mouse/session验证块执行src.retrieval.unique_assignment，再按图片子集计分",
+    "ocf": "src.evaluation.score_predictions官方PNG路径；同时报告assignment前top1身份准确率",
+    "paired_reporting": "baseline与candidate必须逐行对应；保存target、raw_top1、assigned_prediction、group，并报告每鼠、每session及宏均",
+    "heldout_disclosure": "这些heldout图片曾被历史实验复用，不是pristine确认；只有tune通过后才可以计算candidate heldout，heldout不再用于调参",
+    "prohibited": [
+      "禁止扩窗、增加第四分支、扫描分支/融合/缩放权重或训练轮数",
+      "禁止验证块标签进入特征统计、码本、原型、监督训练或选择",
+      "禁止oracle选模型、逐行挑选较优臂或事后改变停止规则",
+      "禁止把本地OCF称为Kaggle分数"
+    ]
+  },
+  "experiment_a_task3_unlabeled_validation_normalizer": {
+    "question": "Task3保持三种子模型、encoding、continuous、融合和assignment完全不变，只把每鼠/session的normalizer从训练trial统计换为当前公开验证块全部validation_trials的无标签统计，是否双鼠受益？",
+    "models": "只读复用test/.cache/evaluate_final_task3_seed3_v1/models；seed 42/202/777，不重新训练",
+    "split": "src.splits.make_split(public train blocks, task3, seed=42)；每字留一个trial",
+    "baseline": "原模型目录和src/final_config.json原样predict_task；先重放并匹配results_final_only.json的tune/heldout OCF，容差1e-9",
+    "candidate": "在test/.cache/110_108_production_transfer下建立模型目录副本；非normalizer文件使用硬链接或独立复制，normalizer必须独立复制后替换，源文件哈希前后不变。每块mean/scale=src.final.fit_session_normalizer(block.features[validation_trials])，不读取targets",
+    "prediction": "两次均调用src.final.predict_task，candidate_top_n=1；candidate_indices[:,0]是assignment前top1，最终图像是assignment后预测",
+    "screen_gate": "tune上mice1与mice2的assignment后OCF差均严格>0，且两鼠assignment前top1准确率差均>=0；否则candidate heldout不评估并停止A",
+    "heldout_gate": "若tune通过，heldout也必须满足同一双鼠条件，才记为screen_pass；它仍不是多折采用证据",
+    "formal_adoption": "本实验不直接改生产；screen_pass后须另预注册多split复核"
+  },
+  "experiment_b_108_features_into_production_mlp": {
+    "question": "在相同fold、seed42、训练轮数、MLP容量、encoding/continuous公式和assignment下，仅把MLP的50ms log-session-normalized输入换成108的sqrt10/rate25/binary25、session_z、行L2和逐行分支分数std缩放特征，能否复现严格泛化增益？",
+    "data": "data/derived/repeat_split_v1及108既有5ms counts缓存；每mouse含4 session x 4 chronological repeat，每块2748字且行按target升序。用source_trial_index/target/repeat_index校验，禁止读取隐藏test",
+    "arms": {
+      "baseline": "生产50ms计数；Task2与Task3的log1p session normalizer规则与src.final一致",
+      "candidate": "108三分支：sqrt10、rate25、binary25；mice1=6030维，mice2=3510维；每分支逐特征mean/scale、行L2、C与tau定义同108 common.py"
+    },
+    "leakage_control": {
+      "target_guided_statistics": "C及所有监督原型只由训练折拟合；MLP set_normalization只读训练行",
+      "task2_validation_session": "生产允许无标签当前留出session适配，因此两臂均可用该session全部无标签特征估计各自session normalizer；candidate的C仍只由其余3个session训练行拟合，验证targets绝不参与",
+      "task3_validation_repeat": "两臂每session normalizer只由其余3个repeat拟合；candidate的mean/scale/C均不读留出repeat",
+      "encoding": "两臂共享同一个由训练折50ms类均值拟合的RidgePath encoding prototypes，不随candidate特征改变",
+      "row_order": "target排序只用于已公开数据规范化和配对，不作为预测特征；top1/assignment只从神经分数产生"
+    },
+    "training": {
+      "model": "src.neural.SpikeClassifier hidden=512 dropout=0.2 apply_log=False，AdamW lr=3e-4 weight_decay=1e-3 batch=256 label_smoothing=0.05 grad_clip=5 seed=42",
+      "epochs": "Task2 mice1=7/mice2=4；Task3两鼠均7；固定轮数，不按验证指标早停",
+      "task2_rows": "与src.final.train_task一致：每个训练session分别在该臂输入特征空间内对4个repeat按target求均值，单trial及均值行都进入MLP并共用该session normalizer/C；不得把每个repeat当作独立session训练。Task3仅单trial",
+      "task2_fusion": "0.5*row_z(MLP)+0.5*row_z(encoding)；本MLP筛查不启用reranker，避免额外OOF拟合变量",
+      "task3_fusion": "(row_z(MLP)+row_z(encoding)+row_z(softmax_dct_similarity(MLP,DCT16)))/3，temperature=1",
+      "checkpoints": "仅写test/.cache/110_108_production_transfer，不覆盖生产缓存"
+    },
+    "folds": {
+      "task2": "留一个完整session；screen=session4，若通过再依次补session1/2/3",
+      "task3": "留一个chronological repeat；screen=repeat4，若通过再依次补repeat1/2/3",
+      "warm_start_between_folds": false
+    },
+    "screen_gate": "Task2和Task3分别判断：fold4 tune上两鼠assignment后OCF宏均差均严格>0，且两鼠assignment前top1准确率宏均差均>=0；通过后才计算该task的candidate heldout",
+    "heldout_gate": "fold4 heldout满足相同双鼠条件后，才补该task其余3折；任何一鼠OCF非正或top1下降即停止该task，advance=false",
+    "formal_gate": "四折formal_gate只使用各折tune图片；fold4 heldout只作前置复核，不拼入多折门槛。Task3先对同mouse/session的4个repeat折取宏均，Task2每个mouse/session取其唯一留出session折，均形成8个mouse x session组。每鼠对4个session再取宏均的OCF差均>=+0.30，且8组中至少6组OCF差>=0；同时四折tune汇总双鼠top1不降。Task2与Task3独立判定，不以总分掩盖单鼠退化",
+    "no_posthoc_rescue": "失败时不扫描epoch、分支权重、normalizer或图片子集"
+  },
+  "outputs": {
+    "tracked": [
+      "test/68_repeat_split/110_108_production_transfer/preregistration.json",
+      "实验脚本、合成单元测试、轻量RESULTS/AUDIT JSON"
+    ],
+    "cache": "test/.cache/110_108_production_transfer/（模型、配对预测NPZ、日志，不提交）",
+    "handoff": "完成后只在HANDOFF.md追加结果与判定，不额外创建README"
+  }
+}

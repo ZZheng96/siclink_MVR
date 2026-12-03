@@ -1,0 +1,195 @@
+{
+  "run": "codebook108_logistic_v6",
+  "codebook": "logistic",
+  "passed": true,
+  "samples": 30200,
+  "converted_samples": 30200,
+  "verify_archive": {
+    "samples": 30200,
+    "sha256": "b16c58c6ed6ad7f667eaca03b7fe863e07699ed2f8768284d2f91f1653c18659"
+  },
+  "task_counts": {
+    "task1": 2720,
+    "task2": 5496,
+    "task3": 21984
+  },
+  "task_sources": {
+    "task1": "v5 submission_png.zip: direct byte-for-byte reuse of 2720 official-ID PNGs",
+    "task2": "108 session_z logistic only; raw 5ms four-repeat mean; current-block unlabeled fit_stats([raw]) per branch",
+    "task3": "108 session_z logistic only; single-trial raw 5ms; corresponding public-train session mean/scale per branch"
+  },
+  "models": [
+    {
+      "mouse": "mice1",
+      "codebook": "logistic",
+      "kind": "logistic",
+      "W_shape": [
+        6030,
+        2748
+      ],
+      "bias_shape": [
+        2748
+      ],
+      "model": {
+        "path": "data/derived/session_aligned_codebook_v1/mice1/session_z__logistic__model.npz",
+        "sha256": "37144897f37e3bd14db4336c8ea6cde0bacb948e7bfedd8d5c6c803ad1b29ddc",
+        "bytes": 66293520
+      },
+      "stage3_result": {
+        "path": "test/68_repeat_split/108_m2_session_aligned_codebook/RESULTS_mice1_logistic_stage3.json",
+        "sha256": "60acc211dbbfa0aa4c13ff07cecfcba2ae63878acd9d7cc8beea8eae9f6a59da",
+        "bytes": 1399
+      },
+      "train_accuracy": 1.0,
+      "all16": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "collision_discards": 0
+      }
+    },
+    {
+      "mouse": "mice2",
+      "codebook": "logistic",
+      "kind": "logistic",
+      "W_shape": [
+        3510,
+        2748
+      ],
+      "bias_shape": [
+        2748
+      ],
+      "model": {
+        "path": "data/derived/session_aligned_codebook_v1/mice2/session_z__logistic__model.npz",
+        "sha256": "4f770aff8a91b84d0d69bb71eb9ced6f8f42e5aeb2c811a7922137fd850168f2",
+        "bytes": 38593680
+      },
+      "stage3_result": {
+        "path": "test/68_repeat_split/108_m2_session_aligned_codebook/RESULTS_mice2_logistic_stage3.json",
+        "sha256": "e6ff05838b0b21a02c89cdbcff81f7ef33d52b4192f869f912d4631fa056fe6a",
+        "bytes": 1399
+      },
+      "train_accuracy": 1.0,
+      "all16": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "collision_discards": 0
+      }
+    }
+  ],
+  "files": {
+    "kaggle_submission.zip": {
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/kaggle_submission.zip",
+      "sha256": "9a069d961e16513a06325628d56862a77a30faa6fc100478e4503834e1b605a7",
+      "bytes": 6979546
+    },
+    "submission_png.zip": {
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/submission_png.zip",
+      "sha256": "ebe526f4da1b3824755431ef590634c7aeda7fb1a6aed7332de004b7357e4e6d",
+      "bytes": 12591691
+    }
+  },
+  "kaggle_submission_sha256": "9a069d961e16513a06325628d56862a77a30faa6fc100478e4503834e1b605a7",
+  "kaggle_submission_bytes": 6979546,
+  "independent_audit": {
+    "task1_byte_identical_to_v5": 2720,
+    "task2_task3_pngs_matching_assigned_glyph": 27480,
+    "unique_assignment_blocks": 10,
+    "passed": true
+  },
+  "npz_blocks": [
+    {
+      "task": "task2",
+      "mouse": "mice1",
+      "session": "session5",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task2__mice1__session5.npz",
+      "sha256": "b2862a2140e1ed7561f9f4cde97d45008827392b7cd34ebf2740395ba08b8509",
+      "bytes": 21582
+    },
+    {
+      "task": "task3",
+      "mouse": "mice1",
+      "session": "session1",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task3__mice1__session1.npz",
+      "sha256": "5a1bd691d4de64151216d57d0d8d3d6f9c86ef2d31852dea01edfa4f53294794",
+      "bytes": 21448
+    },
+    {
+      "task": "task3",
+      "mouse": "mice1",
+      "session": "session2",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task3__mice1__session2.npz",
+      "sha256": "fccdae78a7fd84e9c651fd5398488098f3b96a28b6990b4ecf6e3ec5e0650332",
+      "bytes": 21481
+    },
+    {
+      "task": "task3",
+      "mouse": "mice1",
+      "session": "session3",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task3__mice1__session3.npz",
+      "sha256": "8b1b438e22e3dfd353fb69b239d2742e4c292ee670f01a80dcd624713c07e109",
+      "bytes": 21511
+    },
+    {
+      "task": "task3",
+      "mouse": "mice1",
+      "session": "session4",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task3__mice1__session4.npz",
+      "sha256": "621fe17da4751bc808bf255b3a0433f046a56fc886b9561b7d51510b0024c2ea",
+      "bytes": 21498
+    },
+    {
+      "task": "task2",
+      "mouse": "mice2",
+      "session": "session5",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task2__mice2__session5.npz",
+      "sha256": "41abb2cc376c95ebf8460f33f9e35ebcddeffef3c75350ee56936d5b2ff2f17e",
+      "bytes": 21448
+    },
+    {
+      "task": "task3",
+      "mouse": "mice2",
+      "session": "session1",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task3__mice2__session1.npz",
+      "sha256": "1c89e8ac9587e666ef08103d3a5aa905621be9eeb53589517aaa22012e42ef6f",
+      "bytes": 21497
+    },
+    {
+      "task": "task3",
+      "mouse": "mice2",
+      "session": "session2",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task3__mice2__session2.npz",
+      "sha256": "9d74494f9cddeff5403ac09e17c1628b9f477bdbe578b626de3d1ea65331f1e6",
+      "bytes": 21643
+    },
+    {
+      "task": "task3",
+      "mouse": "mice2",
+      "session": "session3",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task3__mice2__session3.npz",
+      "sha256": "d736e7bce798b94b49a7506c0011790a60dc8f2ee6fe7106510b68e566643555",
+      "bytes": 21401
+    },
+    {
+      "task": "task3",
+      "mouse": "mice2",
+      "session": "session4",
+      "path": "test/90_submission/artifacts/codebook108_logistic_v6/audit/task3__mice2__session4.npz",
+      "sha256": "5bdbb4459c7cd387f227388e830116087f44f054ab7f3e5418cc127efd882a2e",
+      "bytes": 21493
+    }
+  ]
+}
