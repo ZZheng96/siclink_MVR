@@ -1,6 +1,6 @@
 # SiClink 新对话交接
 
-更新日期：2026-12-01。工作区：`D:/WORK/siclink`，Windows / PowerShell 5，Python：`.venv/Scripts/python.exe`。
+更新日期：2026-12-03。工作区：`D:/WORK/siclink`，Windows / PowerShell 5，Python：`.venv/Scripts/python.exe`。
 
 ## 1. 当前目标与硬边界
 
@@ -705,6 +705,18 @@ same_and_mutually_unique = X/100
 - 入口：`test/68_repeat_split/101_open_feature_cover/`；5ms 原始计数缓存和正式模型在 `data/derived/open_feature_cover_v1/`（gitignored）。全部 16 块、43,968 个字图 trial 的事件总数已与原始 NPZ 逐值核对，另跨 7 块、14 个字独立重算完整 unit×time 计数。20 个统计与 5 个非线性候选均已实现，在合成 8 类/1 类上通过双运行目标 session 隔离预检，真实字图 128/256 位 ECC 均为 2748 码互异；独立只读审计未发现候选接口或隔离问题。**正式搜索已正常结束：`grid_saturated`，3 轮覆盖 2/2748（0.0728%），剩余 2746；R1 `prototype_sqrt50_cosine` 覆盖 glyph 1362，R2 `glyph_ecc_mlp50` 覆盖 glyph 557，R3 完整 25 候选均 0 新增。本实验 c0–c99 覆盖 0/100。独立 `audit.py` 已重放 75 个候选结果与 9 份完整分数状态并通过；这只是当前 25 候选网格的计算饱和，不是理论上限。**
 - 共性与固定整合：胜者跨统计原型、ECC-MLP 和 EB-PCA；第 1、2 轮非空覆盖集合均无交集，最高分相关来自同源 PCA64/128（约 0.973），只有局部互补。`integration.py` 按冻结的前三名 row-z 等权规则连续重放，依次覆盖 glyph 1362、557、652，合计 **3/2748（0.1092%）**，剩余 2745，其中两轮选择融合。第 3 轮融合仍有新增但没有下一轮已保存模型，因此状态为 `integration_replay_exhausted`，不能称融合网格饱和，也未得到覆盖全库的单提取器。结果分别见 `RESULTS.json`、`AUDIT.json`、`INTEGRATION.json`；未修改生产提交。
 
+## 6.25 加入 Kaggle Task3 三种子三路融合的直接编码开放覆盖（实验 102，2026-12-03）
+
+在实验 101 的 25 个候选之外新增 `kaggle_task3_seed3_fusion`，形成冻结的 26 候选网格；目标仍是直接 argmax、4/4 同码、共识码互异、完整网格选优后剥离重训，不继承实验 100/101 的覆盖 ID 或模型权重，禁止 Hungarian、逐 repeat 码列置换和身份分类目标。
+
+- **Kaggle 候选配方**：50ms、MLP hidden 512、7 epochs、seeds `42/202/777`，支持块联合 `log1p` normalizer；三种子平均 logits、session2–4 encoding DCT16 Ridge `0.01`、softmax-DCT 全图库中心化后截断到剩余类，三路 row-z 等权融合。它只复用最近 Kaggle Task3 配方，不加载提交权重。
+- **数据边界**：所有拟合只用 blocks 4–15（m1s2–s4）；blocks 0–3（m1s1 R1–R4）只作推理与 target-guided 覆盖选择。因而结果仍是 **target-guided diagnostic**，不是四次完全 OOF、盲测或可部署成绩。
+- **实现验证**：19 项单测通过，含手算融合、种子顺序、非连续 remaining、新初始化、AST 禁 Hungarian 与只读缓存；全部 26 候选通过合成 8 类和 1 类预检。独立只读核对未发现协议或数据隔离问题。
+- **正式主链**：R1 `prototype_sqrt50_cosine` 覆盖 glyph 1362；R2 `glyph_ecc_mlp50` 覆盖 glyph 557；R3 `kaggle_task3_seed3_fusion` 新增覆盖 glyph 974；R4 `eb_sqrt25_pca128` 为当轮胜者但完整 26 候选均 0 新增。最终 **3/2748（0.1092%）**、剩余 2745、4 轮、状态 `grid_saturated`；c0–c99 为 **0/100**。Kaggle 候选贡献 1 个主链新增字，不是沿用旧结果，也不是生产提交成绩。
+- **独立审计**：`audit.py` 已通过，重放 4 轮共 104 个候选结果和 12 份前三名完整分数状态；协议/实现哈希、排名、4/4 一致性、冲突裁决、直接 argmax、剥离及终态均一致。这里的饱和仅指当前冻结 26 候选网格的计算饱和，不是理论上限。
+- **共性与固定融合**：R1–R3 非空覆盖集合平均 Jaccard 均为 0；同源 EB-PCA64/128 分数相关约 0.973，Kaggle 与 EB-PCA 约 0.529，显示局部互补而非普遍一致。冻结前三名 row-z 等权融合连续重放依次覆盖 glyph 1362、557、974、652，合计 **4/2748（0.1456%）**、剩余 2744，其中 R1、R4 选择两路融合；c0–c99 仍为 0/100。状态为 `integration_replay_exhausted`，不能称融合网格饱和，也不能把多提取器融合冒充单提取器。
+- **与实验 101 对照**：主链由 2/2748 增至 3/2748，固定融合由 3/2748 增至 4/2748；实验 100 的 139/2748 使用不同目标、数据可见性和 Hungarian，不能直接比较。入口 `test/68_repeat_split/102_kaggle_direct_cover/`，轻量结果见 `RESULTS.json`、`AUDIT.json`、`INTEGRATION.json`；正式模型与日志在 `data/derived/kaggle_direct_cover_v1/`（gitignored）。未修改生产提交，未产生新 Kaggle 成绩。
+
 ## 7. 建议的下一项可证伪工作
 
 **当前工作重点（2026-12-01）**：严格按 6.10 推进固定 c100 target；canonical **23/100**、最佳观测 25/100，阶段线 30/35/40/46/50，**均未达到**。实验 88 的文献驱动 spike 特征批（校准、收缩 LDA 读出、latency/rank、加权原型、Poisson/NB、跨鼠对齐）全部阴性，见 6.11；E7 的 oracle 并集诊断显示瓶颈是单 trial 信息量而非读出数量。Task3 三种子生产包已完成历史提交（Public OCF 22.03655，v5 21.80563，+0.23092），本轮无新的待提交包；后续只在 c100 阶段线变化或出现新原理阴性批次时汇报。
@@ -725,6 +737,7 @@ same_and_mutually_unique = X/100
 
 ## 8. Git 与当前运行状态
 
+- 最新（2026-12-03）：`49a1774` 冻结并实现实验 102 的 26 候选网格，加入 Kaggle Task3 三种子三路融合；19 项测试及全候选合成预检通过。正式搜索、独立审计与固定融合均已完成：主链 **3/2748**、剩余 2745、第 4 轮完整网格 0 新增后计算饱和；融合重放 **4/2748**、剩余 2744、状态 `integration_replay_exhausted`。本次收尾入库轻量 `RESULTS.json`、`AUDIT.json`、`INTEGRATION.json` 与本交接；详见 6.25，不能解释为理论上限、盲测成绩或全覆盖。
 - 最新（2026-12-02）：`a30af8e` 冻结实验 101 协议，`463db82` 实现完整 25 候选网格，`309716a` 强化崩溃恢复测试；新增整合资格回归后共 13 项测试通过。正式搜索、独立审计与固定融合均已完成：主链覆盖 **2/2748**、剩余 2746，融合重放覆盖 **3/2748**、剩余 2745；详见 6.24，不能解释为理论上限或全覆盖。
 - 最新（2026-12-01）：`c30fda5` 记录 c100 实验/汇报范式与阶段线；`5a3728c` 新增冻结 c100 panel_v2 与快速 harness/基线；`a0464e1` 记录 Task3 三种子候选包的 Kaggle Public OCF **22.03655** 与榜首 58；`4d00934` HANDOFF 候选包状态；`9661895` 修正生产打包命令并记录模型 manifest；`f90a4e9` 生成 Task3 三种子候选生产包；`8174ad9` 清理空日志；`23814b0` 完整三任务协议验证 Task3 三种子优于 v5；`c424ebc` 记录全量 2748 阴性。本地 `main` 领先 `origin/main`（具体提交数见 `git status`；按用户要求未推送）。候选包 ZIP SHA256 `829df7157c7ac2803e952c981e2722c87a494f0b778c7b640a14683f497c4126`，content SHA256 `9833d9fc3fa6ec19f66b5c450d4cfe9a5c5ef591364e9ebb3a46fc75268ea5be`，已提交并确认 22.03655。
 - 近期（2026-11-29）：`ab00586` 实验 86 clean transfer-head 记录、**`17cbbc7` 6 配置集成 + 堆叠**、`5cda176` 一对一分配先验、`330d7e7` 滤波/频域、`48ad852` 限定 100 候选、`033aae5` 分段变换、`a312450` 互不重复口径、`b909ce7` 3/4 与置换对照、`eda0a37` 交叉拟合上限、`f86eb67` 稳定性特征族、`7bef354` 分档对照、`aa224e0` 时序特征、`f294934` 噪声白化计数。
