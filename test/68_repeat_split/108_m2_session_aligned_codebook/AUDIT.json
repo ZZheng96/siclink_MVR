@@ -1,0 +1,295 @@
+{
+  "protocol_sha256": "5fe1afb63c5904aefc26c8bafc4fdd41ffa7ecf3c7d7ed75889b39ab1f3cfc13",
+  "passed": true,
+  "checks": [
+    {
+      "check": "mice1/protocol_hash",
+      "passed": true,
+      "detail": "5fe1afb63c5904aefc26c8bafc4fdd41ffa7ecf3c7d7ed75889b39ab1f3cfc13"
+    },
+    {
+      "check": "mice1/train_accuracy",
+      "passed": true,
+      "detail": 1.0
+    },
+    {
+      "check": "mice1/all16",
+      "passed": true,
+      "detail": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0
+      }
+    },
+    {
+      "check": "mice1/c100",
+      "passed": true,
+      "detail": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "collision_discards": 0
+      }
+    },
+    {
+      "check": "mice1/counts_shape",
+      "passed": true,
+      "detail": [
+        16,
+        2748,
+        6700
+      ]
+    },
+    {
+      "check": "mice1/proto_baseline_identical",
+      "passed": true,
+      "detail": {
+        "shape": [
+          4,
+          2748
+        ]
+      }
+    },
+    {
+      "check": "mice1/proto_metrics",
+      "passed": true,
+      "detail": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0
+      }
+    },
+    {
+      "check": "mice1/model_shapes",
+      "passed": true,
+      "detail": [
+        [
+          6030,
+          2748
+        ],
+        [
+          2748
+        ]
+      ]
+    },
+    {
+      "check": "mice1/model_finite",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice1/logistic_codes_replay",
+      "passed": true,
+      "detail": {
+        "shape": [
+          16,
+          2748
+        ]
+      }
+    },
+    {
+      "check": "mice1/logistic_metrics",
+      "passed": true,
+      "detail": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0
+      }
+    },
+    {
+      "check": "mice1/session0_isolation",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice1/session1_isolation",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice1/session2_isolation",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice1/session3_isolation",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice2/protocol_hash",
+      "passed": true,
+      "detail": "5fe1afb63c5904aefc26c8bafc4fdd41ffa7ecf3c7d7ed75889b39ab1f3cfc13"
+    },
+    {
+      "check": "mice2/train_accuracy",
+      "passed": true,
+      "detail": 1.0
+    },
+    {
+      "check": "mice2/all16",
+      "passed": true,
+      "detail": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0
+      }
+    },
+    {
+      "check": "mice2/c100",
+      "passed": true,
+      "detail": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "collision_discards": 0
+      }
+    },
+    {
+      "check": "mice2/counts_shape",
+      "passed": true,
+      "detail": [
+        16,
+        2748,
+        3900
+      ]
+    },
+    {
+      "check": "mice2/proto_baseline_identical",
+      "passed": true,
+      "detail": {
+        "shape": [
+          16,
+          2748
+        ]
+      }
+    },
+    {
+      "check": "mice2/proto_metrics",
+      "passed": true,
+      "detail": {
+        "total": 2748,
+        "consistent": 2280,
+        "unique_consensus": 2280,
+        "collision_discards": 0
+      }
+    },
+    {
+      "check": "mice2/model_shapes",
+      "passed": true,
+      "detail": [
+        [
+          3510,
+          2748
+        ],
+        [
+          2748
+        ]
+      ]
+    },
+    {
+      "check": "mice2/model_finite",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice2/logistic_codes_replay",
+      "passed": true,
+      "detail": {
+        "shape": [
+          16,
+          2748
+        ]
+      }
+    },
+    {
+      "check": "mice2/logistic_metrics",
+      "passed": true,
+      "detail": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0
+      }
+    },
+    {
+      "check": "mice2/session0_isolation",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice2/session1_isolation",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice2/session2_isolation",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "mice2/session3_isolation",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian/run.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian_text/run.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian/run_logistic.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian_text/run_logistic.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian/codebooks.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian_text/codebooks.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian/logistic.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian_text/logistic.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian/common.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_hungarian_text/common.py",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "no_target_in_common",
+      "passed": true,
+      "detail": null
+    }
+  ]
+}

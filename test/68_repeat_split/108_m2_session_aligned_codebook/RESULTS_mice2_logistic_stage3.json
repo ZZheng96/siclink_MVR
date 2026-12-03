@@ -1,0 +1,56 @@
+{
+  "mouse": "mice2",
+  "protocol_sha256": "5fe1afb63c5904aefc26c8bafc4fdd41ffa7ecf3c7d7ed75889b39ab1f3cfc13",
+  "feature_mode": "session_z",
+  "codebook": "logistic",
+  "seed": 0,
+  "lr": 0.003,
+  "train_accuracy": 1.0,
+  "epochs_run": 6,
+  "elapsed_seconds": 18.4,
+  "metrics": {
+    "all16": {
+      "total": 2748,
+      "consistent": 2748,
+      "unique_consensus": 2748,
+      "collision_discards": 0
+    },
+    "c100": {
+      "total": 100,
+      "consistent": 100,
+      "unique_consensus": 100,
+      "collision_discards": 0
+    },
+    "sessions": {
+      "s1": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0,
+        "min_unique_codes_per_repeat": 2748
+      },
+      "s2": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0,
+        "min_unique_codes_per_repeat": 2748
+      },
+      "s3": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0,
+        "min_unique_codes_per_repeat": 2748
+      },
+      "s4": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "collision_discards": 0,
+        "min_unique_codes_per_repeat": 2748
+      }
+    },
+    "train_argmax_accuracy": 1.0
+  }
+}

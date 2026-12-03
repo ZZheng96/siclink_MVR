@@ -1,0 +1,44 @@
+{
+  "experiment": 108,
+  "title": "m2 同字同码：会话内标准化与判别式固定码本",
+  "created": "2026-12-03",
+  "question": "实验106 中 mice2 的 all16 同码为 2280/2748，四个会话各自 4/4 为 2714/2681/2708/2407，冲突丢弃 0。即失败全部来自同一字的重复被判成不同码，集中在 s4 与跨会话。在不改变实验 104/106 的输出约定（单提取器、单一固定码本、每个 repeat 独立 argmax、禁止匈牙利/改码/跨 repeat 指派）和 blocks 0-15 全部参与拟合的样本内口径下，能否把 mice2 提升到 2748/2748，同时保持 mice1 的 2748/2748？",
+  "hypothesis": [
+    "H1 会话偏移：实验 104/106 的逐特征 mean/scale 在全部 16 块上拟合，类原型是全局的；m2 的跨会话特征偏移相对类间距离更大，单 trial 被推向别的字。改为在每个 session 的 4 块内估计 mean/scale（无标签），可把偏移从特征中移除。",
+    "H2 度量各向同性：余弦码本等价于各向同性距离，m2 只有 78 units，类内散布在某些方向远大于类间距离。用类内协方差白化（收缩 LDA）的固定码本 W=(Sw+λI)^-1 M^T，可压低噪声方向。",
+    "H3 判别式容量：把码本直接拟合为 one-hot 目标的 ridge 线性映射，等价于在特征空间做最小二乘分类；样本内拟合应比类均值原型更能压低同字四次的分歧。"
+  ],
+  "data_boundary": {
+    "fit_blocks": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "eval_blocks": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "note": "拟合块与评估块完全相同，属于样本内 target-guided 诊断；不是 held-out、不是泛化、不是盲测、不可部署。"
+  },
+  "input": "只使用 trial spike counts 的 5ms 计数缓存（m1: data/derived/open_feature_cover_v1/counts5.npy；m2: data/derived/m2_all_sessions_identity_v1/counts5.npy），每块行按 target 升序；target 只用于拟合码本与评测分组，不进入特征。",
+  "feature_modes": {
+    "global_z": "实验 104/106 原样：逐分支逐特征 mean/scale 在 16 块上估计。",
+    "session_z": "逐分支逐特征 mean/scale 只在该 session 的 4 块上估计；随后仍用 16 块类均值拟合全局码本。"
+  },
+  "codebooks": {
+    "proto": "实验 104/106 原样：C=归一化类质心，D=逐分支中心化后拼接，score=F@D.T。",
+    "lda_shrink": "Sw=平均类内协方差；Ss=(1-lambda)*Sw+lambda*trace(Sw)/d*I；W=Ss^-1*M.T；score=F@W-0.5*diag(M@W)。lambda 冻结网格 [0.01, 0.03, 0.1, 0.3, 1.0]。",
+    "ridge_onehot": "W=(X.T@X+lambda*I)^-1*(16*M.T)，等价于 one-hot 最小二乘分类；lambda 冻结网格 [0.01, 0.1, 1.0]；score=F@W。"
+  },
+  "branches": ["prototype_sqrt10_cosine", "prototype_rate25_cosine", "prototype_binary25_cosine"],
+  "dimension": {"mice1": 6030, "mice2": 3510},
+  "criterion": {
+    "primary": "mice2 all16：同一字的 16 次重复码逐位相同，且 2748 个共识码互不相同。目标 2748/2748，c0-c99 100/100。",
+    "regression": "mice1 在同一候选下必须保持 2748/2748 与 c0-c99 100/100。",
+    "secondary": "逐 session 4/4 同码数、冲突丢弃数、c0-c99。"
+  },
+  "selection": "按冻结顺序报告所有 2 种特征模式 x 3 种码本（lambda 网格全报）；主候选取第一个在 mice2 all16 达到 2748/2748 者；若无候选达到，取 mice2 all16 同码数最高者，并据结果另行预注册下一级。选择使用样本内指标，属于 target-guided，不得外推。",
+  "prohibitions": [
+    "禁止匈牙利或任何跨 repeat/跨字的指派、按真实身份改码、码列置换。",
+    "禁止把同一字的多次 repeat 聚合成一个查询；每次推理只用自己的单 trial 特征。",
+    "禁止使用隐藏测试数据、下标对应或人工 ID 对齐。",
+    "不得把本结果称为 held-out、泛化、盲测或 Kaggle 成绩。"
+  ],
+  "artifacts": {
+    "repo": "test/68_repeat_split/108_m2_session_aligned_codebook/",
+    "work": "data/derived/session_aligned_codebook_v1/ (gitignored)"
+  }
+}
