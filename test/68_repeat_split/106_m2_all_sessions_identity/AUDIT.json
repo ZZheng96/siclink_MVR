@@ -1,0 +1,83 @@
+{
+  "experiment": 106,
+  "passed": true,
+  "protocol_sha256": "fff3cd195599dbc2a4bc21bd9a494e0bb2eeab1573dedbbe6cd66c0ff0147167",
+  "sessions": {
+    "m2s1": {
+      "full2748": {
+        "total": 2748,
+        "consistent": 2714,
+        "unique_consensus": 2714,
+        "repeats": 4
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "repeats": 4
+      },
+      "min_unique_codes_per_repeat": 2737
+    },
+    "m2s2": {
+      "full2748": {
+        "total": 2748,
+        "consistent": 2681,
+        "unique_consensus": 2681,
+        "repeats": 4
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 97,
+        "unique_consensus": 97,
+        "repeats": 4
+      },
+      "min_unique_codes_per_repeat": 2727
+    },
+    "m2s3": {
+      "full2748": {
+        "total": 2748,
+        "consistent": 2708,
+        "unique_consensus": 2708,
+        "repeats": 4
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 99,
+        "unique_consensus": 99,
+        "repeats": 4
+      },
+      "min_unique_codes_per_repeat": 2736
+    },
+    "m2s4": {
+      "full2748": {
+        "total": 2748,
+        "consistent": 2407,
+        "unique_consensus": 2407,
+        "repeats": 4
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 90,
+        "unique_consensus": 90,
+        "repeats": 4
+      },
+      "min_unique_codes_per_repeat": 2655
+    }
+  },
+  "all16": {
+    "full2748": {
+      "total": 2748,
+      "consistent": 2280,
+      "unique_consensus": 2280,
+      "repeats": 16
+    },
+    "c100": {
+      "total": 100,
+      "consistent": 87,
+      "unique_consensus": 87,
+      "repeats": 16
+    }
+  },
+  "row_independence": true,
+  "input_fields": "spike counts only; target used only for cache row ordering and evaluation grouping"
+}
