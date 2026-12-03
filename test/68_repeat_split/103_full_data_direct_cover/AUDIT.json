@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "experiment": 103,
+  "run_id": "20261203T091607+0800-aebaa6f8",
+  "status": "covered",
+  "passed": true,
+  "rounds_checked": 2,
+  "candidate_results_checked": 52,
+  "full_score_states_replayed": 6,
+  "glyphs_covered": 2748,
+  "glyphs_left": 0,
+  "checks": [
+    "preregistration and state hashes",
+    "all completed rounds contain all 26 candidates",
+    "winner and top3 follow the frozen ranking",
+    "4/4 consistency and unique-code collision resolution replayed for every candidate",
+    "direct argmax and confidence recomputed from every retained score matrix",
+    "model states load with allow_pickle=False",
+    "disjoint peeling, cumulative coverage and final status"
+  ]
+}
