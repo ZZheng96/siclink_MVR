@@ -1,0 +1,94 @@
+{
+  "experiment": 104,
+  "passed": true,
+  "protocol_sha256": "5ffa98c4bcb7363a0f033618c2edd9a99f503ba4ae0e6a33a448c14da9d659eb",
+  "models": {
+    "sample_in": {
+      "m1s1": {
+        "full2748": {
+          "total": 2748,
+          "covered": 2748,
+          "consistent": 2748,
+          "collision_discards": 0,
+          "unique_consensus": 2748
+        },
+        "c100": {
+          "total": 100,
+          "covered": 100,
+          "consistent": 100,
+          "collision_discards": 0,
+          "unique_consensus": 100
+        },
+        "max_abs_error": {
+          "features": 9.5367431640625e-07,
+          "dot": 2.86102294921875e-06,
+          "103_row_z": 7.152557373046875e-06
+        }
+      },
+      "m1s2": {
+        "full2748": {
+          "total": 2748,
+          "covered": 2748,
+          "consistent": 2748,
+          "collision_discards": 0,
+          "unique_consensus": 2748
+        },
+        "c100": {
+          "total": 100,
+          "covered": 100,
+          "consistent": 100,
+          "collision_discards": 0,
+          "unique_consensus": 100
+        },
+        "max_abs_error": {
+          "features": 9.5367431640625e-07,
+          "dot": 2.86102294921875e-06
+        }
+      }
+    },
+    "strict_m1s2": {
+      "m1s1": {
+        "full2748": {
+          "total": 2748,
+          "covered": 2748,
+          "consistent": 2748,
+          "collision_discards": 0,
+          "unique_consensus": 2748
+        },
+        "c100": {
+          "total": 100,
+          "covered": 100,
+          "consistent": 100,
+          "collision_discards": 0,
+          "unique_consensus": 100
+        },
+        "max_abs_error": {
+          "features": 9.5367431640625e-07,
+          "dot": 3.814697265625e-06
+        }
+      },
+      "m1s2": {
+        "full2748": {
+          "total": 2748,
+          "covered": 2,
+          "consistent": 2,
+          "collision_discards": 0,
+          "unique_consensus": 2
+        },
+        "c100": {
+          "total": 100,
+          "covered": 0,
+          "consistent": 0,
+          "collision_discards": 0,
+          "unique_consensus": 0
+        },
+        "max_abs_error": {
+          "features": 9.5367431640625e-07,
+          "dot": 2.384185791015625e-06
+        }
+      }
+    }
+  },
+  "strict_fit_only_refit": true,
+  "round_001_state_scores_codes_coverage_replayed": true
+}
