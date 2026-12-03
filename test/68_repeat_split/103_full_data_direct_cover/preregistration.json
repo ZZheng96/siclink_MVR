@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "experiment": 103,
+  "name": "full_data_direct_cover",
+  "frozen_before_target_results": true,
+  "objective": {
+    "initial_glyphs": 2748,
+    "target": "mice1/session1/repeats1-4",
+    "rule": "同一固定提取器和固定剩余类码本对每字每次独立直接argmax编码；四次离散码完全相同，且同一共识码的多个候选字只保留预注册置信度最高者",
+    "identity_required": false,
+    "classification_accuracy_is_objective": false,
+    "hungarian_or_post_hoc_assignment": false,
+    "coverage_is_target_guided_diagnostic": true,
+    "sample_in_target_guided_diagnostic": true,
+    "held_out_or_generalization_claim": false,
+    "blind_or_deployable_claim": false,
+    "previous_experiment_coverage_used_as_initial_state": false
+  },
+  "data_boundary": {
+    "fit_blocks": "mice1 sessions1-4, all four repeats (block indices0-15)",
+    "inference_blocks": "mice1 session1, all four repeats (block indices0-3)",
+    "fit_inference_overlap": "block indices0-3同时参与拟合和四次推理",
+    "target_session_fitting": true,
+    "target_session_normalization_statistics": true,
+    "target_session_codebook_construction": true,
+    "target_ID_usage": "仅用于剩余类支持数据行选择、候选覆盖排序和已覆盖字剥离；不用于把预测码改成真实ID",
+    "round_refit": "每轮从全部16块重新拟合预处理、提取器和码本，不加载上一轮模型"
+  },
+  "direct_encoding": {
+    "scores_shape": [4, "n_remaining", "n_remaining"],
+    "code_column_semantics": "remaining数组位置；不同提取器可使用不同固定码向量，但不允许按repeat置换码列",
+    "codes": "scores.argmax(axis=-1)",
+    "consistency": "codes[0]==codes[1]==codes[2]==codes[3]",
+    "collision_confidence": "min_repeat((top1-top2)/(std(scores_row)+1e-6))",
+    "collision_tie": "较小原始glyph ID",
+    "constant_extractor_max_coverage": 1
+  },
+  "candidate_grid": {
+    "must_complete_all_before_selection": true,
+    "count": 26,
+    "statistical": [
+      "prototype_sqrt10_cosine",
+      "prototype_sqrt25_cosine",
+      "prototype_sqrt50_cosine",
+      "prototype_sqrt125_cosine",
+      "prototype_sqrt250_cosine",
+      "prototype_log25_cosine",
+      "prototype_rate25_cosine",
+      "prototype_binary25_cosine",
+      "prototype_sqrt25_euclidean",
+      "prototype_sqrt50_euclidean",
+      "prototype_sqrt25_diag03",
+      "prototype_sqrt25_diag07",
+      "prototype_sqrt50_diag05",
+      "eb_sqrt25_pca64",
+      "eb_sqrt25_pca128",
+      "ridge_glyph_dct8_alpha1",
+      "ridge_glyph_dct16_alpha10",
+      "ridge_glyph_dct16_alpha100",
+      "ridge_ecc128_alpha10",
+      "ridge_ecc256_alpha100"
+    ],
+    "nonlinear": [
+      "supcon_mlp25",
+      "supcon_mlp50",
+      "supcon_temporal25",
+      "glyph_dct_mlp50",
+      "glyph_ecc_mlp50"
+    ],
+    "kaggle": [
+      "kaggle_task3_seed3_fusion"
+    ],
+    "neural_budget": {
+      "seed_per_round": 101,
+      "supcon_epochs": 30,
+      "glyph_dct_epochs": 30,
+      "glyph_ecc_epochs": 20,
+      "optimizer": "AdamW",
+      "learning_rate": 0.0003,
+      "weight_decay": 0.001,
+      "batch_size": 256,
+      "supcon_batch_size": 128,
+      "supcon_sampling": "32 classes x4 repeats; 小剩余集时P=min(32,n)"
+    },
+    "kaggle_task3_recipe": {
+      "source_artifact": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
+      "source_weights_usage": "仅作配方来源；不加载原提交checkpoint，不继承实验100覆盖ID",
+      "strict_boundary_adaptation": "50ms全部块0-15合并拟合一个log1p归一化器并应用于全部块；session1的块0-3同时参与拟合和推理，因此这是样本内诊断而非held-out协议",
+      "bin_ms": 50,
+      "input_dim": 670,
+      "architecture": "SpikeClassifier",
+      "hidden": 512,
+      "dropout": 0.2,
+      "apply_log": false,
+      "epochs": 7,
+      "seeds": [42, 202, 777],
+      "optimizer": "AdamW",
+      "learning_rate": 0.0003,
+      "weight_decay": 0.001,
+      "batch_size": 256,
+      "label_smoothing": 0.05,
+      "fresh_initialization_per_round": true,
+      "encoding": "session1-4分别对全部repeats求target均值，log1p后拟合DCT16到神经响应RidgePath，alpha=0.01",
+      "mlp_scores": "固定种子顺序42/202/777的logits算术平均",
+      "continuous_scores": "平均logits经temperature=1的softmax-DCT连续相似度；全2748图库先按列中心化再截取remaining",
+      "fusion": "MLP、encoding、continuous三路分别按码列轴row-z后等权平均",
+      "seed_branch_or_weight_selection_on_target": false
+    }
+  },
+  "candidate_selection": {
+    "primary": "最大直接覆盖数",
+    "secondary": "最大4/4一致但未去重的字数",
+    "tertiary": "一致字的collision_confidence总和",
+    "final_tie": "候选名字典序",
+    "forbidden": [
+      "真实ID命中率",
+      "每repeat Hungarian分配",
+      "逐repeat独立码排列",
+      "常数输出后按行赋不同码"
+    ]
+  },
+  "rounds": {
+    "maximum": 40,
+    "peeling": "仅剥离本轮最优单提取器接受覆盖的字，其余进入下一轮完整26候选重训",
+    "grid_saturated": "同一剩余集完整26候选全部成功评估后，最优新增仍为0；只称本网格计算饱和，不称理论上限",
+    "round_budget_exhausted": "第40轮后仍有剩余；只称预算截断",
+    "candidate_failure": "实验失败并保留错误，不得跳过失败候选后宣称完整网格饱和"
+  },
+  "artifacts": {
+    "per_candidate": "配置、直接codes、一致性/冲突/覆盖统计、覆盖ID；前三名保留完整scores和模型state",
+    "per_round": "remaining IDs、26候选完整清单、winner、winner codes/confidence/model/codebook、剥离ID",
+    "work_directory": "data/derived/full_data_direct_cover_v1/formal",
+    "results": "test/68_repeat_split/103_full_data_direct_cover/RESULTS.json",
+    "count_cache": "只读复用data/derived/open_feature_cover_v1/counts5.npy及元数据；缺失或无效时停止，不改写实验101"
+  },
+  "post_chain_commonality_and_integration": {
+    "commonality": "比较候选覆盖Jaccard、共识码共现关系、row-z分数相关和获胜配置族；不比较需要真实ID的命中率",
+    "integration_pool": "每轮覆盖排名前三的提取器",
+    "fixed_integrations": "三个单模型保留原scores作对照；三个两两组合及一个三者组合为融合；仅融合时逐repeat逐字row-z后等权求均值，仍用同一直接编码规则",
+    "integration_replay": "从2748字开始逐轮使用已保存的前三名scores和固定融合，按原规则剥离；新剩余集必须是对应原轮remaining子集，scores只限制字行、保留原固定码本全部列；每个候选必须覆盖原轮winner在当前剩余集中原本可解的全部字，原winner单模型为回退，保证下一原轮模型适用",
+    "integration_changes_primary_chain": false,
+    "union_of_extractors_is_not_single_extractor": true
+  }
+}

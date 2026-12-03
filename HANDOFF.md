@@ -717,6 +717,15 @@ same_and_mutually_unique = X/100
 - **共性与固定融合**：R1–R3 非空覆盖集合平均 Jaccard 均为 0；同源 EB-PCA64/128 分数相关约 0.973，Kaggle 与 EB-PCA 约 0.529，显示局部互补而非普遍一致。冻结前三名 row-z 等权融合连续重放依次覆盖 glyph 1362、557、974、652，合计 **4/2748（0.1456%）**、剩余 2744，其中 R1、R4 选择两路融合；c0–c99 仍为 0/100。状态为 `integration_replay_exhausted`，不能称融合网格饱和，也不能把多提取器融合冒充单提取器。
 - **与实验 101 对照**：主链由 2/2748 增至 3/2748，固定融合由 3/2748 增至 4/2748；实验 100 的 139/2748 使用不同目标、数据可见性和 Hungarian，不能直接比较。入口 `test/68_repeat_split/102_kaggle_direct_cover/`，轻量结果见 `RESULTS.json`、`AUDIT.json`、`INTEGRATION.json`；正式模型与日志在 `data/derived/kaggle_direct_cover_v1/`（gitignored）。未修改生产提交，未产生新 Kaggle 成绩。
 
+## 6.26 16 块全量拟合的直接编码开放覆盖（实验 103，2026-12-03）
+
+用户指出目标 session 的 R1–R4 可以参与拟合，刻意避开没有意义；因此另开实验 103，不修改冻结的实验 102 或其结果。
+
+- **数据边界**：blocks 0–15（m1s1–s4 全部四次 repeat）均参与预处理、提取器和码本拟合；blocks 0–3 同时作为 m1s1 R1–R4 的四次推理输入。候选选择与剥离仍使用 target ID，且拟合/推理输入重叠，所以这是**样本内 target-guided diagnostic**，不是 held-out、泛化、盲测或可部署成绩。
+- **保持不变的规则**：完整 26 候选逐轮重训与选优、每 repeat 独立直接 argmax、4/4 同码、共识码互异、同码置信度裁决、逐轮剥离、前三名保存与固定 row-z 等权融合均与实验 102 相同；禁止 Hungarian 和逐 repeat 码列置换。
+- **实现修正**：`SUPPORT_BLOCKS=0–15`；EB-PCA 与统计 Ridge 改为四个 session 的类均值；Kaggle 联合 normalizer、分类训练和 encoding Ridge 均使用全部 16 块。22 项核心回归通过，全部 26 候选在合成 8 类和 1 类上均通过 all16-fit/interface/direct-code 预检，无跳过或失败候选。
+- 入口 `test/68_repeat_split/103_full_data_direct_cover/`；独立工作目录为 `data/derived/full_data_direct_cover_v1/`（gitignored），只读复用实验 101 的 5ms 计数缓存。
+
 ## 7. 建议的下一项可证伪工作
 
 **当前工作重点（2026-12-01）**：严格按 6.10 推进固定 c100 target；canonical **23/100**、最佳观测 25/100，阶段线 30/35/40/46/50，**均未达到**。实验 88 的文献驱动 spike 特征批（校准、收缩 LDA 读出、latency/rank、加权原型、Poisson/NB、跨鼠对齐）全部阴性，见 6.11；E7 的 oracle 并集诊断显示瓶颈是单 trial 信息量而非读出数量。Task3 三种子生产包已完成历史提交（Public OCF 22.03655，v5 21.80563，+0.23092），本轮无新的待提交包；后续只在 c100 阶段线变化或出现新原理阴性批次时汇报。
