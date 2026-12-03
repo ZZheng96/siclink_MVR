@@ -1,0 +1,97 @@
+{
+  "protocol_sha256": "76182e005f3425a2414a6c1f76e88912bf3fa26c123c7ffe8b36d2e386afff64",
+  "fit_blocks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "sessions": {
+    "m1s1": {
+      "full2748": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "repeats": 4
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "repeats": 4
+      },
+      "min_unique_codes_per_repeat": 2748
+    },
+    "m1s2": {
+      "full2748": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "repeats": 4
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "repeats": 4
+      },
+      "min_unique_codes_per_repeat": 2748
+    },
+    "m1s3": {
+      "full2748": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "repeats": 4
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "repeats": 4
+      },
+      "min_unique_codes_per_repeat": 2748
+    },
+    "m1s4": {
+      "full2748": {
+        "total": 2748,
+        "consistent": 2748,
+        "unique_consensus": 2748,
+        "repeats": 4
+      },
+      "c100": {
+        "total": 100,
+        "consistent": 100,
+        "unique_consensus": 100,
+        "repeats": 4
+      },
+      "min_unique_codes_per_repeat": 2748
+    }
+  },
+  "all16": {
+    "full2748": {
+      "total": 2748,
+      "consistent": 2748,
+      "unique_consensus": 2748,
+      "repeats": 16
+    },
+    "c100": {
+      "total": 100,
+      "consistent": 100,
+      "unique_consensus": 100,
+      "repeats": 16
+    }
+  }
+}

@@ -7,10 +7,12 @@ from pathlib import Path
 import numpy as np
 
 OUT = Path(__file__).resolve().parent
+
+# 先导入本实验的 run，避免 104 目录中的同名 run 抢先命中。
+import run
+
 sys.path.insert(0, str(OUT.parent / '104_unified_direct_cover'))
 from unified import core, features, fit
-
-import run
 
 K = core.K
 
