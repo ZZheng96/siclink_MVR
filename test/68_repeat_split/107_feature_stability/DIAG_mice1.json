@@ -1,0 +1,150 @@
+{
+  "mouse": "mice1",
+  "protocol": "leave-one-block-out within session",
+  "results": {
+    "z/sqrt10": {
+      "s1": {
+        "top1": [
+          0.0044,
+          0.0018,
+          0.004,
+          0.004
+        ],
+        "consistent": 0,
+        "min_unique": 1497
+      }
+    },
+    "z/rate25": {
+      "s1": {
+        "top1": [
+          0.0062,
+          0.0033,
+          0.0062,
+          0.0058
+        ],
+        "consistent": 0,
+        "min_unique": 1439
+      }
+    },
+    "z/binary25": {
+      "s1": {
+        "top1": [
+          0.004,
+          0.004,
+          0.0036,
+          0.0033
+        ],
+        "consistent": 0,
+        "min_unique": 1430
+      }
+    },
+    "z/concat": {
+      "s1": {
+        "top1": [
+          0.0058,
+          0.0047,
+          0.0062,
+          0.0051
+        ],
+        "consistent": 0,
+        "min_unique": 1414
+      }
+    },
+    "center/sqrt10": {
+      "s1": {
+        "top1": [
+          0.0036,
+          0.0033,
+          0.0033,
+          0.0033
+        ],
+        "consistent": 0,
+        "min_unique": 1414
+      }
+    },
+    "center/rate25": {
+      "s1": {
+        "top1": [
+          0.0051,
+          0.004,
+          0.0051,
+          0.0047
+        ],
+        "consistent": 0,
+        "min_unique": 1396
+      }
+    },
+    "center/binary25": {
+      "s1": {
+        "top1": [
+          0.0047,
+          0.0033,
+          0.004,
+          0.0036
+        ],
+        "consistent": 0,
+        "min_unique": 1411
+      }
+    },
+    "center/concat": {
+      "s1": {
+        "top1": [
+          0.0044,
+          0.0044,
+          0.0029,
+          0.0029
+        ],
+        "consistent": 0,
+        "min_unique": 1348
+      }
+    },
+    "shrink/sqrt10": {
+      "s1": {
+        "top1": [
+          0.0036,
+          0.0036,
+          0.004,
+          0.004
+        ],
+        "consistent": 0,
+        "min_unique": 1423
+      }
+    },
+    "shrink/rate25": {
+      "s1": {
+        "top1": [
+          0.0062,
+          0.0044,
+          0.0047,
+          0.0055
+        ],
+        "consistent": 0,
+        "min_unique": 1403
+      }
+    },
+    "shrink/binary25": {
+      "s1": {
+        "top1": [
+          0.0058,
+          0.0058,
+          0.004,
+          0.0033
+        ],
+        "consistent": 0,
+        "min_unique": 1412
+      }
+    },
+    "shrink/concat": {
+      "s1": {
+        "top1": [
+          0.0062,
+          0.0058,
+          0.0058,
+          0.004
+        ],
+        "consistent": 0,
+        "min_unique": 1350
+      }
+    }
+  }
+}
