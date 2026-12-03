@@ -775,11 +775,11 @@ same_and_mutually_unique = X/100
 - **实验 110A（未采纳）**：复用 Task3 三种子模型，只把每块推理 normalizer 换成公开验证 trial 的无标签统计。原模型在 OCF batch=128 下 tune/heldout 均以 1e-9 容差精确重放；batch=16 的最初差异也与历史 `heldout_batch16.json` 逐值一致，不是预测变化。candidate−baseline 的 tune OCF 为 m1 **+0.02950** / m2 **+0.03287**，heldout 为 m1 **+0.16088** / m2 **−0.09413**，因 m2 heldout 退化而 `screen_pass=false`，不接生产。源 22 个模型文件哈希不变，独立从配对 NPZ 重算 OCF 通过。入口 `test/68_repeat_split/110_108_production_transfer/`。110B 的生产 MLP 多折迁移未执行，不作结论。
 - **用户指定 Kaggle 实测包**：`test/90_submission/codebook108_v6.py` 使用实验 108 达到样本内 100/100 的 **session_z logistic 判别码本**，不是最近质心包。Task1 逐字节复用 v5；Task2 在官方 `group_ptr` 的 4 repeats 原始 5ms 计数上求均值、当前无标签测试块估计分支统计；Task3 单 trial 使用对应公开训练 session 统计。两臂仅用 logistic 分数和每块 Hungarian 唯一分配，不混用 MLP/encoding，不读取隐藏 GT 或做人工 ID 对齐。
 - **最终产物**：`test/90_submission/artifacts/codebook108_logistic_v6/kaggle_submission.zip`，SHA256 `9a069d961e16513a06325628d56862a77a30faa6fc100478e4503834e1b605a7`，6,979,546 bytes。官方 verify 通过 30,200 个二进制 PNG；10 块均为 2748 类唯一分配；独立逐图审计确认 Task1 2720 张与 v5 完全一致、Task2/3 27480 张均等于 assigned 类别字图。轻量 `verification.json` 入库，ZIP/NPZ/PNG 保持忽略。
-- **边界**：logistic 的 all16=2748/2748、c100=100/100 是样本内码本结果；此包是用户要求的 Kaggle 探针，尚未提交、没有新 Kaggle 分数，不能预先声称优于 v5。
+- **Kaggle 实测（2026-12-03 用户回报）**：Public OCF **17.63581**，比最佳 22.03655 低 **4.40074**，比 v5 21.80563 低 **4.16982**。all16=2748/2748、c100=100/100 的样本内码本结果没有迁移到隐藏测试；该路线正式否定，不再以样本内同码率指导提交。
 
 ## 7. 建议的下一项可证伪工作
 
-**当前工作重点（2026-12-03）**：实验 103 在目标 session 也参与拟合的样本内协议下，固定 c100 target 达到 **100/100**；这是用户指定数据边界下的直接覆盖诊断，不与此前 canonical 23/100、最佳观测 25/100 混作同一口径，也不构成 held-out 或泛化证据。实验 88 的文献驱动 spike 特征批（校准、收缩 LDA 读出、latency/rank、加权原型、Poisson/NB、跨鼠对齐）全部阴性，见 6.11；E7 的 oracle 并集诊断显示瓶颈是单 trial 信息量而非读出数量。Task3 三种子生产包已完成历史提交（Public OCF 22.03655，v5 21.80563，+0.23092）；当前另有用户指定的 `codebook108_logistic_v6` 实验包待提交，尚未获得 Kaggle 分数，见 6.29。
+**当前工作重点（2026-12-03）**：实验 103 在目标 session 也参与拟合的样本内协议下，固定 c100 target 达到 **100/100**；这是用户指定数据边界下的直接覆盖诊断，不与此前 canonical 23/100、最佳观测 25/100 混作同一口径，也不构成 held-out 或泛化证据。实验 88 的文献驱动 spike 特征批（校准、收缩 LDA 读出、latency/rank、加权原型、Poisson/NB、跨鼠对齐）全部阴性，见 6.11；E7 的 oracle 并集诊断显示瓶颈是单 trial 信息量而非读出数量。Task3 三种子生产包仍是最佳已提交版本（Public OCF 22.03655，v5 21.80563，+0.23092）；`codebook108_logistic_v6` 已实测仅 17.63581，见 6.29，不再作为候选。
 
 **已完成的系统性排除（2026-11-26）**：实验 48-60 与历史 21/26/35/39/40-45 覆盖了高容量、正则、分位传输、DCT 全字库头、分层 Poisson、低秩相关噪声、多分辨率集成、转导、结构推理、时间分辨率、多任务、方向损失、CNN/attention、对比学习。三任务的最终瓶颈一致指向**神经信号单次呈现的信息量**：Task3 单 trial top1 1.76%，Task1 连续重建 R²≈0.47。综合 40 分在当前数据与合法方法下不可达。
 
