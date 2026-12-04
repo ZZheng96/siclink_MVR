@@ -1,0 +1,178 @@
+{
+  "schema_version": 2,
+  "experiment_id": "111_structural_evidence_fusion",
+  "title": "Task2 同一样本四 repeat 的 MLP 后验融合结构诊断",
+  "status": "revision2_frozen_before_any_candidate_metric",
+  "preregistered_date": "2026-12-04",
+  "timezone": "Asia/Shanghai",
+  "revision": 2,
+  "revision_history": {
+    "original_preregistration_sha256": "84a33e1fe13949d5d8fd5cb783b78340fa2ff46a17c73022ac41f238128c19ec",
+    "revision2_reason": "原协议错误假设公开 train 的 group_ptr 每 sample 含4行；实际正式公开训练块每 repeat 是独立行，group_ptr 通常每 sample 仅1行，隐藏 Task2 才由官方 group_ptr 提供每 sample 4 repeats。",
+    "correction_stage": "发生在首次 baseline tune 精确/零误差 OCF 重放之后、任何 candidate 真实指标产生之前；candidate 在 prepare_repeat_arrays 即失败，未生成分数或指标。",
+    "pre_revision_baseline_replay": {
+      "tune_ocf_mean": 25.007632684652084,
+      "cached_ocf_mean": 25.007632684652084,
+      "overall_absolute_error": 0.0
+    },
+    "only_change": "公开 train 改用 target 的 stable argsort 仅定义同一公开 sample 的4个 repeat，与 aggregate_by_target 使用相同信息；隐藏测试对应信息由官方 group_ptr 提供。新增正式 train schema 与 repeat 排列不变性测试。",
+    "unchanged_protocol": "candidate 数学定义、模型、encoding、reranker、Hungarian、指标、门限、tune/heldout 条件执行和停止规则完全不变。"
+  },
+  "scope": {
+    "task": "task2",
+    "purpose": "诊断将四次原始 trial 分别过同一个已训练 MLP、再平均 4x3 组 logits 是否优于先平均 counts 的生产分支；这是唯一可部署候选臂。",
+    "allowed_code_and_light_outputs": "test/06_fusion_transduction/111_structural_evidence_fusion",
+    "allowed_cache": "test/.cache/111_structural_evidence_fusion",
+    "read_only_production": [
+      "src",
+      "src/final_config_v5.json",
+      "test/.cache/evaluate_final_task23_v1/models"
+    ],
+    "forbidden_modifications": "不得修改 src、生产配置、HANDOFF 或其他实验；不得训练、调参或新增候选臂。"
+  },
+  "cancelled_experiment_b": {
+    "status": "cancelled_before_preregistration_and_implementation",
+    "reason": "用户重要规则修正：ref/siclink_research_and_solution.md 第134行明确写明 Task3 禁止借助同刺激的其他测试 trial。跨 session 聚合同字测试 trial 即使无标签也不符合赛题规则。",
+    "rule_source": "ref/siclink_research_and_solution.md:134",
+    "rule_quote": "Task 1/2 可自由组合其 repeat；Task 3 禁止借助同刺激的其他测试 trial。",
+    "action": "不生成、不运行、不评价实验 B 臂，不读取或使用其结果；RESULTS.json 永久记录该排除原因。"
+  },
+  "data_and_protocol": {
+    "data_scope": "只读公开 train FeatureBlock；Task2 留 session4。禁止读取隐藏 test、隐藏 GT。",
+    "split": "src.splits.make_split(blocks, 'task2', seed=42, validation_session='session4')",
+    "picture_order": "numpy.random.default_rng(123).permutation(2748)",
+    "tune": "排序后的排列前 256 个图片 ID；每鼠 256 行，共 512 行。",
+    "heldout": "排序后的排列接下来 512 个图片 ID；每鼠 512 行，共 1024 行。",
+    "assignment_scope": "先在每鼠完整 session4 的 2748 行上做 Hungarian，再按图片 ID 子集评估。",
+    "repeat_identity": "公开 train 每 repeat 是独立行：仅用 block.trial_targets[trial_indices] 的 stable argsort 定义同一公开 sample 的4个 repeat，与生产 aggregate_by_target 使用相同信息；断言每 target 恰4行、targets 完整排序且 grouped.mean 等于 aggregate_by_target(raw_validation, labels)[1]。隐藏 Task2 的同一分组由官方 group_ptr 提供。target 不进入分数、预测、排序、模型或参数选择；repeat 顺序任意且最终 logits 均值必须排列不变。",
+    "forbidden_alignment": "禁止 sample_id/行号跨 session 对齐、人工 ID 对齐、任何跨 session 证据融合。",
+    "historical_heldout_disclosure": "tune/heldout 图片 ID 均被历史实验复用并影响过既有候选设计；本实验虽然只用 tune 作 screen、heldout 不作选择，但 heldout 不是全新确认性留出集。"
+  },
+  "frozen_sources": {
+    "config": {
+      "path": "src/final_config_v5.json",
+      "sha256": "5e7ad90509bee5ef8852aeade371083fb597c8ad82d118aff7ccf55950bdcf83",
+      "size_bytes": 1356
+    },
+    "baseline_results": {
+      "path": "test/.cache/evaluate_final_task23_v1/results.json",
+      "sha256": "d41e347596081126d33cada8391f259b80f8829300874c4b07a2ff07e5a10ce2"
+    },
+    "baseline_predictions": {
+      "test/.cache/evaluate_final_task23_v1/task2/tune_final.npz": {
+        "sha256": "660bc4cab54e311f4de7b191acf8669239d665a541919a453fe765c654586f67",
+        "size_bytes": 156459
+      },
+      "test/.cache/evaluate_final_task23_v1/task2/heldout_final.npz": {
+        "sha256": "7dc921ce2cbf01f47300b940d4d694705b19769466a6601e72007886450a1b56",
+        "size_bytes": 319445
+      }
+    },
+    "models": {
+      "test/.cache/evaluate_final_task23_v1/models/listwise_cnn.pt": {
+        "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+        "size_bytes": 166214
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier.pt": {
+        "sha256": "23b7c49e689330d6a16fbb6b62326ef32349ab8d76c6c910044adcf165b7f47f",
+        "size_bytes": 8077218
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed202.pt": {
+        "sha256": "0b9cc16028813cc059ba2e1e9ef65c29551091ad640c99eeaf603b33a9e1d6a0",
+        "size_bytes": 8077458
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed777.pt": {
+        "sha256": "0c81822d239d14167aeddc7884d19f8a179f9d4d718b6027b28388aa1c88fc86",
+        "size_bytes": 8077458
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice1/encoding_prototypes.npy": {
+        "sha256": "8f83ad812003a35c73aca416197d5ff1c9e96be6fd6e70d302a222914d8197d3",
+        "size_bytes": 7364768
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier.pt": {
+        "sha256": "4a6af02abe7291c90bbff4627ff3d0fa479fc0b540e2155784520fcd1d37ecc0",
+        "size_bytes": 7501602
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed202.pt": {
+        "sha256": "09d09885936c06fdca6f4d2b5287136eb2c997137ae9d86834746bb2e860bce0",
+        "size_bytes": 7501714
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed777.pt": {
+        "sha256": "e813cf6f642588a5b652e4d6e20de19d2a4ac09b3bc6b0239be7088f0c3e883b",
+        "size_bytes": 7501714
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice2/encoding_prototypes.npy": {
+        "sha256": "42d5b97b941b0388cf145eb61b0205e5f9d6cf4517843585ccafe89e48856f6f",
+        "size_bytes": 4287008
+      }
+    },
+    "integrity_rule": "任何 baseline/candidate 预测前核对全部上述 config 和模型 SHA256；运行结束后重算并要求逐字节不变。失配即停止并标记失败。"
+  },
+  "baseline": {
+    "arm": "baseline",
+    "entrypoint": "必须直接调用 src.final.predict_task，不重写生产 baseline。",
+    "arguments": "config=final_config_v5；task='task2'；models=test/.cache/evaluate_final_task23_v1/models；公开 images/blocks/split；reranker_checkpoint=models/listwise_cnn.pt；candidate_top_n=32。",
+    "production_definition": "每个字 4 个原始 50ms counts 先求 mean，再以 fit_session_normalizer(raw_validation) 的同一 normalizer 变换；三种子 logits 均值；encoding 使用原始 counts 均值的 log1p；0.5 row_z(MLP)+0.5 row_z(encoding)；冻结 listwise_cnn top_n=32/k=8；完整块 Hungarian。",
+    "replay_gate": {
+      "when": "在任何 candidate 指标之前先完成 tune replay；只有 screen 通过才做 heldout replay。",
+      "exact": "当前 baseline 的 target_indices、group_ids、二值 target PNG 和 assignment 后 predictions 必须与已有 tune_final.npz（以及条件执行时的 heldout_final.npz）逐元素一致。",
+      "tolerance": "重新计算的官方 PNG OCF 与缓存 results.json 对应 overall/group ocf_mean 的绝对误差必须 <= 1e-5。",
+      "failure": "任一精确比较或容差比较失败则不评价 candidate，结果标记 baseline_replay_failed。"
+    }
+  },
+  "candidate": {
+    "arm": "repeat_posterior_fusion",
+    "single_change": "只改变 MLP 分支。",
+    "normalizer": "每个验证 block 只调用一次 fit_session_normalizer(raw_validation)，与 baseline 完全相同；4 个 repeat 共用此无标签 normalizer。",
+    "mlp": "对每字 4 个原始 trial 分别 apply_session_normalizer，三种子分别 src.neural.predict_logits；对每字的 4x3=12 个 logits 向量取算术均值，得到 candidate mlp_scores。",
+    "encoding": "保持生产 src.features.aggregate_by_target 得到的 4 次 raw counts 均值，以其 log1p 和原 encoding_prototypes 计算 encoding_scores，完全不变。",
+    "fusion": "保持 0.5 * row_zscore(mlp_scores) + 0.5 * row_zscore(encoding_scores)。",
+    "reranker": "保持 src.reranker.apply_listwise_reranker、listwise_cnn.pt、top_n=32、k=8、inference_batch_size=128 全不变。",
+    "assignment": "保持 src.retrieval.unique_assignment，在每鼠完整 session4 上 Hungarian。",
+    "excluded_arm": "不设置均值 log_softmax 臂；log_softmax 仅增加行常数，row_z 后与均值 logits 等价。"
+  },
+  "metrics_and_row_outputs": {
+    "raw_top1": "reranker 后、Hungarian 前 scores 的 stable argsort 第一项是否等于 target；绝不是 assignment 后准确率。",
+    "recall_at_32": "reranker 后、Hungarian 前 stable top32 是否包含 target；逐行保存 hit32，摘要为算术均值。",
+    "assigned_prediction": "完整块 Hungarian 输出的 glyph ID；逐行保存。",
+    "official_ocf": "assignment 后 images[assigned_prediction]，调用 src.evaluation.score_predictions 做 PNG round-trip 量化及官方 OCF；逐行保存。",
+    "row_arrays": [
+      "target",
+      "raw_top1",
+      "top32",
+      "hit32",
+      "assigned_prediction",
+      "group",
+      "ocf"
+    ],
+    "reporting": "tune（以及条件执行的 heldout）分别报告 baseline/candidate 的双鼠 pooled/macro 与 mice1/session4、mice2/session4 的 OCF、raw top1、recall@32 及 candidate-baseline 差值。",
+    "storage": "逐行轻量 NPZ 只写 test/.cache/111_structural_evidence_fusion；不保存完整 Nx2748 scores/logits，不把大数组入库。"
+  },
+  "decision_rules": {
+    "tune_screen": "对 mice1 和 mice2 分别要求 candidate-baseline 的官方 OCF 均值增量严格 >0，且 raw top1 增量 >=0；四个条件全部满足才通过。recall@32 只报告，不作为额外选择条件。",
+    "heldout_gate": "tune screen 任一条件失败，则不计算、不报告 candidate 或 baseline 的本次 heldout 指标，也不做 heldout replay；状态记为 skipped_tune_screen_failed。",
+    "continuation_threshold": "双鼠 tune macro OCF 增益 < +0.30 分时，明确不支持继续四折重训。screen 通过但增益不足仍按预注册完成 heldout 诊断，不改变此结论。",
+    "adoption": "本实验不多折直接采用；无论结果如何都不能据此直接替换生产。只有 screen 通过且 tune 宏平均增益至少 +0.30，才可表述为值得进一步做独立四折重训验证，不等于可部署证明。",
+    "no_oracle": "禁止 oracle 进入可提交候选；target 不参与任何分数、reranker、assignment 或参数选择。"
+  },
+  "synthetic_tests": [
+    "4x3 logits 均值及每 trial 共用同一 normalizer 的行对齐测试。",
+    "raw top1/top32 在 Hungarian 前、assigned prediction 在 Hungarian 后的合成测试。",
+    "tune 双鼠严格 OCF 正增益且 raw top1 不降的 screen 边界测试。",
+    "公开 sample 内 repeat 分组到 target 排序的行配对测试，不跨 session。",
+    "group_ptr=1、四 repeat 独立行且 target 顺序打乱的正式公开 train schema 测试。",
+    "4x3 logits 均值对同一样本内 repeat 任意排列保持不变的测试。"
+  ],
+  "outputs": {
+    "code": [
+      "test/06_fusion_transduction/111_structural_evidence_fusion/preregistration.json",
+      "test/06_fusion_transduction/111_structural_evidence_fusion/run.py",
+      "test/06_fusion_transduction/111_structural_evidence_fusion/test_run.py"
+    ],
+    "light_result": "test/06_fusion_transduction/111_structural_evidence_fusion/RESULTS.json",
+    "cache": [
+      "test/.cache/111_structural_evidence_fusion/run.log",
+      "test/.cache/111_structural_evidence_fusion/*_rows.npz"
+    ]
+  }
+}

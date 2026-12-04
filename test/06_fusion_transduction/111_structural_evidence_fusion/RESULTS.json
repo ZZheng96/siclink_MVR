@@ -1,0 +1,258 @@
+{
+  "experiment_id": "111_structural_evidence_fusion",
+  "status": "complete_tune_screen_failed",
+  "preregistration_revision": 2,
+  "preregistration_sha256": "bb64dbf4b0c467dd2d7b65747b4afbf16ad0c206e5e9e537f6e15f37304f6c91",
+  "original_preregistration_was_revised": true,
+  "preregistration_revision_history": {
+    "original_preregistration_sha256": "84a33e1fe13949d5d8fd5cb783b78340fa2ff46a17c73022ac41f238128c19ec",
+    "revision2_reason": "原协议错误假设公开 train 的 group_ptr 每 sample 含4行；实际正式公开训练块每 repeat 是独立行，group_ptr 通常每 sample 仅1行，隐藏 Task2 才由官方 group_ptr 提供每 sample 4 repeats。",
+    "correction_stage": "发生在首次 baseline tune 精确/零误差 OCF 重放之后、任何 candidate 真实指标产生之前；candidate 在 prepare_repeat_arrays 即失败，未生成分数或指标。",
+    "pre_revision_baseline_replay": {
+      "tune_ocf_mean": 25.007632684652084,
+      "cached_ocf_mean": 25.007632684652084,
+      "overall_absolute_error": 0.0
+    },
+    "only_change": "公开 train 改用 target 的 stable argsort 仅定义同一公开 sample 的4个 repeat，与 aggregate_by_target 使用相同信息；隐藏测试对应信息由官方 group_ptr 提供。新增正式 train schema 与 repeat 排列不变性测试。",
+    "unchanged_protocol": "candidate 数学定义、模型、encoding、reranker、Hungarian、指标、门限、tune/heldout 条件执行和停止规则完全不变。"
+  },
+  "cancelled_experiment_b": {
+    "status": "excluded_by_official_rule_not_run",
+    "rule_source": "ref/siclink_research_and_solution.md:134",
+    "reason": "Task3 禁止借助同刺激的其他测试 trial；跨 session 同字测试 trial 聚合即使无标签也不合法。",
+    "code_generated": false,
+    "metrics_used": false
+  },
+  "protocol": {
+    "data": "public train only; Task2 session4 validation",
+    "split_seed": 42,
+    "picture_seed": 123,
+    "historical_heldout_reused": true,
+    "heldout_is_pristine_confirmatory": false,
+    "assignment": "full 2748-row per-mouse Hungarian before picture subsetting",
+    "tune_pictures_sha256": "f065a21664fca7c6142fe667e0a1613989454d1d8203a7c44fa3d87eb62b8596",
+    "heldout_pictures_sha256": "f07092dd9f442e744cfba55ef1577c7bbe0e752a578af5dbed53fc0911323793"
+  },
+  "environment": {
+    "python": "D:\\WORK\\siclink\\.venv\\Scripts\\python.exe",
+    "python_version": "3.10.22",
+    "numpy": "1.26.4",
+    "torch": "2.5.1+cu121",
+    "cuda_available": true,
+    "device": "cuda"
+  },
+  "partitions": {
+    "tune": {
+      "baseline": {
+        "overall": {
+          "n": 512,
+          "ocf_mean": 25.007632684652084,
+          "raw_top1": 0.06640625,
+          "recall_at_32": 0.447265625,
+          "ocf_macro_mean": 25.007632684652084,
+          "raw_top1_macro_mean": 0.06640625,
+          "recall_at_32_macro_mean": 0.447265625
+        },
+        "groups": {
+          "mice1/session4": {
+            "n": 256,
+            "ocf_mean": 25.85864283176288,
+            "raw_top1": 0.06640625,
+            "recall_at_32": 0.5078125
+          },
+          "mice2/session4": {
+            "n": 256,
+            "ocf_mean": 24.15662253754129,
+            "raw_top1": 0.06640625,
+            "recall_at_32": 0.38671875
+          }
+        },
+        "row_file": "test/.cache/111_structural_evidence_fusion/tune_baseline_rows.npz",
+        "row_file_sha256": "344652e162f20263f0711ba386499e60790bc2a6405e595e5a91e5ad5a279326"
+      },
+      "candidate": {
+        "overall": {
+          "n": 512,
+          "ocf_mean": 25.58398271595911,
+          "raw_top1": 0.064453125,
+          "recall_at_32": 0.44921875,
+          "ocf_macro_mean": 25.58398271595911,
+          "raw_top1_macro_mean": 0.064453125,
+          "recall_at_32_macro_mean": 0.44921875
+        },
+        "groups": {
+          "mice1/session4": {
+            "n": 256,
+            "ocf_mean": 28.43538591862808,
+            "raw_top1": 0.078125,
+            "recall_at_32": 0.54296875
+          },
+          "mice2/session4": {
+            "n": 256,
+            "ocf_mean": 22.732579513290137,
+            "raw_top1": 0.05078125,
+            "recall_at_32": 0.35546875
+          }
+        },
+        "row_file": "test/.cache/111_structural_evidence_fusion/tune_candidate_rows.npz",
+        "row_file_sha256": "a0a6bf0bc87b65976adf5e71f33aca14c2b3c0585c62401f536b9e8456d6247f"
+      },
+      "delta": {
+        "overall": {
+          "ocf_mean": 0.576350031307026,
+          "raw_top1": -0.001953125,
+          "recall_at_32": 0.001953125,
+          "ocf_macro_mean": 0.576350031307026
+        },
+        "groups": {
+          "mice1/session4": {
+            "ocf_mean": 2.5767430868652,
+            "raw_top1": 0.01171875,
+            "recall_at_32": 0.03515625
+          },
+          "mice2/session4": {
+            "ocf_mean": -1.4240430242511515,
+            "raw_top1": -0.015625,
+            "recall_at_32": -0.03125
+          }
+        }
+      },
+      "baseline_replay": {
+        "status": "passed",
+        "exact_arrays": [
+          "predictions",
+          "targets",
+          "group_ids",
+          "target_indices"
+        ],
+        "rows": 512,
+        "actual_ocf_mean": 25.007632684652084,
+        "cached_ocf_mean": 25.007632684652084,
+        "overall_absolute_error": 0.0,
+        "tolerance": 1e-05,
+        "groups": {
+          "mice1/session4": {
+            "actual_ocf_mean": 25.85864283176288,
+            "cached_ocf_mean": 25.85864283176288,
+            "absolute_error": 0.0
+          },
+          "mice2/session4": {
+            "actual_ocf_mean": 24.15662253754129,
+            "cached_ocf_mean": 24.15662253754129,
+            "absolute_error": 0.0
+          }
+        }
+      }
+    },
+    "heldout": {
+      "status": "skipped_tune_screen_failed"
+    }
+  },
+  "source_integrity_before": {
+    "src/final_config_v5.json": {
+      "sha256": "5e7ad90509bee5ef8852aeade371083fb597c8ad82d118aff7ccf55950bdcf83",
+      "size_bytes": 1356
+    },
+    "test/.cache/evaluate_final_task23_v1/models/listwise_cnn.pt": {
+      "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+      "size_bytes": 166214
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier.pt": {
+      "sha256": "23b7c49e689330d6a16fbb6b62326ef32349ab8d76c6c910044adcf165b7f47f",
+      "size_bytes": 8077218
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed202.pt": {
+      "sha256": "0b9cc16028813cc059ba2e1e9ef65c29551091ad640c99eeaf603b33a9e1d6a0",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed777.pt": {
+      "sha256": "0c81822d239d14167aeddc7884d19f8a179f9d4d718b6027b28388aa1c88fc86",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/encoding_prototypes.npy": {
+      "sha256": "8f83ad812003a35c73aca416197d5ff1c9e96be6fd6e70d302a222914d8197d3",
+      "size_bytes": 7364768
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier.pt": {
+      "sha256": "4a6af02abe7291c90bbff4627ff3d0fa479fc0b540e2155784520fcd1d37ecc0",
+      "size_bytes": 7501602
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed202.pt": {
+      "sha256": "09d09885936c06fdca6f4d2b5287136eb2c997137ae9d86834746bb2e860bce0",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed777.pt": {
+      "sha256": "e813cf6f642588a5b652e4d6e20de19d2a4ac09b3bc6b0239be7088f0c3e883b",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/encoding_prototypes.npy": {
+      "sha256": "42d5b97b941b0388cf145eb61b0205e5f9d6cf4517843585ccafe89e48856f6f",
+      "size_bytes": 4287008
+    }
+  },
+  "baseline": {
+    "entrypoint": "src.final.predict_task",
+    "rows": 5496,
+    "reranker": {
+      "task": "task2/reranker",
+      "operation": "loaded_for_prediction",
+      "source_checkpoint": "D:\\WORK\\siclink\\test\\.cache\\evaluate_final_task23_v1\\models\\listwise_cnn.pt",
+      "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+      "size_bytes": 166214
+    }
+  },
+  "decision": {
+    "tune_screen_passed": false,
+    "tune_macro_ocf_delta": 0.576350031307026,
+    "continuation_threshold": 0.3,
+    "direct_adoption": false,
+    "four_fold_retraining_supported": false,
+    "heldout_status": "skipped_tune_screen_failed",
+    "conclusion_zh": "tune 未同时满足双鼠 OCF 严格正增益和 raw top1 不降；heldout 未评价，不支持继续四折重训。"
+  },
+  "source_integrity_after": {
+    "src/final_config_v5.json": {
+      "sha256": "5e7ad90509bee5ef8852aeade371083fb597c8ad82d118aff7ccf55950bdcf83",
+      "size_bytes": 1356
+    },
+    "test/.cache/evaluate_final_task23_v1/models/listwise_cnn.pt": {
+      "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+      "size_bytes": 166214
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier.pt": {
+      "sha256": "23b7c49e689330d6a16fbb6b62326ef32349ab8d76c6c910044adcf165b7f47f",
+      "size_bytes": 8077218
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed202.pt": {
+      "sha256": "0b9cc16028813cc059ba2e1e9ef65c29551091ad640c99eeaf603b33a9e1d6a0",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed777.pt": {
+      "sha256": "0c81822d239d14167aeddc7884d19f8a179f9d4d718b6027b28388aa1c88fc86",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/encoding_prototypes.npy": {
+      "sha256": "8f83ad812003a35c73aca416197d5ff1c9e96be6fd6e70d302a222914d8197d3",
+      "size_bytes": 7364768
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier.pt": {
+      "sha256": "4a6af02abe7291c90bbff4627ff3d0fa479fc0b540e2155784520fcd1d37ecc0",
+      "size_bytes": 7501602
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed202.pt": {
+      "sha256": "09d09885936c06fdca6f4d2b5287136eb2c997137ae9d86834746bb2e860bce0",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed777.pt": {
+      "sha256": "e813cf6f642588a5b652e4d6e20de19d2a4ac09b3bc6b0239be7088f0c3e883b",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/encoding_prototypes.npy": {
+      "sha256": "42d5b97b941b0388cf145eb61b0205e5f9d6cf4517843585ccafe89e48856f6f",
+      "size_bytes": 4287008
+    }
+  },
+  "source_models_unchanged": true,
+  "preregistration_unchanged_during_this_run": true,
+  "elapsed_seconds": 28.887734600008116
+}

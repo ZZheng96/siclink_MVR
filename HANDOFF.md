@@ -122,7 +122,7 @@ erify.py test\90_submissionrtifacts\<new_run_name>\kaggle_submission.zip
 
 | 任务与协议 | Tune final OCF | Heldout final OCF | Heldout oracle@32 |
 |---|---:|---:|---:|
-| Task 1：留字、20 repeats 聚合 | 16.81193 | 18.43706 | 33.01849 |
+| Task 1：留字、公开验证 4 repeats 聚合（正式 test 为 20 repeats） | 16.81193 | 18.43706 | 33.01849 |
 | Task 2：留 session4、4 repeats | 25.007633 | 23.824141 | 61.217716 |
 | Task 3：留同字其他 trial、单 trial | 17.555726 | 16.759832 | 40.493480 |
 
@@ -776,6 +776,14 @@ same_and_mutually_unique = X/100
 - **用户指定 Kaggle 实测包**：`test/90_submission/codebook108_v6.py` 使用实验 108 达到样本内 100/100 的 **session_z logistic 判别码本**，不是最近质心包。Task1 逐字节复用 v5；Task2 在官方 `group_ptr` 的 4 repeats 原始 5ms 计数上求均值、当前无标签测试块估计分支统计；Task3 单 trial 使用对应公开训练 session 统计。两臂仅用 logistic 分数和每块 Hungarian 唯一分配，不混用 MLP/encoding，不读取隐藏 GT 或做人工 ID 对齐。
 - **最终产物**：`test/90_submission/artifacts/codebook108_logistic_v6/kaggle_submission.zip`，SHA256 `9a069d961e16513a06325628d56862a77a30faa6fc100478e4503834e1b605a7`，6,979,546 bytes。官方 verify 通过 30,200 个二进制 PNG；10 块均为 2748 类唯一分配；独立逐图审计确认 Task1 2720 张与 v5 完全一致、Task2/3 27480 张均等于 assigned 类别字图。轻量 `verification.json` 入库，ZIP/NPZ/PNG 保持忽略。
 - **Kaggle 实测（2026-12-03 用户回报）**：Public OCF **17.63581**，比最佳 22.03655 低 **4.40074**，比 v5 21.80563 低 **4.16982**。all16=2748/2748、c100=100/100 的样本内码本结果没有迁移到隐藏测试；该路线正式否定，不再以样本内同码率指导提交。
+
+## 6.30 30 分目标审计与结构实验（2026-12-04）
+
+- **目标算术**：三任务等权，从 22.03655 到 30 需要三任务分数合计 **+23.89035**。固定公开协议下，即使只把 Task3 从三种子 heldout 17.459414 提高到 oracle@32 40.493480、其他任务不变，外推也只有 **29.714575**；因此 30 分必须包含 Task1 或 Task2 的大幅增益，不能再把 Task3 的零碎提升当作主路线。
+- **Task1 专项结论**：实验 56–61、85 的原始结果复核后，字体/字库、检索、时间 bin、多任务、repeat 外推和多种子均无通过双鼠门槛的可用增益；连续 DCT32 重建 R² 约 **0.4712**，而 Task1 单独补足 30 分需从本地 18.437062 增至约 42.327412，按实验 58 的经验关系对应 R² 约 1.02，定量上不成立。Task1 不再作为冲 30 的主增分路线，保持 v5。
+- **合法边界**：`ref/siclink_research_and_solution.md` 明确规定 Task3 禁止借助同刺激的其他测试 trial。跨 session 聚合同字测试 trial 即使不用标签和 sample_id，也不作为合法候选；相关研究臂在运行前取消。
+- **实验 111（已完成，未通过）**：Task2“四次分别推断再融合 logits”相对 counts 先平均，tune mice1 OCF **+2.576743**、mice2 **−1.424043**，macro **+0.576350**；mice2 raw top1 同时下降 0.015625，违反双鼠冻结门，candidate heldout 未评，不支持四折或生产。公开 train 的四 repeat 是独立行，revision 2 在 candidate 指标前改用 target 仅恢复公开评估的 repeat 组；隐藏测试仍应使用官方 group_ptr。6 个合成测试通过，baseline tune 25.007632684652084 零误差重放。
+- **实验 112（进行中）**：用公开字库官方 OCF 相似度和原生三种子后验构造期望 OCF 分支，固定温度 1 和等权三分支；先过 tune 双鼠严格正且 macro≥+1 的 heldout 门，未通过不得接生产。官方 OCF 实测有方向性，矩阵必须计算全部有向字对，不得对称复制。结果以各自 `RESULTS.json` 为准，不在运行前预设成功。
 
 ## 7. 建议的下一项可证伪工作
 
