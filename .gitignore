@@ -39,6 +39,9 @@ test/**/*.log
 # 临时实验目录（本地运行产物不纳入版本控制）
 siclink_research_tmp/
 
+# 跨对话 agent 临时通信邮箱
+.agent-bus/
+
 # 系统与工具
 .DS_Store
 Thumbs.db
