@@ -1,0 +1,157 @@
+{
+  "experiment_id": "112_expected_ocf_decode",
+  "status": "complete_screen_full_matrix_gate_failed",
+  "preregistration_sha256": "6c2821cfa4ce8a11fbd6aea0ae34ce46b39223ad249893b633900fcce164d369",
+  "preregistration_status": "revision3_frozen_before_any_real_screen_or_candidate_metric",
+  "preregistration_revision_history": {
+    "original_preregistration_sha256": "7cdc678397395a5e32d4eb1a390640262a991b507da2f78d3194299e523610d3",
+    "revision2_stage": "首次 baseline tune 精确重放通过之后、任何真实 candidate 推断或指标之前；官方矩阵预检即停止，未生成 candidate 分数。",
+    "baseline_tune_replay_ocf": 25.007632684652084,
+    "observed_official_directionality": "8 个固定随机字对中，交换 prediction/target 后官方 CUDA OCF 最大绝对差为 3.116512530518828，故官方实现并非严格数值对称。",
+    "correction": "随机对称对核验改为两个缓存方向分别与官方直接重算一致，同时报告方向差；不要求 OCF(c,y)=OCF(y,c)，绝不做对称化或对称复制。",
+    "unchanged_protocol": "完整 2748x2748 有向矩阵、S[y,c]=OCF(images[c],images[y])、candidate 数学定义、模型、reranker、Hungarian、指标、tune/heldout 门和停止规则均不变。"
+  },
+  "protocol": {
+    "data": "public train only; Task2 session4 validation",
+    "split_seed": 42,
+    "picture_seed": 123,
+    "historical_heldout_reused": true,
+    "heldout_is_pristine_confirmatory": false,
+    "assignment": "full 2748-row per-mouse Hungarian before picture subsetting",
+    "candidate_arms": [
+      "expected_official_ocf_equal_thirds"
+    ],
+    "temperature": 1.0,
+    "fusion_weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "tune_pictures_sha256": "f065a21664fca7c6142fe667e0a1613989454d1d8203a7c44fa3d87eb62b8596",
+    "heldout_pictures_sha256": "f07092dd9f442e744cfba55ef1577c7bbe0e752a578af5dbed53fc0911323793"
+  },
+  "environment": {
+    "python": "D:\\WORK\\siclink\\.venv\\Scripts\\python.exe",
+    "python_version": "3.10.22",
+    "numpy": "1.26.4",
+    "torch": "2.5.1+cu121",
+    "cuda_available": true,
+    "device": "cuda"
+  },
+  "partitions": {
+    "tune": {
+      "baseline_replay": {
+        "status": "passed",
+        "exact_arrays": [
+          "predictions",
+          "targets",
+          "group_ids",
+          "target_indices"
+        ],
+        "rows": 512,
+        "actual_ocf_mean": 25.007632684652084,
+        "cached_ocf_mean": 25.007632684652084,
+        "overall_absolute_error": 0.0,
+        "tolerance": 1e-05,
+        "groups": {
+          "mice1/session4": {
+            "actual_ocf_mean": 25.85864283176288,
+            "cached_ocf_mean": 25.85864283176288,
+            "absolute_error": 0.0
+          },
+          "mice2/session4": {
+            "actual_ocf_mean": 24.15662253754129,
+            "cached_ocf_mean": 24.15662253754129,
+            "absolute_error": 0.0
+          }
+        }
+      }
+    },
+    "heldout": {
+      "status": "not_evaluated",
+      "reason": "revision3 screen only evaluates tune; no screen outcome permits direct heldout evaluation"
+    }
+  },
+  "source_integrity_before": {
+    "src/final_config_v5.json": {
+      "sha256": "5e7ad90509bee5ef8852aeade371083fb597c8ad82d118aff7ccf55950bdcf83",
+      "size_bytes": 1356
+    },
+    "test/.cache/evaluate_final_task23_v1/models/listwise_cnn.pt": {
+      "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+      "size_bytes": 166214
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier.pt": {
+      "sha256": "23b7c49e689330d6a16fbb6b62326ef32349ab8d76c6c910044adcf165b7f47f",
+      "size_bytes": 8077218
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed202.pt": {
+      "sha256": "0b9cc16028813cc059ba2e1e9ef65c29551091ad640c99eeaf603b33a9e1d6a0",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed777.pt": {
+      "sha256": "0c81822d239d14167aeddc7884d19f8a179f9d4d718b6027b28388aa1c88fc86",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/encoding_prototypes.npy": {
+      "sha256": "8f83ad812003a35c73aca416197d5ff1c9e96be6fd6e70d302a222914d8197d3",
+      "size_bytes": 7364768
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier.pt": {
+      "sha256": "4a6af02abe7291c90bbff4627ff3d0fa479fc0b540e2155784520fcd1d37ecc0",
+      "size_bytes": 7501602
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed202.pt": {
+      "sha256": "09d09885936c06fdca6f4d2b5287136eb2c997137ae9d86834746bb2e860bce0",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed777.pt": {
+      "sha256": "e813cf6f642588a5b652e4d6e20de19d2a4ac09b3bc6b0239be7088f0c3e883b",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/encoding_prototypes.npy": {
+      "sha256": "42d5b97b941b0388cf145eb61b0205e5f9d6cf4517843585ccafe89e48856f6f",
+      "size_bytes": 4287008
+    }
+  },
+  "baseline": {
+    "entrypoint": "src.final.predict_task",
+    "rows": 5496,
+    "reranker": {
+      "task": "task2/reranker",
+      "operation": "loaded_for_prediction",
+      "source_checkpoint": "D:\\WORK\\siclink\\test\\.cache\\evaluate_final_task23_v1\\models\\listwise_cnn.pt",
+      "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+      "size_bytes": 166214
+    }
+  },
+  "truncated_posterior_screen": {
+    "path": "test/02_task2_cross_day/112_expected_ocf_decode/SCREEN_RESULTS.json",
+    "sha256": "1230e600ce4e9e347ea28c3a2f835d98543ad47e8b2bd6db0baa70862c7a2d9b",
+    "decision": {
+      "mouse_ocf_delta": {
+        "mice1/session4": 0.937161627700239,
+        "mice2/session4": 0.030446770462367545
+      },
+      "macro_ocf_delta": 0.4838041990813033,
+      "both_mouse_ocf_delta_strictly_positive": true,
+      "full_matrix_resume_gate_passed": false,
+      "resume_gate_macro_threshold": 1.0,
+      "stop_threshold": 0.3,
+      "heldout_status": "not_evaluated",
+      "direct_adoption": false,
+      "status": "complete_screen_full_matrix_gate_failed",
+      "conclusion_zh": "未通过全量续算门；不恢复全矩阵，不评价heldout，不接生产。"
+    },
+    "not_a_candidate": true,
+    "not_a_submission": true
+  },
+  "full_matrix": {
+    "status": "preserved_at_checkpoint",
+    "completed_blocks": 50,
+    "total_blocks": 344,
+    "resumed_after_screen": false
+  },
+  "source_models_unchanged": true,
+  "preregistration_unchanged_during_this_run": true
+}

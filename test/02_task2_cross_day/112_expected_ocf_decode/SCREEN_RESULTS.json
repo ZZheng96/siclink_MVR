@@ -1,0 +1,262 @@
+{
+  "experiment_id": "112_expected_ocf_decode",
+  "screen_id": "exact_official_ocf_truncated_posterior_top32_top8",
+  "status": "complete_screen_full_matrix_gate_failed",
+  "preregistration_sha256": "6c2821cfa4ce8a11fbd6aea0ae34ce46b39223ad249893b633900fcce164d369",
+  "preregistration_revision": 3,
+  "not_a_candidate": true,
+  "not_a_submission": true,
+  "protocol": {
+    "rows": 512,
+    "rows_per_mouse": 256,
+    "candidate_k": 32,
+    "posterior_k": 8,
+    "temperature": 1.0,
+    "directed_pairs": 131072,
+    "pair_direction": "score_predictions(images[y],images[c])",
+    "utility": "U(y)=sum_c softmax(top8(raw_mean),T=1)[c]*OCF(y,c)/100",
+    "baseline_decision": "reranker-final-scores stable top1; no Hungarian",
+    "heldout": "not_evaluated",
+    "screen_pair_batch_size": 4096,
+    "evaluation_batch_size": 512
+  },
+  "environment": {
+    "python_version": "3.10.22",
+    "numpy": "1.26.4",
+    "torch": "2.5.1+cu121",
+    "device": "cuda"
+  },
+  "source_integrity_before": {
+    "src/final_config_v5.json": {
+      "sha256": "5e7ad90509bee5ef8852aeade371083fb597c8ad82d118aff7ccf55950bdcf83",
+      "size_bytes": 1356
+    },
+    "test/.cache/evaluate_final_task23_v1/models/listwise_cnn.pt": {
+      "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+      "size_bytes": 166214
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier.pt": {
+      "sha256": "23b7c49e689330d6a16fbb6b62326ef32349ab8d76c6c910044adcf165b7f47f",
+      "size_bytes": 8077218
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed202.pt": {
+      "sha256": "0b9cc16028813cc059ba2e1e9ef65c29551091ad640c99eeaf603b33a9e1d6a0",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed777.pt": {
+      "sha256": "0c81822d239d14167aeddc7884d19f8a179f9d4d718b6027b28388aa1c88fc86",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/encoding_prototypes.npy": {
+      "sha256": "8f83ad812003a35c73aca416197d5ff1c9e96be6fd6e70d302a222914d8197d3",
+      "size_bytes": 7364768
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier.pt": {
+      "sha256": "4a6af02abe7291c90bbff4627ff3d0fa479fc0b540e2155784520fcd1d37ecc0",
+      "size_bytes": 7501602
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed202.pt": {
+      "sha256": "09d09885936c06fdca6f4d2b5287136eb2c997137ae9d86834746bb2e860bce0",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed777.pt": {
+      "sha256": "e813cf6f642588a5b652e4d6e20de19d2a4ac09b3bc6b0239be7088f0c3e883b",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/encoding_prototypes.npy": {
+      "sha256": "42d5b97b941b0388cf145eb61b0205e5f9d6cf4517843585ccafe89e48856f6f",
+      "size_bytes": 4287008
+    }
+  },
+  "matrix_cache_before": {
+    "path": "test/.cache/112_expected_ocf_decode/official_ocf_similarity.npy",
+    "npy_sha256": "3425d74ad6d88c0bd278b63c8050162b5228ff74b212fa597308099ae6450d37",
+    "progress_sha256": "2d72306edeb2a5e3606285cddc57dfcabeca8caa64d144f3793eaac6818c293d",
+    "status": "running",
+    "completed_blocks": 50,
+    "total_blocks": 344,
+    "last_completed_target_start": 392
+  },
+  "source_hashes": {
+    "binary_images_sha256": "d0f7a8db269716c590ebf756a4c0d5978160f1a599b5b77587208d3d379ceda7",
+    "official_source_sha256": {
+      "src/evaluation.py": "4ffac3f1c3e20998550e53ff38e0024be0b300cb6ea693d7dfe8c660c257a67b",
+      "src/ocf/score.py": "d7c3b1f91de13dd506423214a7ecea6bba281b66a416846ff7999d38d440ce6b",
+      "src/ocf/ocf_cuda.py": "45fd6c8c59b7ee7e7073b475e1f17529a19b6ba321572f4d5c86e050ac45121b",
+      "src/ocf/ocf_native.py": "4484f5fdeabbf14af4b983a15f67a875933bee214a16364118b31b19d2c2bbff"
+    },
+    "definition": "S[y,c]=score_predictions(images[c],images[y]); full directed pairs",
+    "shape": [
+      2748,
+      2748
+    ],
+    "dtype": "float32"
+  },
+  "production_hungarian_tune_replay": {
+    "status": "passed",
+    "exact_arrays": [
+      "predictions",
+      "targets",
+      "group_ids",
+      "target_indices"
+    ],
+    "rows": 512,
+    "actual_ocf_mean": 25.007632684652084,
+    "cached_ocf_mean": 25.007632684652084,
+    "overall_absolute_error": 0.0,
+    "tolerance": 1e-05,
+    "groups": {
+      "mice1/session4": {
+        "actual_ocf_mean": 25.85864283176288,
+        "cached_ocf_mean": 25.85864283176288,
+        "absolute_error": 0.0
+      },
+      "mice2/session4": {
+        "actual_ocf_mean": 24.15662253754129,
+        "cached_ocf_mean": 24.15662253754129,
+        "absolute_error": 0.0
+      }
+    }
+  },
+  "production_vs_screen_decision": "生产Hungarian OCF仅用于精确重放；诊断baseline为同一最终scores的top1，二者分开报告。",
+  "row_alignment": {
+    "rows": 512,
+    "three_seed_features_exactly_equal": true,
+    "baseline_and_raw_targets_groups_equal": true,
+    "tune_pictures_sha256": "f065a21664fca7c6142fe667e0a1613989454d1d8203a7c44fa3d87eb62b8596",
+    "candidates_sha256": "7185367b073a9e4fb55d51a4adde750f7305b835f7fc8045a5012391079aff30",
+    "hypotheses_sha256": "2d2a888e74aaeb4914a754bb356282e4b488ba9b2f95fe5f87afe5709eaceecc"
+  },
+  "pair_direction_validation": {
+    "pairs": 8,
+    "definition": "score_predictions(images[y], images[c]); prediction=y, target=c",
+    "cached_vs_direct_max_absolute_error": 0.0,
+    "tolerance": 0.0001,
+    "symmetric_fill_used": false
+  },
+  "metrics": {
+    "overall": {
+      "n": 512,
+      "baseline_top1_ocf_mean": 23.342930561873267,
+      "diagnostic_ocf_mean": 23.826734760954565,
+      "ocf_delta": 0.4838041990813033,
+      "baseline_identity_top1": 0.06640625,
+      "diagnostic_identity_top1": 0.07421875,
+      "identity_top1_delta": 0.0078125,
+      "prediction_changed_fraction": 0.740234375,
+      "baseline_top1_ocf_macro_mean": 23.342930561873267,
+      "diagnostic_ocf_macro_mean": 23.826734760954565,
+      "ocf_macro_delta": 0.4838041990813033
+    },
+    "groups": {
+      "mice1/session4": {
+        "n": 256,
+        "baseline_top1_ocf_mean": 24.24048614981509,
+        "diagnostic_ocf_mean": 25.17764777751533,
+        "ocf_delta": 0.937161627700239,
+        "baseline_identity_top1": 0.06640625,
+        "diagnostic_identity_top1": 0.08203125,
+        "identity_top1_delta": 0.015625,
+        "prediction_changed_fraction": 0.68359375
+      },
+      "mice2/session4": {
+        "n": 256,
+        "baseline_top1_ocf_mean": 22.44537497393144,
+        "diagnostic_ocf_mean": 22.475821744393805,
+        "ocf_delta": 0.030446770462367545,
+        "baseline_identity_top1": 0.06640625,
+        "diagnostic_identity_top1": 0.06640625,
+        "identity_top1_delta": 0.0,
+        "prediction_changed_fraction": 0.796875
+      }
+    }
+  },
+  "decision": {
+    "mouse_ocf_delta": {
+      "mice1/session4": 0.937161627700239,
+      "mice2/session4": 0.030446770462367545
+    },
+    "macro_ocf_delta": 0.4838041990813033,
+    "both_mouse_ocf_delta_strictly_positive": true,
+    "full_matrix_resume_gate_passed": false,
+    "resume_gate_macro_threshold": 1.0,
+    "stop_threshold": 0.3,
+    "heldout_status": "not_evaluated",
+    "direct_adoption": false,
+    "status": "complete_screen_full_matrix_gate_failed",
+    "conclusion_zh": "未通过全量续算门；不恢复全矩阵，不评价heldout，不接生产。"
+  },
+  "row_file": {
+    "path": "test/.cache/112_expected_ocf_decode/screen_rows.npz",
+    "sha256": "39e9ef50c6797f0db30357db72ed3a0b8b414d42714e7f05f961b9cba6f8369a"
+  },
+  "pair_file": {
+    "path": "test/.cache/112_expected_ocf_decode/screen_pairs.npz",
+    "sha256": "41753cedf19f99551e05a8030a51125bf3d5c63e64d04afbcad7439eb9849923",
+    "shape": [
+      512,
+      32,
+      8
+    ],
+    "dtype": "float64",
+    "finite": true,
+    "range": [
+      0.05576267030500248,
+      100.0
+    ]
+  },
+  "matrix_cache_after": {
+    "path": "test/.cache/112_expected_ocf_decode/official_ocf_similarity.npy",
+    "npy_sha256": "3425d74ad6d88c0bd278b63c8050162b5228ff74b212fa597308099ae6450d37",
+    "progress_sha256": "2d72306edeb2a5e3606285cddc57dfcabeca8caa64d144f3793eaac6818c293d",
+    "status": "running",
+    "completed_blocks": 50,
+    "total_blocks": 344,
+    "last_completed_target_start": 392
+  },
+  "source_integrity_after": {
+    "src/final_config_v5.json": {
+      "sha256": "5e7ad90509bee5ef8852aeade371083fb597c8ad82d118aff7ccf55950bdcf83",
+      "size_bytes": 1356
+    },
+    "test/.cache/evaluate_final_task23_v1/models/listwise_cnn.pt": {
+      "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+      "size_bytes": 166214
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier.pt": {
+      "sha256": "23b7c49e689330d6a16fbb6b62326ef32349ab8d76c6c910044adcf165b7f47f",
+      "size_bytes": 8077218
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed202.pt": {
+      "sha256": "0b9cc16028813cc059ba2e1e9ef65c29551091ad640c99eeaf603b33a9e1d6a0",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed777.pt": {
+      "sha256": "0c81822d239d14167aeddc7884d19f8a179f9d4d718b6027b28388aa1c88fc86",
+      "size_bytes": 8077458
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice1/encoding_prototypes.npy": {
+      "sha256": "8f83ad812003a35c73aca416197d5ff1c9e96be6fd6e70d302a222914d8197d3",
+      "size_bytes": 7364768
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier.pt": {
+      "sha256": "4a6af02abe7291c90bbff4627ff3d0fa479fc0b540e2155784520fcd1d37ecc0",
+      "size_bytes": 7501602
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed202.pt": {
+      "sha256": "09d09885936c06fdca6f4d2b5287136eb2c997137ae9d86834746bb2e860bce0",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed777.pt": {
+      "sha256": "e813cf6f642588a5b652e4d6e20de19d2a4ac09b3bc6b0239be7088f0c3e883b",
+      "size_bytes": 7501714
+    },
+    "test/.cache/evaluate_final_task23_v1/models/task2/mice2/encoding_prototypes.npy": {
+      "sha256": "42d5b97b941b0388cf145eb61b0205e5f9d6cf4517843585ccafe89e48856f6f",
+      "size_bytes": 4287008
+    }
+  },
+  "source_models_unchanged": true,
+  "preregistration_unchanged_during_this_run": true,
+  "elapsed_seconds": 582.1043680000002
+}

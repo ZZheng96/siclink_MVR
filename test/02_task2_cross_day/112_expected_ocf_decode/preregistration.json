@@ -2,12 +2,16 @@
   "schema_version": 1,
   "experiment_id": "112_expected_ocf_decode",
   "title": "Task2 以期望官方 OCF 替代纯身份分数的固定结构候选",
-  "status": "revision2_frozen_before_any_real_candidate_metric",
+  "status": "revision3_frozen_before_any_real_screen_or_candidate_metric",
   "preregistered_date": "2026-12-04",
   "timezone": "Asia/Shanghai",
-  "revision": 2,
+  "revision": 3,
   "revision_history": {
     "original_preregistration_sha256": "7cdc678397395a5e32d4eb1a390640262a991b507da2f78d3194299e523610d3",
+    "revision2_preregistration_sha256": "3f384da2367e48f040c3f25c23b07e1eadeb07ec87e9d868b5b73076b726ae34",
+    "revision3_stage": "revision2 期间只完成 baseline tune 精确重放、合成测试和官方全矩阵部分计算；未运行真实 candidate、未生成任何真实 candidate 或诊断指标。仅因完整矩阵计算成本过高，在 target block 50/344 处停止并插入独立精确截断后验诊断。",
+    "revision3_scope": "诊断独立写入 screen.py/test_screen.py、SCREEN_RESULTS.json 与 screen cache；不是最终 candidate，不产生提交分数。原完整矩阵 candidate 的数学定义、Hungarian、tune/heldout 门及候选定义完全不变。",
+    "revision2_stage": "首次 baseline tune 精确重放通过之后、任何真实 candidate 推断或指标之前；官方矩阵预检即停止，未生成 candidate 分数。",
     "revision2_stage": "首次 baseline tune 精确重放通过之后、任何真实 candidate 推断或指标之前；官方矩阵预检即停止，未生成 candidate 分数。",
     "baseline_tune_replay_ocf": 25.007632684652084,
     "observed_official_directionality": "8 个固定随机字对中，交换 prediction/target 后官方 CUDA OCF 最大绝对差为 3.116512530518828，故官方实现并非严格数值对称。",
@@ -99,6 +103,21 @@
     },
     "integrity_rule": "任何 baseline/candidate 预测前及运行结束后核对 config、模型 SHA256；matrix 另记录官方 OCF 源码与公开二值字图哈希。任何失配即失败停止。"
   },
+  "truncated_posterior_screen": {
+    "purpose": "全矩阵前的纯计算成本停止门，不是新 candidate，不替代原全量 candidate 或其 tune/heldout 门。",
+    "status_at_freeze": "任何真实诊断 OCF/identity 指标前冻结；revision2 未见真实 candidate 指标。",
+    "data": "与已精确重放完全相同的 Task2 session4 生产 baseline、三种子 raw logits 和 tune 图片行；双鼠各256，共512行。不读取或评价 heldout。",
+    "baseline_replay": "先通过 run.replay_baseline_partition('tune') 逐数组及官方 Hungarian OCF 精确重放；该生产 Hungarian 结果只用于审计，不是本诊断的 baseline 决策。",
+    "candidate_set": "每行 y 候选为实际传入 Hungarian 的 baseline reranker 后最终 scores 的 stable top32；诊断 baseline prediction=top32[0]，不使用 Hungarian。",
+    "truncated_posterior": "每行 c 假设类为三种子原生平均 logits 的 stable top8；p=softmax(L[top8],T=1) 后在这8类重新归一化；K=8、T=1、候选32固定，禁止扫描。",
+    "exact_utility": "对每行全部32*8个有向(y,c)字对直接调用 score_predictions(images[y],images[c],device='cuda')；U(y)=sum_c p(c)*OCF/100，选择 U 稳定降序最大者。共512*32*8=131072个精确有向字对，不抽样、不DCT、不近似、不对称复制；允许按相同(y,c)缓存。",
+    "direction": "严格 prediction=images[y]、target=images[c]；用独立官方重算固定样本核验方向与缓存，不使用全矩阵 S 的反向定义代替。",
+    "no_gt_in_decision": "targets 不进入候选集、top8、截断概率、U、诊断预测或任何选择；GT 仅在诊断预测固定后做最终评价。",
+    "evaluation": "分别用官方 PNG round-trip OCF 评价 baseline top1 与诊断 prediction 对真实 target 的逐行分数；按 mice1/session4、mice2/session4 报告 pooled/macro OCF 与 delta，另报 identity top1 accuracy/delta/changed fraction，但 identity 不门控。",
+    "full_matrix_resume_gate": "只有双鼠诊断 OCF delta 均严格>0且 macro OCF delta>=+1.0，才允许从已有 completed_target_starts 恢复原全矩阵 candidate；不得重算已完成块。",
+    "stop_rules": "若 macro<+0.3，明确期望OCF结构不值得继续、全矩阵停止；其他未过门状态也不评heldout、不接生产，只可报告未通过全量续算门。即使过门，该诊断仍不是最终候选或提交结果。",
+    "integrity": "预测前后核验 config/models/baseline hash、三种子 features 逐行一致、双鼠 target/group 顺序一致；保存公开字图和官方 OCF 源码 hash、全部行配对及逐行轻量结果。"
+  },
   "official_ocf_similarity_matrix": {
     "binary_images": "images=(load_images(DATA)>=128).astype(float32)，完整 2748 张，全部二值化阈值固定 >=128。",
     "definition": "S[y,c]=official_OCF(predictions=images[c], targets=images[y])，通过 src.evaluation.score_predictions -> src.ocf CUDA 官方实现逐对计算；p@S 的输出行 y 因此是选择字 y 在真实字后验 p(c) 下的期望 OCF。",
@@ -175,14 +194,22 @@
     "code": [
       "test/02_task2_cross_day/112_expected_ocf_decode/preregistration.json",
       "test/02_task2_cross_day/112_expected_ocf_decode/run.py",
-      "test/02_task2_cross_day/112_expected_ocf_decode/test_run.py"
+      "test/02_task2_cross_day/112_expected_ocf_decode/test_run.py",
+      "test/02_task2_cross_day/112_expected_ocf_decode/screen.py",
+      "test/02_task2_cross_day/112_expected_ocf_decode/test_screen.py"
     ],
-    "light_result": "test/02_task2_cross_day/112_expected_ocf_decode/RESULTS.json",
+    "light_result": [
+      "test/02_task2_cross_day/112_expected_ocf_decode/RESULTS.json",
+      "test/02_task2_cross_day/112_expected_ocf_decode/SCREEN_RESULTS.json"
+    ],
     "cache": [
       "test/.cache/112_expected_ocf_decode/official_ocf_similarity.npy",
       "test/.cache/112_expected_ocf_decode/matrix_metadata.json",
       "test/.cache/112_expected_ocf_decode/run.log",
       "test/.cache/112_expected_ocf_decode/tests.log",
+      "test/.cache/112_expected_ocf_decode/screen_tests.log",
+      "test/.cache/112_expected_ocf_decode/screen.log",
+      "test/.cache/112_expected_ocf_decode/screen_rows.npz",
       "test/.cache/112_expected_ocf_decode/*_rows.npz"
     ]
   }
