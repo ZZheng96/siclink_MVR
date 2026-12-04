@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "experiment_id": "112_expected_ocf_decode",
+  "title": "Task2 以期望官方 OCF 替代纯身份分数的固定结构候选",
+  "status": "revision2_frozen_before_any_real_candidate_metric",
+  "preregistered_date": "2026-12-04",
+  "timezone": "Asia/Shanghai",
+  "revision": 2,
+  "revision_history": {
+    "original_preregistration_sha256": "7cdc678397395a5e32d4eb1a390640262a991b507da2f78d3194299e523610d3",
+    "revision2_stage": "首次 baseline tune 精确重放通过之后、任何真实 candidate 推断或指标之前；官方矩阵预检即停止，未生成 candidate 分数。",
+    "baseline_tune_replay_ocf": 25.007632684652084,
+    "observed_official_directionality": "8 个固定随机字对中，交换 prediction/target 后官方 CUDA OCF 最大绝对差为 3.116512530518828，故官方实现并非严格数值对称。",
+    "correction": "随机对称对核验改为两个缓存方向分别与官方直接重算一致，同时报告方向差；不要求 OCF(c,y)=OCF(y,c)，绝不做对称化或对称复制。",
+    "unchanged_protocol": "完整 2748x2748 有向矩阵、S[y,c]=OCF(images[c],images[y])、candidate 数学定义、模型、reranker、Hungarian、指标、tune/heldout 门和停止规则均不变。"
+  },
+  "scope": {
+    "task": "task2",
+    "purpose": "只测试一个结构性候选：把三种子平均 raw logits 的 softmax 后验转化为精确官方 OCF 期望效用，再与原 MLP/encoding 分支等权融合。不是温度、权重或模型扫描。",
+    "allowed_code_and_light_outputs": "test/02_task2_cross_day/112_expected_ocf_decode",
+    "allowed_cache": "test/.cache/112_expected_ocf_decode",
+    "read_only_inputs": [
+      "公开 train 数据与 2748 张字图",
+      "src/final_config_v5.json",
+      "test/.cache/evaluate_final_task23_v1/models",
+      "test/.cache/evaluate_final_task23_v1/results.json",
+      "test/.cache/evaluate_final_task23_v1/task2/tune_final.npz",
+      "test/.cache/evaluate_final_task23_v1/task2/heldout_final.npz（仅冻结门通过时）"
+    ],
+    "forbidden": "不得修改 src、生产配置、HANDOFF、111 或其他实验；不得读取隐藏 test/GT；不得 oracle 选模型/候选；不得温度或权重扫描；不得新增 candidate 臂；不得以 DCT 或抽样矩阵代替完整官方 OCF 矩阵。"
+  },
+  "data_and_protocol": {
+    "data_scope": "仅公开 train FeatureBlock 与公开 train/pictures.npz；Task2 留 session4。禁止加载隐藏 test blocks 或隐藏标签。",
+    "split": "src.splits.make_split(blocks, 'task2', seed=42, validation_session='session4')",
+    "picture_order": "numpy.random.default_rng(123).permutation(2748)",
+    "tune": "排序后的排列前 256 个图片 ID；每鼠 256 行，共 512 行。",
+    "heldout": "排序后的排列接下来 512 个图片 ID；每鼠 512 行，共 1024 行。",
+    "assignment_scope": "先在每鼠完整 session4 的 2748 行上做 Hungarian，再按图片 ID 子集评估。",
+    "alignment": "直接沿用 FeatureBlock 行顺序和 predict_task 返回的 targets/groups；baseline 与 candidate 逐元素断言 targets/groups 完全相同。",
+    "historical_heldout_disclosure": "tune/heldout 图片 ID 均被历史实验复用并影响过既有候选设计；本实验只用 tune 作 screen，heldout 由冻结门条件执行，但 heldout 不是全新、纯净的确认性留出集。"
+  },
+  "frozen_sources": {
+    "config": {
+      "path": "src/final_config_v5.json",
+      "sha256": "5e7ad90509bee5ef8852aeade371083fb597c8ad82d118aff7ccf55950bdcf83",
+      "size_bytes": 1356
+    },
+    "baseline_results": {
+      "path": "test/.cache/evaluate_final_task23_v1/results.json",
+      "sha256": "d41e347596081126d33cada8391f259b80f8829300874c4b07a2ff07e5a10ce2"
+    },
+    "baseline_predictions": {
+      "test/.cache/evaluate_final_task23_v1/task2/tune_final.npz": {
+        "sha256": "660bc4cab54e311f4de7b191acf8669239d665a541919a453fe765c654586f67",
+        "size_bytes": 156459
+      },
+      "test/.cache/evaluate_final_task23_v1/task2/heldout_final.npz": {
+        "sha256": "7dc921ce2cbf01f47300b940d4d694705b19769466a6601e72007886450a1b56",
+        "size_bytes": 319445
+      }
+    },
+    "models": {
+      "test/.cache/evaluate_final_task23_v1/models/listwise_cnn.pt": {
+        "sha256": "6f1f39366682945470ad4f1aa4f639631a697944eabd4148550b4955e212c515",
+        "size_bytes": 166214
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier.pt": {
+        "sha256": "23b7c49e689330d6a16fbb6b62326ef32349ab8d76c6c910044adcf165b7f47f",
+        "size_bytes": 8077218
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed202.pt": {
+        "sha256": "0b9cc16028813cc059ba2e1e9ef65c29551091ad640c99eeaf603b33a9e1d6a0",
+        "size_bytes": 8077458
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice1/classifier_seed777.pt": {
+        "sha256": "0c81822d239d14167aeddc7884d19f8a179f9d4d718b6027b28388aa1c88fc86",
+        "size_bytes": 8077458
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice1/encoding_prototypes.npy": {
+        "sha256": "8f83ad812003a35c73aca416197d5ff1c9e96be6fd6e70d302a222914d8197d3",
+        "size_bytes": 7364768
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier.pt": {
+        "sha256": "4a6af02abe7291c90bbff4627ff3d0fa479fc0b540e2155784520fcd1d37ecc0",
+        "size_bytes": 7501602
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed202.pt": {
+        "sha256": "09d09885936c06fdca6f4d2b5287136eb2c997137ae9d86834746bb2e860bce0",
+        "size_bytes": 7501714
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice2/classifier_seed777.pt": {
+        "sha256": "e813cf6f642588a5b652e4d6e20de19d2a4ac09b3bc6b0239be7088f0c3e883b",
+        "size_bytes": 7501714
+      },
+      "test/.cache/evaluate_final_task23_v1/models/task2/mice2/encoding_prototypes.npy": {
+        "sha256": "42d5b97b941b0388cf145eb61b0205e5f9d6cf4517843585ccafe89e48856f6f",
+        "size_bytes": 4287008
+      }
+    },
+    "integrity_rule": "任何 baseline/candidate 预测前及运行结束后核对 config、模型 SHA256；matrix 另记录官方 OCF 源码与公开二值字图哈希。任何失配即失败停止。"
+  },
+  "official_ocf_similarity_matrix": {
+    "binary_images": "images=(load_images(DATA)>=128).astype(float32)，完整 2748 张，全部二值化阈值固定 >=128。",
+    "definition": "S[y,c]=official_OCF(predictions=images[c], targets=images[y])，通过 src.evaluation.score_predictions -> src.ocf CUDA 官方实现逐对计算；p@S 的输出行 y 因此是选择字 y 在真实字后验 p(c) 下的期望 OCF。",
+    "shape": [2748, 2748],
+    "stored_dtype": "float32",
+    "computation_dtype": "官方实现返回 float64，写入矩阵时转换 float32；U 计算时转回 float64 再累加以减少矩阵乘法误差。",
+    "coverage": "计算全部 2748×2748 有向字对，不用对称复制、DCT、抽样或近似替代。允许仅改变 block/batch 以控制显存和断点续算，不改变任何字对或数值定义。",
+    "cache": "test/.cache/112_expected_ocf_decode/official_ocf_similarity.npy",
+    "validation": "检查 shape/dtype/有限值/[0,100] 范围；对角线由官方实现计算且全部等于100；预检及完成后用 default_rng(20261204) 的固定随机非对角字对分别直接重算两个方向，核验缓存 S[y,c]、S[c,y] 与对应官方值一致（float32 绝对容差 1e-4），并如实报告两方向差而不要求彼此相等；记录 NPY SHA256、二值字图 SHA256 和官方评分源码 SHA256。",
+    "utility_test": "在任何真实 candidate 指标前，用小矩阵和单行 one-hot 单测验证：one-hot 位于正确字 c 时 U=S[c,:]/100，且正确字 utility 唯一最大；另测平移不变性、概率归一、有限值和手工两行期望效用。"
+  },
+  "baseline": {
+    "arm": "production_v5",
+    "entrypoint": "必须直接调用 src.final.predict_task，不复制生产 baseline 预测链。",
+    "arguments": "config=final_config_v5；task='task2'；models=test/.cache/evaluate_final_task23_v1/models；公开 images/blocks/split；reranker_checkpoint=models/listwise_cnn.pt。",
+    "production_definition": "三种子 raw logits 算术均值；0.5 row_z(logits)+0.5 row_z(encoding)；冻结 listwise_cnn top_n=32/k=8；完整块 Hungarian。",
+    "main_scores_capture": "包装 prod.unique_assignment，仅捕获实际传入 Hungarian 的最终 reranker scores 并调用原函数；top1/recall@32 由该 scores stable argsort 计算，不使用 reranker 前 candidate_indices。",
+    "replay_gate": {
+      "when": "任何真实 candidate 指标之前先完成 tune replay；只有 tune candidate 冻结门通过才做 heldout replay。",
+      "exact": "当前 baseline 的 target_indices、group_ids、二值 target PNG 和 assignment 后 predictions 必须与已有 tune_final.npz（以及条件执行时的 heldout_final.npz）逐元素一致。",
+      "expected_tune_ocf": 25.007632684652084,
+      "expected_heldout_ocf": 23.824141005605483,
+      "tolerance": "重新计算官方 PNG OCF 与缓存 results.json 对应 overall/group ocf_mean 的绝对误差均 <=1e-5。",
+      "failure": "任一精确比较或容差比较失败则不评价 candidate，结果标记失败。"
+    }
+  },
+  "candidate": {
+    "arm": "expected_official_ocf_equal_thirds",
+    "single_change": "只把固定期望官方 OCF 效用 U 加为第三分支，并改为固定的三等权 row-z 融合。",
+    "raw_logits_capture": "用 unittest.mock.patch 包装 prod.predict_logits，逐块收集恰好三个 seed 的原始输出，保持原加载、normalizer、aggregate、encoding 和调用顺序。三次输入 features 必须逐元素一致，shape 相同且全部有限；用同块公开 aggregate targets/raw counts 重建 normalizer 后的 counts 并断言逐行输入完全配对。每块 reranker 完成后清空收集状态。",
+    "probability": "L=三种子 raw logits 的 float32 算术均值（不是 row-z 后 logits）；p=softmax(L,T=1)，温度固定1且不可扫描。",
+    "expected_utility": "U=p@S/100；不使用 targets、heldout 或 oracle。",
+    "fusion": "candidate_base=(row_z(L)+row_z(encoding)+row_z(U))/3；三项权重固定各1/3，不扫描。",
+    "reranker_injection": "包装 prod.apply_listwise_reranker，仅将传入的 production base 替换为 candidate_base；mlp_z、encoding_z、mouse、images、device 及 top_n=32/k=8/inference_batch_size=128 原样传给 src.reranker.apply_listwise_reranker 原函数。listwise_cnn.pt 不变。",
+    "assignment": "保持 src.retrieval.unique_assignment，在每鼠完整 session4 上 Hungarian。",
+    "utility_diagnostic": "只额外记录 U 自身 stable raw top1/recall@32 作为诊断，不参与调参、门控、候选选择或提交，不形成另一个 candidate 臂。"
+  },
+  "metrics_and_row_outputs": {
+    "raw_top1": "reranker 后、Hungarian 前实际传入 unique_assignment 的最终 scores 的 stable argsort 第一项是否等于 target；绝不是 assignment 后准确率，也不是 reranker 前 candidate_indices。",
+    "recall_at_32": "同一最终 scores 的 stable top32 是否包含 target；逐行保存 hit32。",
+    "assigned_prediction": "完整块 Hungarian 输出的 glyph ID；逐行保存。",
+    "official_ocf": "assignment 后 images[assigned_prediction]，调用 src.evaluation.score_predictions 做 PNG round-trip 量化及官方 OCF；逐行保存。",
+    "reporting": "tune（以及条件执行的 heldout）分别报告 baseline/candidate 的 pooled/macro 与 mice1/session4、mice2/session4 的 OCF、raw top1、recall@32 及 candidate-baseline 差值；candidate 另报 U 诊断 raw top1/recall@32。",
+    "row_arrays": [
+      "target",
+      "raw_top1",
+      "raw_top1_correct",
+      "top32",
+      "hit32",
+      "assigned_prediction",
+      "group",
+      "ocf"
+    ],
+    "candidate_extra_row_arrays": [
+      "utility_top1",
+      "utility_top32"
+    ],
+    "storage": "轻量逐行 NPZ 只写 test/.cache/112_expected_ocf_decode；不保存完整 Nx2748 logits/scores/U 到结果目录。"
+  },
+  "decision_rules": {
+    "heldout_gate": "只有 tune 的 mice1 与 mice2 candidate-baseline 官方 OCF 均值增量分别严格 >0，且双鼠 macro OCF 增量 >=+1.0，才评价 candidate heldout；否则 candidate heldout 状态必须为 not_evaluated，不计算其 heldout OCF/top1/recall，也不做 heldout baseline replay。raw top1/recall@32 只报告，不作为额外门控。",
+    "continuation": "若 tune macro OCF 增量 <+0.3，明确结论为该结构不值得继续多折/交叉复核。未达到 heldout 门的其他情况同样不支持直接推进。",
+    "adoption": "即使 tune screen 通过并完成 heldout，也不能直接接生产；只可在后续 session1/session2/session3 独立交叉复核。",
+    "no_oracle": "targets 仅用于最终公开指标和配对断言，禁止进入 logits、U、base、reranker、assignment、温度、权重或任何模型选择。"
+  },
+  "synthetic_tests": [
+    "小矩阵与单行期望 utility 手工值、one-hot 正确字唯一最大、softmax 平移不变性及有限值测试。",
+    "candidate 三块/三 seed raw logits 收集、输入行配对、target 顺序配对及每块清空状态测试。",
+    "主 top1/top32 来自 reranker 后 Hungarian 前最终 scores、assigned prediction 来自 Hungarian 后的合成测试。",
+    "tune 双鼠严格正且 macro>=+1 的 heldout 门边界测试；macro<+0.3 结论测试。",
+    "公开数据加载前不运行真实 candidate 指标；先完成全部合成单测。"
+  ],
+  "outputs": {
+    "code": [
+      "test/02_task2_cross_day/112_expected_ocf_decode/preregistration.json",
+      "test/02_task2_cross_day/112_expected_ocf_decode/run.py",
+      "test/02_task2_cross_day/112_expected_ocf_decode/test_run.py"
+    ],
+    "light_result": "test/02_task2_cross_day/112_expected_ocf_decode/RESULTS.json",
+    "cache": [
+      "test/.cache/112_expected_ocf_decode/official_ocf_similarity.npy",
+      "test/.cache/112_expected_ocf_decode/matrix_metadata.json",
+      "test/.cache/112_expected_ocf_decode/run.log",
+      "test/.cache/112_expected_ocf_decode/tests.log",
+      "test/.cache/112_expected_ocf_decode/*_rows.npz"
+    ]
+  }
+}
