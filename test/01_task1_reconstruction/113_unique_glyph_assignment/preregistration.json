@@ -1,0 +1,177 @@
+{
+  "experiment_id": "113_unique_glyph_assignment",
+  "status": "frozen_before_any_candidate_real_inference_or_ocf",
+  "created_at": "2026-12-04T15:49:04.701800+08:00",
+  "revision_history": [
+    {
+      "timestamp": "2026-12-04T15:51:28.679928+08:00",
+      "type": "reporting_only_bugfix",
+      "previous_preregistration_sha256": "f9a9834584cbae5378df1d3c0d438eb083fce19020a03b9a53206fc638bfeb63",
+      "previous_run_sha256": "4edfd4427d1af926ec517150854e6d7859b420c7e325e0ca928ef54b67bb8344",
+      "new_run_sha256": "62fb672371d142e44aa9da642c9168fedb860cb3bb1171de18edfb347de29d8d",
+      "trigger": "首次运行在 tune 汇总时错误地要求八个独立 session 之间也无 bank 碰撞；完整块 candidate 已唯一",
+      "fix": "仅将 overall/mice 重复数改为逐块重复数求和，并在每个块单独断言 candidate=0",
+      "algorithm_scores_assignment_models_weights_font_config_gate_changed": false,
+      "tune_candidate_ocf_computed_before_failure_but_no_metrics_saved_or_reported": true,
+      "heldout_candidate_ocf_computed_before_fix": false
+    }
+  ],
+  "scope": "只使用公开 train；只读复用冻结 v5 模型；不得读取隐藏 GT 或做 sample_id 对齐",
+  "single_change": {
+    "baseline": "src.final.predict_task；原 src.retrieval.retrieve_glyphs 每行 directional2 argmax",
+    "candidate": "同一 src.final.predict_task，仅包装 src.final.retrieve_glyphs；以原 directional2 计算 scores[n_valid_char,6763]，先精确断言 scores.argmax 与原 retrieve_glyphs indices 逐行一致，再调用 src.retrieval.unique_assignment(scores)，返回 bank[assigned]",
+    "assignment": "scipy.optimize.linear_sum_assignment(scores, maximize=True)，每鼠每 session 独立整块",
+    "directional2_blur": "生产 directional2 分支不调用 _blur；candidate 同样不做模糊",
+    "unchanged": [
+      "模型与权重",
+      "字体与 6763 字 bank",
+      "公开图库",
+      "DCT32 回归与预处理",
+      "repeat 聚合",
+      "directional2 分数",
+      "全部行与全部 6763 列",
+      "模型/字体配置",
+      "块边界与行顺序"
+    ],
+    "forbidden": [
+      "训练",
+      "调权",
+      "topK 限制",
+      "跨块分配",
+      "跨 session 对齐",
+      "target 参与分配"
+    ]
+  },
+  "public_structure_confirmed_before_freeze": {
+    "split": "make_split(task1, seed=42)，RNG123 前16字 tune、跳过48字、其余211字 heldout",
+    "validation_characters_per_block": 275,
+    "tune_characters_per_block": 16,
+    "heldout_characters_per_block": 211,
+    "target_indices_unique_within_each_block": true,
+    "historical_heldout_baseline_duplicate_counts": {
+      "mice1/session1": 108,
+      "mice1/session2": 113,
+      "mice1/session3": 116,
+      "mice1/session4": 102,
+      "mice2/session1": 121,
+      "mice2/session2": 112,
+      "mice2/session3": 118,
+      "mice2/session4": 115
+    },
+    "historical_heldout_baseline_duplicate_total": 905,
+    "baseline_ocf": {
+      "tune": 16.81193114696678,
+      "heldout": 18.437061915748913
+    },
+    "assignment_scope": "完整275行公开 validation block 先分配，再按 target_indices 子集评价"
+  },
+  "hidden_structure_assumption_and_risk": {
+    "known_from_task_description_not_from_hidden_labels": "正式 Task1 为340样本/块、20 repeats、未见字",
+    "assumption_only": "假设正式每个340样本块内字也唯一；本实验不知道且不断言隐藏 GT 或真实唯一性",
+    "risk": "若隐藏块内存在重复字，强制唯一会错误拆散本应重复的预测并可能降低 OCF；公开275块唯一不能证明隐藏340块唯一。字体 bank 唯一也不等于预测字符正确。",
+    "no_hidden_evidence_claimed": true
+  },
+  "identity_metric": {
+    "character_identity_accuracy": null,
+    "reason": "公开 target_indices 是图片编号，bank indices 是 GB2312 字体编号；没有公开逐图片汉字映射，且2748张目标图与 bank 无精确像素匹配，禁止猜测两索引空间相同",
+    "reported_identity_accuracy": "retrieved bank 二值图与 public target 二值图的64x64逐像素完全一致比例；这是严格图片身份指标，不是字符标签准确率，target 仅在分配完成后的最终评价使用"
+  },
+  "protocol_order": [
+    "核对公开块内 target 唯一和历史重复数",
+    "冻结本文件与 candidate 实现哈希",
+    "生产 baseline 推断并精确重放 tune OCF/PNG/行配对",
+    "只读源哈希不变后运行无参数 candidate，核对原 argmax 与 baseline raw top1",
+    "完成 tune candidate 官方 OCF 并锁定，不改参数",
+    "重放 heldout baseline，再评价 heldout candidate"
+  ],
+  "heldout_disclosure": {
+    "historically_reused": true,
+    "pristine_confirmatory": false,
+    "note": "该 heldout 曾被历史实验使用；本次不以其调参，但不能称为 pristine 独立确认"
+  },
+  "frozen_decision_gate": {
+    "evaluated_on": "heldout 八组 OCF delta；tune 不作为推进门，也不因16/211规模差异事后改门",
+    "advance_only_if": "八组 macro OCF delta >= +1.0 且双鼠各自四 session 平均 delta 均严格 >0",
+    "stop_if": "macro delta < +0.3 或任一鼠 delta <=0",
+    "intermediate": "其余中间结果不接生产，也不直接启动新折",
+    "even_if_passed": "仅说明值得新留字 seed 多折训练复核；不得直接打包或接生产"
+  },
+  "frozen_sources": {
+    "src/final_config_v5.json": {
+      "sha256": "5e7ad90509bee5ef8852aeade371083fb597c8ad82d118aff7ccf55950bdcf83",
+      "size_bytes": 1356
+    },
+    "src/final.py": {
+      "sha256": "d985db1ca3fc639d4f77f807ff1b6c04346fa8627f2e814d284a2e47a85fdeb4",
+      "size_bytes": 36690
+    },
+    "src/retrieval.py": {
+      "sha256": "2d070d4ef9692b840d806b856507c9b209f84708960a9ba1b79b85661413b861",
+      "size_bytes": 9881
+    },
+    "src/evaluation.py": {
+      "sha256": "4ffac3f1c3e20998550e53ff38e0024be0b300cb6ea693d7dfe8c660c257a67b",
+      "size_bytes": 3270
+    },
+    "src/features.py": {
+      "sha256": "6e0bf172a73a33cd4a5b7d1fb0d09113774745011d93e800f35f037ce2c65d79",
+      "size_bytes": 6359
+    },
+    "src/splits.py": {
+      "sha256": "25a80c5b8b6df14c6d6b6aa7501c5736285ac8c8b4f81afe143c5663a98b33fb",
+      "size_bytes": 5785
+    },
+    "src/neural.py": {
+      "sha256": "5c889f1b0689ea7a8aeb48118dc3c7166068e5c1919373dd2801cb5e2be86e53",
+      "size_bytes": 14881
+    },
+    "src/ridge.py": {
+      "sha256": "13c7d0729116b22d280cb373e265420b95eaa2e2f28ce91c0295fb0771dbd274",
+      "size_bytes": 6022
+    },
+    "src/ocf/score.py": {
+      "sha256": "d7c3b1f91de13dd506423214a7ecea6bba281b66a416846ff7999d38d440ce6b",
+      "size_bytes": 2761
+    },
+    "src/ocf/ocf_cuda.py": {
+      "sha256": "45fd6c8c59b7ee7e7073b475e1f17529a19b6ba321572f4d5c86e050ac45121b",
+      "size_bytes": 10694
+    },
+    "src/ocf/ocf_native.py": {
+      "sha256": "4484f5fdeabbf14af4b983a15f67a875933bee214a16364118b31b19d2c2bbff",
+      "size_bytes": 6981
+    },
+    "test/.cache/evaluate_final_task1_v2/models/task1/mice1/regressor.pt": {
+      "sha256": "88c431f654f4f972c9fa3ec0414b029cc7dd7347c85462026c57a63e36bae935",
+      "size_bytes": 5917076
+    },
+    "test/.cache/evaluate_final_task1_v2/models/task1/mice2/regressor.pt": {
+      "sha256": "4e8459a0236b4caa3c1f91c381cd6d8345da9d3f854c5cbc96707fb4b7639f17",
+      "size_bytes": 4765716
+    },
+    "test/.cache/evaluate_final_task1_v2/results.json": {
+      "sha256": "345af86b9f87848d84b7955106c29f03293079bf13bc4af52da196ef889d56d0",
+      "size_bytes": 13574
+    },
+    "test/.cache/evaluate_final_task1_v2/task1/tune_final.npz": {
+      "sha256": "e4ed8e53c550e3873530fad8f3b1f03cf4e334f746c67df8b1f81c9cb1fd06ff",
+      "size_bytes": 35368
+    },
+    "test/.cache/evaluate_final_task1_v2/task1/heldout_final.npz": {
+      "sha256": "9c7e7a3155dfcf3a7fa16040e5dfd81bc1df5aeff84db6ad6a7d9f7fdfc651fd",
+      "size_bytes": 414905
+    },
+    "C:\\Windows\\Fonts\\NotoSansSC-VF.ttf": {
+      "sha256": "763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a",
+      "size_bytes": 17773244
+    },
+    "D:\\WORK\\siclink\\data\\siclink-mouse-visual-reconstruction-bci-challenge\\siclink_chinese_character_decoding_dataset\\train\\pictures.npz": {
+      "sha256": "1b59a9eaf251a0edf4c1d6ddfb8c312aa67eee7974f75cbbda529941c7bbf3f2",
+      "size_bytes": 2707813
+    },
+    "D:\\WORK\\siclink\\test\\01_task1_reconstruction\\113_unique_glyph_assignment\\run.py": {
+      "sha256": "62fb672371d142e44aa9da642c9168fedb860cb3bb1171de18edfb347de29d8d",
+      "size_bytes": 37705
+    }
+  }
+}

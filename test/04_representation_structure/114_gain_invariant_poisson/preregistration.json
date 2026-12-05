@@ -1,0 +1,73 @@
+{
+  "experiment_id": "114_gain_invariant_poisson",
+  "freeze_revision": 1,
+  "status": "frozen_before_any_candidate_real_metrics",
+  "created": "2026-12-05",
+  "purpose": "在实验51完全相同的模板、折分、观测和评估接口上，只把普通Poisson似然替换为按试次profiling掉正增益的Poisson似然，检验公众号转述的gain-invariant likelihood是否带来数分级OCF增益。",
+  "hypothesis_source": "SiClink官方公众号转述Simon Makumi公开方案（约35.7->39.4）提到gain-invariant likelihood、多尺度字形、可靠性权重与全局一一匹配；本实验只检验其中可在现有生成式模板上隔离出的单一公式改动，不复现、不宣称39.4。",
+  "mathematical_note": "普通Poisson: x·log r - R·Σr；对每行观测乘以正增益g时该项为g·x·log r - R·Σr，不具不变性。profile-gain Poisson: x·log r - (Σx)·log(Σr)；对x乘g等价于整行分数乘g，排序不变。忽略类别无关的log(x!)常数。高斯profile-gain只等价于平方cosine，故本实验选择计数分布下的Poisson形式。",
+  "data": {
+    "cache": "test/.cache/shared_preprocessing_v1",
+    "cache_access": "read-only; never rebuild",
+    "cache_manifest_sha256": "aa1553fe8f313de3fd8738c6682d7878d6366e92743a3d504547e04db5d80903",
+    "public_partition": "train only",
+    "development_subset_size": 256,
+    "development_subset_source": "实验51 development_subset(): np.random.default_rng(20261128).permutation(2748)[:256]",
+    "n_classes": 2748,
+    "bin_ms": 25,
+    "dct_cutoff": 16
+  },
+  "folds": {
+    "task2": ["session1", "session2", "session3"],
+    "task3": ["20261126", "20261127"],
+    "construction": "与实验51完全一致：Task2 make_split(seed=42, validation_session=fold)；Task3 make_split(seed=fold, validation_session=session4)。不评Task2 session4与Task3 seed42。"
+  },
+  "single_change": {
+    "baseline_function": "EXP51.poisson_scores",
+    "baseline_formula": "x @ log(rate).T - repeats * rate.sum(axis=1)",
+    "candidate_formula": "x @ log(rate).T - x.sum(axis=1,keepdims=True) @ log(rate.sum(axis=1)[None,:])",
+    "other_changes": [],
+    "shared_components": "经验后验速率、DCT16图像先验、无标签边际校准、开发字子集、OCF、Hungarian、逐块行结构与聚合全部复用实验51/48冻结代码，不重新拟合、不调整任何参数。"
+  },
+  "source_migration": {
+    "commit": "7fc8587",
+    "reason": "该提交仅重编号test目录并改写脚本内路径，导致实验48/51源码SHA256相对其结果记录漂移。",
+    "verification": "git show cf03a05:test/51_hierarchical_poisson/run.py 的SHA256等于实验51结果记录值 b4516737...；当前文件哈希已在本预注册冻结。真正的一致性由candidate计算前的逐块基线重放（1e-6容差）强制。",
+    "historical_51_sha256": "b4516737b40b9f37b0bfc67a9e201b1c58e08fe204379157eca9134187e87c07",
+    "current_51_sha256": "af04cfeec1002a794e695331a0e1f1d410d72f1da4bb7a0e1effd7ba85915acd",
+    "historical_48_sha256": "4b1ecd339df387867d00afbe3948f6dd3a2cf9300a281bf560a36a2de0d62b07",
+    "current_48_sha256": "a7ad4d94acf9e1ad6cfce30292865a34a21652dc6dbc7f37befd7f1a17289035"
+  },
+  "advancement_gate": {
+    "comparator": "ordinary_poisson",
+    "macro_assigned_ocf_delta_minimum": 3.0,
+    "both_mouse_deltas_minimum": 0.0,
+    "required_nonnegative_folds": {"task2": 2, "task3": 2},
+    "outcome": "Task2与Task3必须同时通过全部三道门才记advance=true；否则停止，不做融合、扫参、事后放宽或直接接生产。"
+  },
+  "hyperparameter_search": false,
+  "frozen_sources": {
+    "test/04_representation_structure/114_gain_invariant_poisson/run.py": {"sha256": "3f6056e004b40d74294288c2532ee920891847cedb019b05dc360565de8aae42"},
+    "test/04_representation_structure/114_gain_invariant_poisson/test_run.py": {"sha256": "046480dc287b44879ee1828ca8b09f4706ec9390606dbc6aa1d8a25c88ff6c61"},
+    "test/04_representation_structure/51_hierarchical_poisson/run.py": {"sha256": "af04cfeec1002a794e695331a0e1f1d410d72f1da4bb7a0e1effd7ba85915acd"},
+    "test/04_representation_structure/51_hierarchical_poisson/development_results.json": {"sha256": "213f9dcaa6e4124df82de1a5a9e9d0f372d9681798595f928a04c305a94d9445"},
+    "test/06_fusion_transduction/48_high_capacity_generalization/run.py": {"sha256": "a7ad4d94acf9e1ad6cfce30292865a34a21652dc6dbc7f37befd7f1a17289035"}
+  },
+  "outputs": {
+    "implementation": "test/04_representation_structure/114_gain_invariant_poisson/run.py",
+    "synthetic_tests": "test/04_representation_structure/114_gain_invariant_poisson/test_run.py",
+    "results": "test/04_representation_structure/114_gain_invariant_poisson/RESULTS.json",
+    "selection": "test/04_representation_structure/114_gain_invariant_poisson/SELECTION.json",
+    "model_artifacts": "none"
+  },
+  "prohibited": [
+    "Task2 session4验证或最终评估",
+    "Task3 seed42评估",
+    "隐藏测试数据或标签",
+    "用final/heldout指标选择模型或参数",
+    "Task3重复聚合",
+    "目标验证标签进入先验、后验、源边际或目标边际",
+    "v5 top-32重排或分数融合",
+    "预注册后超参数或epoch搜索"
+  ]
+}
