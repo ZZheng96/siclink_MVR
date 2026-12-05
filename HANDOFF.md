@@ -791,7 +791,7 @@ same_and_mutually_unique = X/100
 ## 6.31 公众号线索与增益不变 Poisson（2026-12-05）
 
 - **线索**：SiClink 官方公众号（https://mp.weixin.qq.com/s/oKZk1IMIIRn3KMHir9vIJA）转述 Simon Makumi 公开方案从约 35.7 提到约 39.4，改动为增益不变似然、多尺度字形特征、可靠性权重、渲染参数，流程是“候选字符识别 + 全局一一匹配”。这是转述，**不是本仓库复现的分数**；公众号未附代码链接，Kaggle 网页反爬、GitHub 全局搜索和公开 API 均未定位到原始 notebook。
-- **实验 113（已完成，未通过）**：只把 Task3 最终 top1 额外换成全局 Hungarian 一一分配。虽然消除了 905 个重复预测，但 heldout macro OCF 仅 **+0.045426**，mice1 **+0.295392** / mice2 **−0.204541**，`advance_gate_passed=false`。全局匹配本身不是缺失的大增益，入口 `test/01_task1_reconstruction/113_unique_glyph_assignment/`。
+- **实验 113（已完成，未通过）**：**Task1**：v5 重建图逐块从独立 top1 改为在 6763 字库上全局 Hungarian 一一分配（每块 275 行），虽消除 905 个重复预测，但 heldout macro OCF 仅 **+0.045426**，mice1 **+0.295392** / mice2 **−0.204541**，`advance_gate_passed=false`。注意：这是 275 行对 6763 候选的弱一一约束，**不能外推为 Task2/3 满块 2748×2748 分配无效**；后者的全局分配已在生产 `predict_task` 内执行（`assignment_scope=production full validation block before picture subsetting`）。入口 `test/01_task1_reconstruction/113_unique_glyph_assignment/`。
 - **实验 114（已完成，未通过）**：在实验 51 完全相同的经验后验、DCT16 先验、无标签边际校准、折分、开发字子集、OCF 与 Hungarian 上，只把普通 Poisson `x·log r − R·Σr` 换成 profile-gain Poisson `x·log r − (Σx)·log(Σr)`；基线逐块零误差重放（10/10 mouse-fold）。Task2 macro **−0.240582**（m1 −0.367425 / m2 −0.113740，2/3 折负），Task3 macro **+0.159542**（m1 +0.161675 / m2 +0.157408，2/2 折正）。两任务均未达 +3 门限，`advance=false`；入口 `test/04_representation_structure/114_gain_invariant_poisson/`。
 - **解释**：profile-gain Poisson 在 Task3 是方向一致的小正增益，但量级只有 0.16，不能解释 35.7→39.4；Task2 反而退化。若公众号数字可靠，主要来源更可能在字形多尺度匹配、可靠性权重、候选生成或与现有 MLP 不同的基础模型，而不在这一个似然公式。不得把小增益与 113 拼成虚拟路线。
 - **数学备注**：高斯 profile-gain 只等价于平方 cosine，故本实验选择计数分布下的 Poisson 形式；这与实验 51 的普通 Poisson 是两个不同似然。
