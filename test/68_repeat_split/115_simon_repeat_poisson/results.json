@@ -1,0 +1,431 @@
+{
+  "scope": "public train, seen glyph repeated trials only; not original leaderboard",
+  "protocol": "mice1/mice2 independently; s1 repeats 1-4 leave one out; candidates 0..2747 once per block; 250ms in 25ms bins; lambda=(sum of three raw count vectors+0.5)/3; no tuning",
+  "order": "default_rng(11500 + zero-based fold), consecutive independent permutations for rows and columns; shared across arms and mice",
+  "ocf": "score_predictions; fixed pictures.npy >=128 for prediction and reference; uniform subset default_rng(115).choice without replacement",
+  "ocf_ids": [
+    2,
+    7,
+    10,
+    22,
+    46,
+    75,
+    91,
+    152,
+    157,
+    285,
+    313,
+    317,
+    352,
+    406,
+    457,
+    489,
+    541,
+    587,
+    611,
+    650,
+    686,
+    715,
+    744,
+    880,
+    905,
+    944,
+    975,
+    1106,
+    1109,
+    1167,
+    1169,
+    1207,
+    1222,
+    1241,
+    1249,
+    1299,
+    1303,
+    1394,
+    1430,
+    1463,
+    1473,
+    1557,
+    1615,
+    1622,
+    1683,
+    1686,
+    1687,
+    1704,
+    1785,
+    1827,
+    1886,
+    1979,
+    2011,
+    2210,
+    2319,
+    2332,
+    2399,
+    2401,
+    2448,
+    2466,
+    2522,
+    2607,
+    2683,
+    2746
+  ],
+  "device": "cuda",
+  "results": {
+    "mice1": {
+      "fixed": {
+        "folds": [
+          {
+            "held_repeat": 1,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 9,
+              "n": 2748,
+              "ocf": 13.866530898536197,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 9,
+              "n": 2748,
+              "ocf": 14.676179170200804,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 2,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 7,
+              "n": 2748,
+              "ocf": 13.834562972098972,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 12,
+              "n": 2748,
+              "ocf": 15.609914930506367,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 3,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 3,
+              "n": 2748,
+              "ocf": 13.098692076339633,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 13,
+              "n": 2748,
+              "ocf": 12.908897127326336,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 4,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 7,
+              "n": 2748,
+              "ocf": 14.095882166668696,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 11,
+              "n": 2748,
+              "ocf": 13.668668835408624,
+              "ocf_n": 64
+            }
+          }
+        ],
+        "summary": {
+          "pre": {
+            "correct": 26,
+            "n": 10992,
+            "ocf": 13.723917028410874,
+            "ocf_n": 256
+          },
+          "post": {
+            "correct": 45,
+            "n": 10992,
+            "ocf": 14.215915015860533,
+            "ocf_n": 256
+          }
+        },
+        "c0_99": {
+          "n": 100,
+          "stable": 0,
+          "exclusive": 0,
+          "glyph_to_code": {}
+        }
+      },
+      "profile": {
+        "folds": [
+          {
+            "held_repeat": 1,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 10,
+              "n": 2748,
+              "ocf": 12.860306968396173,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 11,
+              "n": 2748,
+              "ocf": 13.926000621130642,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 2,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 8,
+              "n": 2748,
+              "ocf": 13.955738497744687,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 11,
+              "n": 2748,
+              "ocf": 15.278976145075758,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 3,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 13,
+              "n": 2748,
+              "ocf": 14.181105284475112,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 13,
+              "n": 2748,
+              "ocf": 12.702036677798434,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 4,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 8,
+              "n": 2748,
+              "ocf": 15.47054492734134,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 14,
+              "n": 2748,
+              "ocf": 13.804015321980515,
+              "ocf_n": 64
+            }
+          }
+        ],
+        "summary": {
+          "pre": {
+            "correct": 39,
+            "n": 10992,
+            "ocf": 14.116923919489327,
+            "ocf_n": 256
+          },
+          "post": {
+            "correct": 49,
+            "n": 10992,
+            "ocf": 13.927757191496337,
+            "ocf_n": 256
+          }
+        },
+        "c0_99": {
+          "n": 100,
+          "stable": 0,
+          "exclusive": 0,
+          "glyph_to_code": {}
+        }
+      }
+    },
+    "mice2": {
+      "fixed": {
+        "folds": [
+          {
+            "held_repeat": 1,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 4,
+              "n": 2748,
+              "ocf": 14.864647290969204,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 5,
+              "n": 2748,
+              "ocf": 14.447782555576952,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 2,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 3,
+              "n": 2748,
+              "ocf": 11.426886962835678,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 4,
+              "n": 2748,
+              "ocf": 12.38448882272461,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 3,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 2,
+              "n": 2748,
+              "ocf": 14.094095976164297,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 10,
+              "n": 2748,
+              "ocf": 13.93866395868288,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 4,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 4,
+              "n": 2748,
+              "ocf": 12.12340700626809,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 12,
+              "n": 2748,
+              "ocf": 13.579126926663164,
+              "ocf_n": 64
+            }
+          }
+        ],
+        "summary": {
+          "pre": {
+            "correct": 13,
+            "n": 10992,
+            "ocf": 13.127259309059317,
+            "ocf_n": 256
+          },
+          "post": {
+            "correct": 31,
+            "n": 10992,
+            "ocf": 13.587515565911902,
+            "ocf_n": 256
+          }
+        },
+        "c0_99": {
+          "n": 100,
+          "stable": 0,
+          "exclusive": 0,
+          "glyph_to_code": {}
+        }
+      },
+      "profile": {
+        "folds": [
+          {
+            "held_repeat": 1,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 9,
+              "n": 2748,
+              "ocf": 11.955636585072346,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 6,
+              "n": 2748,
+              "ocf": 13.769205734509967,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 2,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 4,
+              "n": 2748,
+              "ocf": 12.446643898430406,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 8,
+              "n": 2748,
+              "ocf": 12.10481629507268,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 3,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 4,
+              "n": 2748,
+              "ocf": 13.158447643201928,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 5,
+              "n": 2748,
+              "ocf": 13.653925880291917,
+              "ocf_n": 64
+            }
+          },
+          {
+            "held_repeat": 4,
+            "exact_top_tie_rows": 0,
+            "pre": {
+              "correct": 8,
+              "n": 2748,
+              "ocf": 12.161042673224458,
+              "ocf_n": 64
+            },
+            "post": {
+              "correct": 9,
+              "n": 2748,
+              "ocf": 14.458666690066389,
+              "ocf_n": 64
+            }
+          }
+        ],
+        "summary": {
+          "pre": {
+            "correct": 25,
+            "n": 10992,
+            "ocf": 12.430442699982283,
+            "ocf_n": 256
+          },
+          "post": {
+            "correct": 28,
+            "n": 10992,
+            "ocf": 13.496653649985237,
+            "ocf_n": 256
+          }
+        },
+        "c0_99": {
+          "n": 100,
+          "stable": 0,
+          "exclusive": 0,
+          "glyph_to_code": {}
+        }
+      }
+    }
+  }
+}
