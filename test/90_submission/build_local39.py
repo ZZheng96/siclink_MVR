@@ -54,7 +54,7 @@ def generate():
     return result
 
 
-def package(result):
+def package(result, run='local39'):
     with base.SAMPLE.open(encoding='utf-8-sig',newline='') as f:
         rows = list(csv.reader(f))
     assert len(rows)==30201 and set(result)=={r[0] for r in rows[1:]}
@@ -69,7 +69,7 @@ def package(result):
     with zipfile.ZipFile(archive,'w') as z:
         z.writestr(zipfile.ZipInfo('submission.csv'),text.getvalue().encode(),compress_type=zipfile.ZIP_DEFLATED)
     print(base.verify_archive(archive))
-    out = base.HERE/'artifacts/local39'
+    out = base.HERE/'artifacts'/run
     out.mkdir(exist_ok=True)
     (out/'kaggle_submission.zip').write_bytes(archive.getvalue())
 
