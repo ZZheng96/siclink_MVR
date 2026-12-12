@@ -3,7 +3,7 @@ import torch
 
 
 @torch.inference_mode()
-def responses(k, fit, query):
+def responses(k, fit, query, repeats=None, shrink=.004):
     sessions, n, width = fit.shape
     mu = fit.mean(1, keepdim=True)
     y = (fit - mu) / (mu + .03).sqrt()
@@ -24,7 +24,7 @@ def responses(k, fit, query):
         risk = torch.minimum(loss, risk)
 
     signal = eig.flatten().clamp_min(0)
-    gain = signal / (signal + .004)
+    gain = signal / (signal + shrink)
     weight = (1 - noise / risk.clamp_min(1e-8)).clamp(0, 1)
 
     def restore(t):
@@ -34,7 +34,13 @@ def responses(k, fit, query):
     r = (y - restore(gain * loo)).flatten(0, 1)
     cov = r.T @ r / len(r)
     # Task2 是单个新会话的重复均值，对训练残差的相关性做更强收缩。
-    cov.diagonal().add_(.5 if len(query) == 1 else .08)
+    if repeats is not None:
+        # 在同会话、同字内做差，消去可重复的视觉响应。
+        r = ((repeats - fit[:, :, None]) / (mu[:, :, None] + .03).sqrt()).flatten(0, 2)
+        cov = r.T @ r / (len(r) - sessions*n)
+        cov.diagonal().add_(.3)
+    else:
+        cov.diagonal().add_(.5 if len(query) == 1 else .08)
     mu = query.mean(1, keepdim=True)
     white = ((query - mu) / (mu + .03).sqrt()) @ torch.linalg.solve(cov, pred.T)
     if len(query) == 1:

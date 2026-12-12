@@ -140,6 +140,83 @@ def evaluate(confirm=False, gray=False):
     Path(__file__).with_name(filename).write_text(json.dumps(report,indent=2),encoding='utf8')
 
 
+def calibrated(a, method):
+    if method in ('base', 'within', 'weak', 'strong', 'partial', 'prior'):
+        return posterior(a, 4)
+    s = torch.as_tensor(a, device='cuda')
+    s = s - s.mean(0)
+    s -= s.mean(1, keepdim=True)
+    if method == 'row':
+        s /= s.std(1, keepdim=True).clamp_min(1e-6)
+    if method == 'decorrelate':
+        gram = s.T @ s
+        gram.diagonal().add_(100 * gram.diag().mean())
+        s = torch.linalg.solve(gram, s.T).T
+    return posterior(s, 2.5 if method == 'soft' else 4)
+
+
+@torch.inference_mode()
+def folds(methods, confirm):
+    y = (prod.load_images(prod.DATA) >= 128).astype(np.float32)
+    n = len(y)
+    k = local_kernel(y, n)
+    c = contour_kernel(y)
+    centered = c - c.mean(0)
+    blocks = prod.load_feature_blocks(prod.DATA, bin_ms=25)
+    order = np.random.default_rng(6210).permutation(n)
+    sel = order[512:1536] if confirm else order[:512]
+    print('mouse fold task method raw top1 top12 top100 rank confidence nll final ocf delta se')
+    rng = np.random.default_rng(39170)
+    for mouse in ('mice1', 'mice2'):
+        trials = []
+        for b in blocks:
+            if b.mouse == mouse:
+                rows = np.argsort(b.trial_targets, kind='stable').reshape(n, 4)
+                trials.append(b.features[np.take_along_axis(rows, rng.random(rows.shape).argsort(1), axis=1)])
+        x = torch.as_tensor(np.stack(trials), device='cuda', dtype=torch.float32)
+        for f in ([0, 1] if confirm else [3]):
+            other = [j for j in range(4) if j != f]
+            for task in (2, 3):
+                if task == 2 and set(methods) <= {'partial', 'prior'}:
+                    continue
+                if task == 2:
+                    fit, q = x[other].mean(2), x[f:f+1].mean(2)
+                else:
+                    fit, q = x[:, :, other].mean(2), x[:, :, f]
+                perm = np.random.default_rng(6200 + 10*f + task).permutation(n)
+                cols = np.argsort(perm)[sel]
+                scores = improved(k, fit, q[:, perm])
+                truth = torch.as_tensor(sel, device='cuda', dtype=torch.long)
+                targets = np.tile(y[sel], (len(q), 1, 1))
+                for method in ['base', *methods]:
+                    current = scores
+                    if method == 'within':
+                        repeats = x[other] if task == 2 else x[:, :, other]
+                        current = improved(k, fit, q[:, perm], repeats)
+                    elif method in ('weak', 'strong'):
+                        current = improved(k, fit, q[:, perm], shrink=.0005 if method == 'weak' else .025)
+                    stats, picks = [], []
+                    for a in current:
+                        p = calibrated(a, method)[cols]
+                        rank = 1 + (p > p.gather(1, truth[:, None])).sum(1)
+                        conf, top = p.max(1)
+                        if task == 3:
+                            fraction = {'partial': .5, 'prior': .8}.get(method, 1.)
+                            idx = (p @ centered + (1 - fraction)*c.mean(0)).argmax(1)
+                        else:
+                            idx = top
+                        picks.append(idx.cpu().numpy())
+                        stats.append(torch.stack([torch.as_tensor(a[cols], device='cuda').argmax(1) == truth,
+                                                  top == truth, rank <= 12, rank <= 100, rank, conf,
+                                                  -p.gather(1, truth[:, None]).flatten().clamp_min(1e-30).log(), idx == truth]))
+                    ocf = np.asarray(base.score_predictions(y[np.concatenate(picks)], targets, device='cuda', batch_size=64)).reshape(len(q), -1).mean(0)
+                    if method == 'base':
+                        ref = ocf
+                    diff = ocf - ref
+                    metrics = torch.cat(stats, 1).mean(1).tolist() + [ocf.mean(), diff.mean(), diff.std(ddof=1)/len(sel)**.5]
+                    print(mouse, f+1, task, method, ' '.join(f'{v:.4f}' for v in metrics), flush=True)
+
+
 def build(gray=False):
     from build_local39 import generate, package, tensor
     result = generate(task1_only=True)
@@ -165,7 +242,14 @@ def build(gray=False):
 
 if __name__=='__main__':
     import sys
-    if '--build' in sys.argv:
+    if '--folds' in sys.argv:
+        import argparse
+        parser = argparse.ArgumentParser()
+        parser.add_argument('--folds', nargs='+', choices=['soft', 'row', 'decorrelate', 'within', 'weak', 'strong', 'partial', 'prior'])
+        parser.add_argument('--confirm', action='store_true')
+        args = parser.parse_args()
+        folds(args.folds, args.confirm)
+    elif '--build' in sys.argv:
         build('--gray' in sys.argv)
     else:
         evaluate('--confirm' in sys.argv, '--gray' in sys.argv)
