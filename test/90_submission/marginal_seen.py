@@ -140,8 +140,46 @@ def evaluate(confirm=False, gray=False):
     Path(__file__).with_name(filename).write_text(json.dumps(report,indent=2),encoding='utf8')
 
 
+def stroke_consensus(p, images, idx, method):
+    import torch.nn.functional as F
+    bank = torch.as_tensor(images, device=p.device)
+    chosen = bank[idx]
+    # 先汇总后验墨迹，再在两个空间尺度估计候选对所选笔画的支持度。
+    expected = (p @ bank.flatten(1)).view_as(chosen)
+    support = torch.zeros_like(chosen)
+    for size in (5, 13):
+        density = F.avg_pool2d(torch.stack((expected, chosen), 1), size, 1, size//2)
+        support += .5 * ((density[:, 0] + .02) / (density[:, 1] + .02)).clamp_max(1)
+    uncertain = p.amax(1)[:, None, None] < .25
+    if method == 'stroke':
+        gray = chosen * (.55 + .45 * support)
+    else:
+        gray = chosen * (.8 + .2 * support)
+    return (torch.where(uncertain, gray, chosen)*255).round().cpu().numpy()/255
+
+
+def edge_kernel(images):
+    from src.ocf.ocf_cuda import directional_fields
+    import torch.nn.functional as F
+    bank = torch.as_tensor(images, device='cuda')
+    gram = 0
+    for sigma in (1, 2, 4):
+        features = []
+        for chunk in bank.split(128):
+            v = directional_fields(chunk, sigma)
+            rect = torch.cat((v.relu(), (-v).relu()), 1)
+            features.append(F.avg_pool2d(rect, 4).flatten(1))
+        z = torch.cat(features)
+        z -= z.mean(0)
+        g = z @ z.T
+        gram = gram + g / g.diag().mean()
+    gram /= 3
+    dist = gram.diag()[:, None] + gram.diag()[None, :] - 2*gram
+    return gram + .5*torch.exp(-.7*dist)
+
+
 def calibrated(a, method):
-    if method in ('base', 'within', 'weak', 'strong', 'partial', 'prior'):
+    if method in ('base', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix'):
         return posterior(a, 4)
     s = torch.as_tensor(a, device='cuda')
     s = s - s.mean(0)
@@ -163,6 +201,8 @@ def folds(methods, confirm):
     c = contour_kernel(y)
     centered = c - c.mean(0)
     blocks = prod.load_feature_blocks(prod.DATA, bin_ms=25)
+    if set(methods) & {'edge', 'mix'}:
+        edges = edge_kernel(y)
     order = np.random.default_rng(6210).permutation(n)
     sel = order[512:1536] if confirm else order[:512]
     print('mouse fold task method raw top1 top12 top100 rank confidence nll final ocf delta se')
@@ -177,6 +217,8 @@ def folds(methods, confirm):
         for f in ([0, 1] if confirm else [3]):
             other = [j for j in range(4) if j != f]
             for task in (2, 3):
+                if confirm and methods == ['mix'] and task == 3:
+                    continue
                 if task == 2 and set(methods) <= {'partial', 'prior'}:
                     continue
                 if task == 2:
@@ -193,6 +235,8 @@ def folds(methods, confirm):
                     if method == 'within':
                         repeats = x[other] if task == 2 else x[:, :, other]
                         current = improved(k, fit, q[:, perm], repeats)
+                    elif method in ('edge', 'mix'):
+                        current = improved(edges if method == 'edge' else .5*(edges+k), fit, q[:, perm])
                     elif method in ('weak', 'strong'):
                         current = improved(k, fit, q[:, perm], shrink=.0005 if method == 'weak' else .025)
                     stats, picks = [], []
@@ -205,11 +249,14 @@ def folds(methods, confirm):
                             idx = (p @ centered + (1 - fraction)*c.mean(0)).argmax(1)
                         else:
                             idx = top
-                        picks.append(idx.cpu().numpy())
+                        if method in ('stroke', 'light'):
+                            picks.append(stroke_consensus(p, y, idx, method))
+                        else:
+                            picks.append(y[idx.cpu().numpy()])
                         stats.append(torch.stack([torch.as_tensor(a[cols], device='cuda').argmax(1) == truth,
                                                   top == truth, rank <= 12, rank <= 100, rank, conf,
                                                   -p.gather(1, truth[:, None]).flatten().clamp_min(1e-30).log(), idx == truth]))
-                    ocf = np.asarray(base.score_predictions(y[np.concatenate(picks)], targets, device='cuda', batch_size=64)).reshape(len(q), -1).mean(0)
+                    ocf = np.asarray(base.score_predictions(np.concatenate(picks), targets, device='cuda', batch_size=64)).reshape(len(q), -1).mean(0)
                     if method == 'base':
                         ref = ocf
                     diff = ocf - ref
@@ -245,7 +292,7 @@ if __name__=='__main__':
     if '--folds' in sys.argv:
         import argparse
         parser = argparse.ArgumentParser()
-        parser.add_argument('--folds', nargs='+', choices=['soft', 'row', 'decorrelate', 'within', 'weak', 'strong', 'partial', 'prior'])
+        parser.add_argument('--folds', nargs='+', choices=['soft', 'row', 'decorrelate', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix'])
         parser.add_argument('--confirm', action='store_true')
         args = parser.parse_args()
         folds(args.folds, args.confirm)
