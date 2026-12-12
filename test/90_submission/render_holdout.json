@@ -1,0 +1,33 @@
+{
+  "protocol": "340 known candidate characters via public training OCR, no held glyph pixels fitted. Single uses 4 trials. Aligned16 uses labels across sessions only for diagnostics.",
+  "3903": {
+    "mice1": {
+      "accuracy": 0.47058823529411764,
+      "ocf": 46.97353738946284,
+      "aligned16_acc": 0.9794117647058823,
+      "aligned16_ocf": 78.60073044835664
+    },
+    "mice2": {
+      "accuracy": 0.3514705882352941,
+      "ocf": 38.539129268378375,
+      "aligned16_acc": 0.9,
+      "aligned16_ocf": 74.03399195384537
+    },
+    "render_only": 79.80926369144642
+  },
+  "3904": {
+    "mice1": {
+      "accuracy": 0.5036764705882353,
+      "ocf": 49.299721677356246,
+      "aligned16_acc": 0.9852941176470589,
+      "aligned16_ocf": 79.5847672009309
+    },
+    "mice2": {
+      "accuracy": 0.35955882352941176,
+      "ocf": 39.943904880573676,
+      "aligned16_acc": 0.9117647058823529,
+      "aligned16_ocf": 75.24152149333473
+    },
+    "render_only": 80.51534412439891
+  }
+}

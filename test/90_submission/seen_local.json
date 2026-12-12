@@ -1,0 +1,46 @@
+{
+  "protocol": "Train s1-s3; s4 four-repeat mean (task2) and four separate single-repeat assignments (task3). Labels define repeat sets for local diagnostics only.",
+  "candidates": 2748,
+  "ocf_seed": 39,
+  "ocf_glyphs": 512,
+  "mice1": {
+    "task2": {
+      "accuracy_all": 0.21870451237263464,
+      "ocf": 35.50247084951741
+    },
+    "task3": {
+      "accuracy_all": 0.03857350800582242,
+      "ocf": 19.17199700514604
+    },
+    "white2": {
+      "accuracy_all": 0.21943231441048036,
+      "ocf": 37.64563901212563
+    },
+    "white3": {
+      "accuracy_all": 0.03584425036390102,
+      "ocf": 19.335111244294456
+    }
+  },
+  "mice2": {
+    "task2": {
+      "accuracy_all": 0.12590975254730713,
+      "ocf": 26.013601506474632
+    },
+    "task3": {
+      "accuracy_all": 0.021197234352256185,
+      "ocf": 17.04132219085581
+    },
+    "white2": {
+      "accuracy_all": 0.12663755458515283,
+      "ocf": 28.267882624459247
+    },
+    "white3": {
+      "accuracy_all": 0.02074235807860262,
+      "ocf": 16.706753004438134
+    }
+  },
+  "mean_ocf": {
+    "task2": 30.75803617799602,
+    "task3": 18.106659598000924
+  }
+}
