@@ -22,7 +22,7 @@ def contour_kernel(images):
     return similarity/(2-similarity)
 
 
-def marginal(a,temperature,kernel=None):
+def posterior(a,temperature):
     s = torch.as_tensor(a,device='cuda')
     s = s-s.mean(0)
     s -= s.mean(1,keepdim=True)
@@ -30,13 +30,55 @@ def marginal(a,temperature,kernel=None):
     for _ in range(48):
         p /= p.sum(0).clamp_min(1e-20)
         p /= p.sum(1,keepdim=True).clamp_min(1e-20)
+    return p
+
+
+def marginal(a,temperature,kernel=None):
+    p = posterior(a,temperature)
     if kernel is not None:
         p = p @ kernel
     return p.argmax(1).cpu().numpy()
 
 
+@torch.inference_mode(False)
+def gray_mbr(p, images, idx):
+    import torch.nn.functional as F
+    # 以局部方向能量近似 OCF，不包含官方的弹性配准。
+    u = torch.arange(-4,5,device='cuda',dtype=torch.float32)
+    h,w = torch.meshgrid(u,u,indexing='ij')
+    g = torch.exp(-(h*h+w*w)/2)
+    filters = torch.stack([(d*d-1)*g for d in (h,w,(h+w)/2**.5,(h-w)/2**.5)])[:,None]
+    def fields(x):
+        return F.conv2d(x[:,None], filters, padding=4).reshape(len(x),4,16,4,16,4).permute(0,2,4,1,3,5).reshape(len(x),256,64)
+    bank = torch.as_tensor(images,device='cuda')
+    out = bank[idx].clone()
+    uncertain = torch.where(p.max(1).values < .55)[0]
+    for rows in uncertain.split(32):
+        if not len(rows):
+            continue
+        weights, ids = p[rows].topk(12)
+        weights = weights/weights.sum(1,keepdim=True)
+        target = fields(bank[ids.flatten()]).reshape(len(rows),12,256,64)
+        b = target.square().sum(-1)
+        x = out[rows].clone().requires_grad_()
+        opt = torch.optim.Adam([x],lr=.035)
+        for _ in range(12):
+            f = fields(x)[:,None]
+            a = f.square().sum(-1)
+            cross = (target*f).sum(-1).relu()
+            overlap = cross.square()/torch.maximum(a,b).clamp_min(1e-5)
+            utility = overlap.sum(-1)/(a+b-overlap).sum(-1).clamp_min(1e-5)
+            opt.zero_grad()
+            (-(utility*weights).sum()).backward()
+            opt.step()
+            with torch.no_grad():
+                x.clamp_(0,1)
+        out[rows] = x.detach()
+    return (out*255).round().cpu().numpy()/255
+
+
 @torch.inference_mode()
-def evaluate(confirm=False):
+def evaluate(confirm=False, gray=False):
     y = (prod.load_images(prod.DATA)>=128).astype(np.float32)
     n = len(y)
     k = local_kernel(y,n)
@@ -68,7 +110,23 @@ def evaluate(confirm=False):
             scores = improved(k,fit,q[:,perm])
             item = {}
             paired = []
-            for name,temp,kernel in methods:
+            if gray:
+                sel = order[:128] if not confirm else order[128:640]
+                cols = np.argsort(perm)[sel]
+                targets = np.tile(y[sel],(len(scores),1,1))
+                hard,soft = [],[]
+                for a in scores:
+                    p = posterior(a,4)[cols]
+                    idx = (p@centered if task==3 else p).argmax(1).cpu().numpy()
+                    hard.extend(y[idx])
+                    soft.extend(gray_mbr(p,y,idx))
+                for name,pics in [('binary',hard),('gray',soft)]:
+                    ocf = base.score_predictions(np.stack(pics),targets,device='cuda',batch_size=64)
+                    paired.append(np.asarray(ocf).reshape(len(scores),-1).mean(0))
+                    item[name]=float(ocf.mean())
+                delta = paired[1]-paired[0]
+                item.update(n=len(targets),se=float(delta.std(ddof=1)/len(sel)**.5))
+            for name,temp,kernel in ([] if gray else methods):
                 idx = np.stack([marginal(a,temp,kernel) for a in scores])[:,np.argsort(perm)]
                 ocf = base.score_predictions(y[idx[:,selected].ravel()],np.tile(y[selected],(len(idx),1,1)),device='cuda',batch_size=64)
                 paired.append(np.asarray(ocf).reshape(len(idx),-1).mean(0))
@@ -77,18 +135,14 @@ def evaluate(confirm=False):
             print(mouse,task,item,flush=True)
             report[f'{mouse}_{task}']=item
     filename = 'contour_confirm.json' if confirm else 'contour_seen.json'
+    if gray:
+        filename = 'gray_confirm.json' if confirm else 'gray_seen.json'
     Path(__file__).with_name(filename).write_text(json.dumps(report,indent=2),encoding='utf8')
 
 
-@torch.inference_mode()
-def build():
-    from build_local39 import package, tensor, csv, io, base64, zipfile, Image
-    result = {}
-    with zipfile.ZipFile(base.HERE/'artifacts/local39/kaggle_submission.zip') as archive:
-        with archive.open('submission.csv') as raw:
-            for key, data in csv.reader(io.TextIOWrapper(raw)):
-                if key.startswith('test_task1_'):
-                    result[key] = np.array(Image.open(io.BytesIO(base64.b64decode(data))))
+def build(gray=False):
+    from build_local39 import generate, package, tensor
+    result = generate(task1_only=True)
     assert len(result)==2720
     images = (prod.load_images(prod.DATA)>=128).astype(np.float32)
     contour = contour_kernel(images)
@@ -102,14 +156,16 @@ def build():
             fit = tensor([prod.aggregate_by_target(b.features,b.trial_targets)[1] for b in train if b.mouse==mouse])
             scores = improved(k,fit,tensor([b.aggregate() for b in group]))
             for b,a in zip(group,scores):
-                idx = marginal(a,4,centered if task==3 else None)
-                result.update(zip(b.sample_ids,images[idx].astype(np.uint8)*255))
-    package(result,'contour_seen')
+                p = posterior(a,4)
+                idx = (p@centered if task==3 else p).argmax(1).cpu().numpy()
+                pics = gray_mbr(p,images,idx) if gray else images[idx]
+                result.update(zip(b.sample_ids,(pics*255).round().astype(np.uint8)))
+    package(result,'gray_mbr' if gray else 'contour_seen',allow_gray=gray)
 
 
 if __name__=='__main__':
     import sys
     if '--build' in sys.argv:
-        build()
+        build('--gray' in sys.argv)
     else:
-        evaluate('--confirm' in sys.argv)
+        evaluate('--confirm' in sys.argv, '--gray' in sys.argv)

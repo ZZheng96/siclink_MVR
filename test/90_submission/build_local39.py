@@ -17,7 +17,7 @@ def tensor(x):
     return torch.as_tensor(np.stack(x),device='cuda',dtype=torch.float32)
 
 
-def generate():
+def generate(task1_only=False):
     t,labels = chars()
     images = prod.load_images(prod.DATA)
     n = len(images)
@@ -27,7 +27,8 @@ def generate():
     ku = local_kernel(np.concatenate((images/np.float32(255),bank)),n)
     ks = local_kernel((images>=128).astype(np.float32),n)
     blocks = prod.load_feature_blocks(prod.DATA,bin_ms=25)
-    test = {task:prod.load_feature_blocks(prod.DATA,'test',task=task,bin_ms=25) for task in base.TASK_COUNTS}
+    tasks = ['task1'] if task1_only else base.TASK_COUNTS
+    test = {task:prod.load_feature_blocks(prod.DATA,'test',task=task,bin_ms=25) for task in tasks}
     result = {}
     for mouse in ('mice1','mice2'):
         fit = tensor([prod.aggregate_by_target(b.features,b.trial_targets)[1] for b in blocks if b.mouse==mouse])
@@ -54,7 +55,7 @@ def generate():
     return result
 
 
-def package(result, run='local39'):
+def package(result, run='local39', allow_gray=False):
     with base.SAMPLE.open(encoding='utf-8-sig',newline='') as f:
         rows = list(csv.reader(f))
     assert len(rows)==30201 and set(result)=={r[0] for r in rows[1:]}
@@ -68,7 +69,7 @@ def package(result, run='local39'):
     archive = io.BytesIO()
     with zipfile.ZipFile(archive,'w') as z:
         z.writestr(zipfile.ZipInfo('submission.csv'),text.getvalue().encode(),compress_type=zipfile.ZIP_DEFLATED)
-    print(base.verify_archive(archive))
+    print(base.verify_archive(archive,allow_gray=allow_gray))
     out = base.HERE/'artifacts'/run
     out.mkdir(exist_ok=True)
     (out/'kaggle_submission.zip').write_bytes(archive.getvalue())

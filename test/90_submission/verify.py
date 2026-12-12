@@ -13,7 +13,7 @@ from PIL import Image
 TASK_COUNTS = {"task1": 2720, "task2": 5496, "task3": 21984}
 
 
-def verify_archive(path):
+def verify_archive(path, *, allow_gray=False):
     expected = {
         f"test_{task}_pic{index}"
         for task, count in TASK_COUNTS.items()
@@ -44,12 +44,10 @@ def verify_archive(path):
                     if getattr(image, "n_frames", 1) != 1:
                         raise ValueError(f"{sample_id}: expected one frame.")
                     image.load()
-                    extrema = image.getextrema()
-                    if extrema[0] not in (0, 255) or extrema[1] not in (0, 255):
-                        raise ValueError(f"{sample_id}: prediction is not binary.")
-                    colors = image.getcolors(maxcolors=256)
-                    if colors is None or any(value not in (0, 255) for _, value in colors):
-                        raise ValueError(f"{sample_id}: prediction contains gray pixels.")
+                    if not allow_gray:
+                        colors = image.getcolors(maxcolors=256)
+                        if colors is None or any(value not in (0, 255) for _, value in colors):
+                            raise ValueError(f"{sample_id}: prediction contains gray pixels.")
                 seen.add(sample_id)
                 digest.update(sample_id.encode("ascii"))
                 digest.update(payload)
