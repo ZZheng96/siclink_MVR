@@ -3,12 +3,26 @@ import json
 from pathlib import Path
 import numpy as np
 import torch
-from scipy.optimize import linear_sum_assignment
 from seen_improve import responses as improved
-from seen_local import base, prod, local_kernel, responses
+from seen_local import base, prod, local_kernel
 
 
-def marginal(a,temperature):
+def contour_kernel(images):
+    import torch.nn.functional as F
+    x = torch.as_tensor(images,device='cuda')[:,None]
+    u = torch.arange(-4,5,device='cuda',dtype=x.dtype)
+    h,w = torch.meshgrid(u,u,indexing='ij')
+    g = torch.exp(-(h*h+w*w)/2)
+    filters = torch.stack([(d*d-1)*g for d in (h,w,(h+w)/2**.5,(h-w)/2**.5)])
+    fields = F.conv2d(x,filters[:,None],padding=4)
+    # 分开正负响应，局部池化允许相邻笔画有轻微错位。
+    v = F.avg_pool2d(torch.cat((fields.relu(),(-fields).relu()),1),4).flatten(1)
+    v = F.normalize(v)
+    similarity = (v@v.T).square()
+    return similarity/(2-similarity)
+
+
+def marginal(a,temperature,kernel=None):
     s = torch.as_tensor(a,device='cuda')
     s = s-s.mean(0)
     s -= s.mean(1,keepdim=True)
@@ -16,17 +30,25 @@ def marginal(a,temperature):
     for _ in range(48):
         p /= p.sum(0).clamp_min(1e-20)
         p /= p.sum(1,keepdim=True).clamp_min(1e-20)
+    if kernel is not None:
+        p = p @ kernel
     return p.argmax(1).cpu().numpy()
 
 
 @torch.inference_mode()
-def evaluate():
+def evaluate(confirm=False):
     y = (prod.load_images(prod.DATA)>=128).astype(np.float32)
     n = len(y)
     k = local_kernel(y,n)
     blocks = prod.load_feature_blocks(prod.DATA,bin_ms=25)
     rng = np.random.default_rng(3917)
-    selected = np.random.default_rng(621).permutation(n)[128:640]
+    contour = contour_kernel(y)
+    centered = contour-contour.mean(0)
+    order = np.random.default_rng(621).permutation(n)
+    selected = order[1152:] if confirm else order[640:1152]
+    methods = [('combined',4,None),('centered',4,centered)]
+    if not confirm:
+        methods.extend([('contour',4,contour),('diffuse',2.5,contour),('sharper',6,None)])
     report = {}
     for mouse in ('mice1','mice2'):
         trials = []
@@ -41,17 +63,21 @@ def evaluate():
             else:
                 fit,q = x[:,:,:3].mean(2),x[:,:,3]
             perm = rng.permutation(n)
-            scores = responses(k,fit,q[:,perm])[task-2]
+            if confirm and task==2:
+                continue
+            scores = improved(k,fit,q[:,perm])
             item = {}
-            for name,temp in [('base',0),('soft',4),('combined',4)]:
-                if name=='combined':
-                    scores = improved(k,fit,q[:,perm])
-                idx = np.stack([marginal(a,temp) if temp else linear_sum_assignment(a,maximize=True)[1] for a in scores])[:,np.argsort(perm)]
+            paired = []
+            for name,temp,kernel in methods:
+                idx = np.stack([marginal(a,temp,kernel) for a in scores])[:,np.argsort(perm)]
                 ocf = base.score_predictions(y[idx[:,selected].ravel()],np.tile(y[selected],(len(idx),1,1)),device='cuda',batch_size=64)
-                item[name]=[float((idx==np.arange(n)).mean()),float(ocf.mean())]
+                paired.append(np.asarray(ocf).reshape(len(idx),-1).mean(0))
+                diff = paired[-1]-paired[0]
+                item[name]=[float((idx==np.arange(n)).mean()),float(ocf.mean()),float(diff.std(ddof=1)/len(diff)**.5)]
             print(mouse,task,item,flush=True)
             report[f'{mouse}_{task}']=item
-    Path(__file__).with_suffix('.json').write_text(json.dumps(report,indent=2),encoding='utf8')
+    filename = 'contour_confirm.json' if confirm else 'contour_seen.json'
+    Path(__file__).with_name(filename).write_text(json.dumps(report,indent=2),encoding='utf8')
 
 
 @torch.inference_mode()
@@ -65,6 +91,8 @@ def build():
                     result[key] = np.array(Image.open(io.BytesIO(base64.b64decode(data))))
     assert len(result)==2720
     images = (prod.load_images(prod.DATA)>=128).astype(np.float32)
+    contour = contour_kernel(images)
+    centered = contour-contour.mean(0)
     k = local_kernel(images,len(images))
     train = prod.load_feature_blocks(prod.DATA,bin_ms=25)
     for task in (2,3):
@@ -74,9 +102,9 @@ def build():
             fit = tensor([prod.aggregate_by_target(b.features,b.trial_targets)[1] for b in train if b.mouse==mouse])
             scores = improved(k,fit,tensor([b.aggregate() for b in group]))
             for b,a in zip(group,scores):
-                idx = marginal(a,4)
+                idx = marginal(a,4,centered if task==3 else None)
                 result.update(zip(b.sample_ids,images[idx].astype(np.uint8)*255))
-    package(result,'combined_seen')
+    package(result,'contour_seen')
 
 
 if __name__=='__main__':
@@ -84,4 +112,4 @@ if __name__=='__main__':
     if '--build' in sys.argv:
         build()
     else:
-        evaluate()
+        evaluate('--confirm' in sys.argv)
