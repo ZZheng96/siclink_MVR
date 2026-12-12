@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from scipy.optimize import linear_sum_assignment
+from seen_improve import responses as improved
 from seen_local import base, prod, local_kernel, responses
 
 
@@ -42,7 +43,9 @@ def evaluate():
             perm = rng.permutation(n)
             scores = responses(k,fit,q[:,perm])[task-2]
             item = {}
-            for name,temp in [('base',0),('soft',4)]:
+            for name,temp in [('base',0),('soft',4),('combined',4)]:
+                if name=='combined':
+                    scores = improved(k,fit,q[:,perm])
                 idx = np.stack([marginal(a,temp) if temp else linear_sum_assignment(a,maximize=True)[1] for a in scores])[:,np.argsort(perm)]
                 ocf = base.score_predictions(y[idx[:,selected].ravel()],np.tile(y[selected],(len(idx),1,1)),device='cuda',batch_size=64)
                 item[name]=[float((idx==np.arange(n)).mean()),float(ocf.mean())]
@@ -69,11 +72,11 @@ def build():
         for mouse in ('mice1','mice2'):
             group = [b for b in test if b.mouse==mouse]
             fit = tensor([prod.aggregate_by_target(b.features,b.trial_targets)[1] for b in train if b.mouse==mouse])
-            scores = responses(k,fit,tensor([b.aggregate() for b in group]))[task-2]
+            scores = improved(k,fit,tensor([b.aggregate() for b in group]))
             for b,a in zip(group,scores):
                 idx = marginal(a,4)
                 result.update(zip(b.sample_ids,images[idx].astype(np.uint8)*255))
-    package(result,'marginal_seen')
+    package(result,'combined_seen')
 
 
 if __name__=='__main__':
