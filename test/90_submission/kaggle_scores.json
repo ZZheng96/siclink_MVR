@@ -60,5 +60,16 @@
     "archive_sha256": "4ee61a0d2d814676723366c1c9fa9809988a43fbd1432cd010e04170a6432c72",
     "baseline_run": "mlp_encoding_task2_rerank_task3_soft_v5_task3seed3",
     "delta_vs_previous_best": 0.02567
+  },
+  {
+    "run_name": "local39",
+    "score": 39.82554,
+    "metric": "Kaggle Public OCF",
+    "source": "user_reported",
+    "reported_at": "2026-12-12",
+    "verified_online": false,
+    "archive": "test/90_submission/artifacts/local39/kaggle_submission.zip",
+    "baseline_run": "article_task1_ink_threshold",
+    "delta_vs_previous_best": 17.76332
   }
 ]
