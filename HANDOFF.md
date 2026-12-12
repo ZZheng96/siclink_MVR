@@ -1,6 +1,32 @@
 # SiClink 新对话交接
 
-更新日期：2026-12-03。工作区：`D:/WORK/siclink`，Windows / PowerShell 5，Python：`.venv/Scripts/python.exe`。
+更新日期：2026-12-12。工作区：`D:/WORK/siclink`，Windows / PowerShell 5，Python：`.venv/Scripts/python.exe`。
+
+## 新对话先读：直接攻坚 Kaggle Public OCF > 62
+
+**验收标准**：从公开训练数据和测试神经记录独立训练、推理，本地可重复生成三任务预测，以用户反馈的实际 Public Score 为准。不再设置 45、50、55 分阶段目标。下文旧成绩和旧路线如有冲突，以本节为准；原有数据隔离和竞赛规则继续有效。
+
+- **59.31402 是外部研究对照**。[bowen1314 公开数据](https://www.kaggle.com/datasets/bowen1314/siclink-full-solution-prediction-release)与 [Notebook](https://www.kaggle.com/code/bowen1314/siclink-rebuild-full-solution-submission)只公开了预测及重建方法。`replay_bowen.py`（`80a9488`）已核对 30,200 张图的像素摘要，未独立复现其神经解码算法。仅作研究对照，不把其测试预测当标签、训练输入或提交答案。
+- **39.82554 是独立方案已确认的最高公开榜成绩**，对应 `local39`，见 `test/90_submission/kaggle_scores.json`。`partial340.json` 的 39.41026 是旧版本地代理分。后续版本没有用户反馈的榜分；不得把本地增量直接加到榜分上。
+
+### 从当前代码继续
+
+以下脚本及结果均在 `test/90_submission/`。最新算法提交 `84a87cf`，已推送 `origin/main`。在仓库根目录使用 CUDA 运行：
+
+```powershell
+.venv\Scripts\python.exe test/90_submission/marginal_seen.py --gray
+.venv\Scripts\python.exe test/90_submission/marginal_seen.py --build
+.venv\Scripts\python.exe test/90_submission/marginal_seen.py --gray --build
+```
+
+三条命令依次为 Task 2/3 灰度配对评估、默认二值全量生成、实验灰度全量生成。后两者都通过 `build_local39.generate(task1_only=True)` 重算 Task 1，不需要旧 ZIP。灰度版已生成 30,200 条，未建议提交。生成包位于 `artifacts/{contour_seen,gray_mbr}/kaggle_submission.zip`。
+
+### 下一轮优先级
+
+1. **先定位神经评分瓶颈**。用 `seen_improve.py` 和 `marginal_seen.py` 作独立基线，冻结双鼠多折划分，分别记录真字排名、Top-K 召回、概率校准、匹配前后识别率和最终 OCF。先量化正确字缺席与选错字各损失多少，再决定优化编码还是渲染。已看过的留出字不能当全新验证集。
+2. **Task 1**：用公开字表、训练字形和作者披露的 Source Han Sans SC Regular 2.005 校准字库与字体。340 个候选中仍有 40 个身份不确定；跨会话融合不能依赖测试顺序或真实标签对齐。
+3. **Task 2/3**：`contour_confirm.json` 记录中心化轮廓选字在 Task 3 的 1,596 字复测平均 +0.564，Task 2 未采用。参考输出中非二值图分别有 1,326/5,496、19,182/21,984，不代表已知作者切换规则。`gray_seen.json` 的 128 字初试中，Top-12 单尺度灰度 MBR 使 Task 2 双鼠下降、Task 3 基本持平。下一步分开对照概率校准、置信度切换、多尺度方向能量和局部配准，避免重复简单平均。
+4. 仅交付有明确对照的独立候选包，由用户提交并反馈分数。长实验并行分工，及时提交并经 SSH 同步；不提交数据、预测包或无关工作区修改。
 
 ## 1. 当前目标与硬边界
 
