@@ -1,0 +1,16 @@
+{
+  "task1": [
+    70.54259819067212,
+    62.22440689304519
+  ],
+  "task2": [
+    37.753617458422056,
+    28.40760460258349
+  ],
+  "task3": [
+    20.078529132087628,
+    17.454774654438058
+  ],
+  "mean": 39.4102551552081,
+  "protocol": "Proxy only: T1 seed3918 matched rank histogram, 300/340 known identities, 16 trials grouped by train labels across sessions instead of 20 within session; T2 held session4; T3 one held repeat per session seed3917. T2/3 OCF on all 2748 glyphs."
+}
