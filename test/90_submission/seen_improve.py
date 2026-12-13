@@ -3,7 +3,7 @@ import torch
 
 
 @torch.inference_mode()
-def responses(k, fit, query, repeats=None, shrink=.004):
+def responses(k, fit, query, repeats=None, shrink=.004, adapt=0., session_weight=0.):
     sessions, n, width = fit.shape
     mu = fit.mean(1, keepdim=True)
     y = (fit - mu) / (mu + .03).sqrt()
@@ -31,6 +31,11 @@ def responses(k, fit, query, repeats=None, shrink=.004):
         return torch.einsum('ndt,dtu->ndu', t.reshape(n, -1, 10), v.mT).flatten(1)
 
     pred = restore(gain * (loo + weight * (target - loo)))
+    if session_weight:
+        # 同场偏差只保留在训练中可重复的时间方向，并按字形相似度平滑。
+        diff = ((z - a[:, None]) @ v[:, None]).permute(1, 2, 0, 3).reshape(sessions, n, width)
+        smooth = torch.linalg.solve(k + 8 * eye, k)
+        pred = pred + session_weight * torch.stack([restore(gain * (smooth @ d)) for d in diff])
     r = (y - restore(gain * loo)).flatten(0, 1)
     cov = r.T @ r / len(r)
     # Task2 是单个新会话的重复均值，对训练残差的相关性做更强收缩。
@@ -42,7 +47,15 @@ def responses(k, fit, query, repeats=None, shrink=.004):
     else:
         cov.diagonal().add_(.5 if len(query) == 1 else .08)
     mu = query.mean(1, keepdim=True)
-    white = ((query - mu) / (mu + .03).sqrt()) @ torch.linalg.solve(cov, pred.T)
+    q = (query - mu) / (mu + .03).sqrt()
+    if adapt:
+        # 只用每场无标签记录的二阶统计量，按训练和查询的试次数差异匹配尺度。
+        local = q.mT @ q / q.size(1)
+        scale = cov.diag().mean() / local.diagonal(dim1=-2, dim2=-1).mean(-1)
+        cov = cov + adapt * scale[:, None, None] * local
+    white = q @ torch.linalg.solve(cov, pred.mT)
+    if adapt:
+        white *= 1 + adapt
     if len(query) == 1:
         return white.cpu().numpy()
     ratio = (pred / (mu + .03).sqrt()).clip(-.8, 2)

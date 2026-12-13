@@ -179,7 +179,7 @@ def edge_kernel(images):
 
 
 def calibrated(a, method):
-    if method in ('base', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix'):
+    if method in ('base', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix', 'adapt25', 'adapt75', 'session', 'joint'):
         return posterior(a, 4)
     s = torch.as_tensor(a, device='cuda')
     s = s - s.mean(0)
@@ -194,7 +194,7 @@ def calibrated(a, method):
 
 
 @torch.inference_mode()
-def folds(methods, confirm):
+def folds(methods, confirm, full=False):
     y = (prod.load_images(prod.DATA) >= 128).astype(np.float32)
     n = len(y)
     k = local_kernel(y, n)
@@ -206,7 +206,9 @@ def folds(methods, confirm):
     order = np.random.default_rng(6210).permutation(n)
     sel = order[512:1536] if confirm else order[:512]
     print('mouse fold task method raw top1 top12 top100 rank confidence nll final ocf delta se')
-    rng = np.random.default_rng(39170)
+    if full:
+        sel = np.arange(n)
+    rng = np.random.default_rng(3917 if full else 39170)
     for mouse in ('mice1', 'mice2'):
         trials = []
         for b in blocks:
@@ -225,14 +227,22 @@ def folds(methods, confirm):
                     fit, q = x[other].mean(2), x[f:f+1].mean(2)
                 else:
                     fit, q = x[:, :, other].mean(2), x[:, :, f]
-                perm = np.random.default_rng(6200 + 10*f + task).permutation(n)
+                perm = (rng if full else np.random.default_rng(6200 + 10*f + task)).permutation(n)
+                if full and task == 2:
+                    continue
                 cols = np.argsort(perm)[sel]
                 scores = improved(k, fit, q[:, perm])
                 truth = torch.as_tensor(sel, device='cuda', dtype=torch.long)
                 targets = np.tile(y[sel], (len(q), 1, 1))
                 for method in ['base', *methods]:
                     current = scores
-                    if method == 'within':
+                    if method in ('session', 'joint'):
+                        if task == 2:
+                            continue
+                        current = improved(k, fit, q[:, perm], session_weight=.5, adapt=.25 if method == 'joint' else 0.)
+                    elif method in ('adapt25', 'adapt75'):
+                        current = improved(k, fit, q[:, perm], adapt=.25 if method == 'adapt25' else .75)
+                    elif method == 'within':
                         repeats = x[other] if task == 2 else x[:, :, other]
                         current = improved(k, fit, q[:, perm], repeats)
                     elif method in ('edge', 'mix'):
@@ -264,7 +274,7 @@ def folds(methods, confirm):
                     print(mouse, f+1, task, method, ' '.join(f'{v:.4f}' for v in metrics), flush=True)
 
 
-def build(gray=False):
+def build(gray=False, personalized=False):
     from build_local39 import generate, package, tensor
     result = generate(task1_only=True)
     assert len(result)==2720
@@ -277,14 +287,18 @@ def build(gray=False):
         test = prod.load_feature_blocks(prod.DATA,'test',task=f'task{task}',bin_ms=25)
         for mouse in ('mice1','mice2'):
             group = [b for b in test if b.mouse==mouse]
-            fit = tensor([prod.aggregate_by_target(b.features,b.trial_targets)[1] for b in train if b.mouse==mouse])
-            scores = improved(k,fit,tensor([b.aggregate() for b in group]))
+            sessions = {b.session: b for b in train if b.mouse == mouse}
+            use_session = personalized and task == 3 and mouse == 'mice1'
+            matched = [sessions[b.session] for b in group] if use_session else sessions.values()
+            fit = tensor([prod.aggregate_by_target(b.features,b.trial_targets)[1] for b in matched])
+            scores = improved(k,fit,tensor([b.aggregate() for b in group]), session_weight=.5 if use_session else 0.)
             for b,a in zip(group,scores):
                 p = posterior(a,4)
                 idx = (p@centered if task==3 else p).argmax(1).cpu().numpy()
                 pics = gray_mbr(p,images,idx) if gray else images[idx]
                 result.update(zip(b.sample_ids,(pics*255).round().astype(np.uint8)))
-    package(result,'gray_mbr' if gray else 'contour_seen',allow_gray=gray)
+    run = 'gray_mbr' if gray else 'contour_seen'
+    package(result, run + '_session' if personalized else run, allow_gray=gray)
 
 
 if __name__=='__main__':
@@ -292,11 +306,13 @@ if __name__=='__main__':
     if '--folds' in sys.argv:
         import argparse
         parser = argparse.ArgumentParser()
-        parser.add_argument('--folds', nargs='+', choices=['soft', 'row', 'decorrelate', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix'])
-        parser.add_argument('--confirm', action='store_true')
+        parser.add_argument('--folds', nargs='+', choices=['soft', 'row', 'decorrelate', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix', 'adapt25', 'adapt75', 'session', 'joint'])
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument('--confirm', action='store_true')
+        mode.add_argument('--full-task3', action='store_true')
         args = parser.parse_args()
-        folds(args.folds, args.confirm)
+        folds(args.folds, args.confirm, args.full_task3)
     elif '--build' in sys.argv:
-        build('--gray' in sys.argv)
+        build('--gray' in sys.argv, '--personalized' in sys.argv)
     else:
         evaluate('--confirm' in sys.argv, '--gray' in sys.argv)
