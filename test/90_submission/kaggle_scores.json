@@ -71,5 +71,17 @@
     "archive": "test/90_submission/artifacts/local39/kaggle_submission.zip",
     "baseline_run": "article_task1_ink_threshold",
     "delta_vs_previous_best": 17.76332
+  },
+  {
+    "run_name": "bowen1314_5931402",
+    "score": 59.31402,
+    "metric": "Kaggle Public OCF",
+    "source": "user_reported",
+    "reported_at": "2026-12-13",
+    "verified_online": false,
+    "provenance": "external_prediction_replay",
+    "independent": false,
+    "archive": "test/90_submission/artifacts/bowen1314_5931402/kaggle_submission.zip",
+    "archive_sha256": "df7f5a88e39453d4ed178df253400a0a627635def8f30a6a1727138a04f16211"
   }
 ]
