@@ -140,6 +140,47 @@ def evaluate(confirm=False, gray=False):
     Path(__file__).with_name(filename).write_text(json.dumps(report,indent=2),encoding='utf8')
 
 
+@torch.inference_mode(False)
+def aligned_mbr(p, images, idx):
+    from src.ocf.ocf_cuda import rigid_candidates, smooth_reference, directional_fields, blur, kernel_spectrum
+    # Cached filters from inference-only OCF cannot participate in backward.
+    kernel_spectrum.cache_clear()
+    import torch.nn.functional as F
+    bank = torch.as_tensor(images, device=p.device)
+    out = bank[idx].clone()
+    for rows in torch.where(p.amax(1) < .25)[0].split(24):
+        if not len(rows):
+            continue
+        weights, ids = p[rows].topk(8)
+        weights /= weights.sum(1, keepdim=True)
+        x = out[rows].clone()
+        _, fixed, rigid, _, _ = rigid_candidates(x.repeat_interleave(8, 0), bank[ids.flatten()])
+        fitted = smooth_reference(fixed, rigid)
+        # Freeze registration; use zero-shift agreement as a differentiable proxy.
+        def energy(t):
+            return blur(t.square().sum(1), 2).clamp_min(0)
+        targets = [directional_fields(fitted, s) for s in (1, 2, 4)]
+        powers = [energy(t) for t in targets]
+        x.requires_grad_()
+        opt = torch.optim.Adam([x], lr=.025)
+        for _ in range(6):
+            shared = total = 0
+            for s, t, b in zip((1, 2, 4), targets, powers):
+                f = directional_fields(F.pad(x, (8,)*4), s).repeat_interleave(8, 0)
+                a = energy(f)
+                cross = blur((t*f).sum(1), 2).relu()
+                overlap = cross.square() / torch.maximum(a, b).clamp_min(1e-9)
+                shared = shared + overlap.sum((1, 2))
+                total = total + (a+b-overlap).sum((1, 2))
+            opt.zero_grad()
+            (-(weights * (shared/total.clamp_min(1e-8)).view_as(weights)).sum()).backward()
+            opt.step()
+            with torch.no_grad():
+                x.clamp_(0, 1)
+        out[rows] = x.detach()
+    return (out*255).round().cpu().numpy()/255
+
+
 def stroke_consensus(p, images, idx, method):
     import torch.nn.functional as F
     bank = torch.as_tensor(images, device=p.device)
@@ -179,7 +220,7 @@ def edge_kernel(images):
 
 
 def calibrated(a, method):
-    if method in ('base', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix', 'adapt25', 'adapt75', 'session', 'joint'):
+    if method in ('aligned', 'compress', 'late', 'taper', 'base', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix', 'adapt25', 'adapt75', 'session', 'joint'):
         return posterior(a, 4)
     s = torch.as_tensor(a, device='cuda')
     s = s - s.mean(0)
@@ -231,12 +272,26 @@ def folds(methods, confirm, full=False):
                 if full and task == 2:
                     continue
                 cols = np.argsort(perm)[sel]
-                scores = improved(k, fit, q[:, perm])
+                personal = bool(set(methods) & {'aligned', 'compress', 'late', 'taper'})
+                sw = .5 if personal and task == 3 and mouse == 'mice1' else 0.
+                scores = improved(k, fit, q[:, perm], session_weight=sw)
                 truth = torch.as_tensor(sel, device='cuda', dtype=torch.long)
                 targets = np.tile(y[sel], (len(q), 1, 1))
                 for method in ['base', *methods]:
                     current = scores
-                    if method in ('session', 'joint'):
+                    if method == 'compress':
+                        z = x.log1p() / np.log(2)
+                        if task == 2:
+                            train, query = z[other].mean(2), z[f:f+1].mean(2)
+                        else:
+                            train, query = z[:, :, other].mean(2), z[:, :, f]
+                        current = improved(k, train, query[:, perm], session_weight=sw)
+                    elif method in ('late', 'taper'):
+                        scale = fit.new_ones(10)
+                        scale[:4] = 0 if method == 'late' else .25
+                        scale = scale.repeat(fit.size(-1)//10)
+                        current = improved(k, fit*scale, q[:, perm]*scale, session_weight=sw)
+                    elif method in ('session', 'joint'):
                         if task == 2:
                             continue
                         current = improved(k, fit, q[:, perm], session_weight=.5, adapt=.25 if method == 'joint' else 0.)
@@ -259,7 +314,9 @@ def folds(methods, confirm, full=False):
                             idx = (p @ centered + (1 - fraction)*c.mean(0)).argmax(1)
                         else:
                             idx = top
-                        if method in ('stroke', 'light'):
+                        if method == 'aligned':
+                            picks.append(aligned_mbr(p, y, idx))
+                        elif method in ('stroke', 'light'):
                             picks.append(stroke_consensus(p, y, idx, method))
                         else:
                             picks.append(y[idx.cpu().numpy()])
@@ -274,7 +331,7 @@ def folds(methods, confirm, full=False):
                     print(mouse, f+1, task, method, ' '.join(f'{v:.4f}' for v in metrics), flush=True)
 
 
-def build(gray=False, personalized=False):
+def build(gray=False, personalized=False, aligned=False):
     from build_local39 import generate, package, tensor
     result = generate(task1_only=True)
     assert len(result)==2720
@@ -295,10 +352,13 @@ def build(gray=False, personalized=False):
             for b,a in zip(group,scores):
                 p = posterior(a,4)
                 idx = (p@centered if task==3 else p).argmax(1).cpu().numpy()
-                pics = gray_mbr(p,images,idx) if gray else images[idx]
+                if aligned:
+                    pics = aligned_mbr(p, images, idx)
+                else:
+                    pics = gray_mbr(p,images,idx) if gray else images[idx]
                 result.update(zip(b.sample_ids,(pics*255).round().astype(np.uint8)))
-    run = 'gray_mbr' if gray else 'contour_seen'
-    package(result, run + '_session' if personalized else run, allow_gray=gray)
+    run = 'aligned_mbr' if aligned else 'gray_mbr' if gray else 'contour_seen'
+    package(result, run + '_session' if personalized else run, allow_gray=gray or aligned)
 
 
 if __name__=='__main__':
@@ -306,13 +366,13 @@ if __name__=='__main__':
     if '--folds' in sys.argv:
         import argparse
         parser = argparse.ArgumentParser()
-        parser.add_argument('--folds', nargs='+', choices=['soft', 'row', 'decorrelate', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix', 'adapt25', 'adapt75', 'session', 'joint'])
+        parser.add_argument('--folds', nargs='+', choices=['aligned', 'compress', 'late', 'taper', 'soft', 'row', 'decorrelate', 'within', 'weak', 'strong', 'partial', 'prior', 'stroke', 'light', 'edge', 'mix', 'adapt25', 'adapt75', 'session', 'joint'])
         mode = parser.add_mutually_exclusive_group()
         mode.add_argument('--confirm', action='store_true')
         mode.add_argument('--full-task3', action='store_true')
         args = parser.parse_args()
         folds(args.folds, args.confirm, args.full_task3)
     elif '--build' in sys.argv:
-        build('--gray' in sys.argv, '--personalized' in sys.argv)
+        build('--gray' in sys.argv, '--personalized' in sys.argv, '--aligned' in sys.argv)
     else:
         evaluate('--confirm' in sys.argv, '--gray' in sys.argv)
