@@ -35,6 +35,8 @@ BOW = Path(r"D:\data\siclink\work\bowen_ens")
 KRR = Path(r"D:\data\siclink\work\krr_ll")
 SUP = Path(r"D:\data\siclink\work\super_em")
 NC = Path(r"D:\data\siclink\work\nc_clean")
+AFIX = Path(r"D:\data\siclink\work\a1_fix")
+T1A1 = Path(r"D:\data\siclink\work\t1_a1_cal")
 
 PICS = np.load(DATA / "train/pictures.npz")["images"]
 BIN_TR_U8 = ((PICS >= 128).astype(np.uint8)) * 255
@@ -76,12 +78,18 @@ def load_t2_sources() -> dict:
         if len(rec) == 2:
             out[name] = rec
 
+    def _a1_blind(m, key):
+        pf = AFIX / f"blind_t2_fix_{m}.npz"
+        p = pf if pf.exists() else (A1 / m / "blind_t2.npz")
+        with np.load(p) as z:
+            return z[key], z["sample_ids"]
+
     add("a1_std",
         lambda m, s: np.load(A1 / m / f"oof_T2_s{s}.npy"),
-        lambda m: (np.load(A1 / m / "blind_t2.npz")["ll_std"], np.load(A1 / m / "blind_t2.npz")["sample_ids"]))
+        lambda m: _a1_blind(m, "ll_std"))
     add("a1_ptg",
         lambda m, s: np.load(A1 / m / f"oof_T2_ptg_s{s}.npy"),
-        lambda m: (np.load(A1 / m / "blind_t2.npz")["ll_ptg"], np.load(A1 / m / "blind_t2.npz")["sample_ids"]))
+        lambda m: _a1_blind(m, "ll_ptg"))
     add("krr_both",
         lambda m, s: np.load(KRR / f"oof_T2_s{s}_{m}.npz")["ll_both"],
         lambda m: (np.load(KRR / f"blind_T2_{m}.npz")["ll_both"], np.load(KRR / f"blind_T2_{m}.npz")["sample_ids"]))
@@ -382,6 +390,12 @@ def load_t3_sources() -> dict:
         add_per_s(f"{tag}_t05",
                   lambda m, s, fam=fam: np.load(NC / fam / m / f"oof_T3_s{s}_nc.npz")["ll_t05"],
                   lambda m, s, fam=fam: (np.load(NC / fam / m / f"blind_T3_s{s}_nc.npz")["ll_t05"], np.load(NC / fam / m / f"blind_T3_s{s}_nc.npz")["sample_ids"]))
+    add_per_s("a1_t3_mg49",
+              lambda m, s: np.load(AFIX / f"oof_T3_mg49_s{s}_{m}.npy"),
+              lambda m, s: (np.load(AFIX / f"blind_T3_mg49_s{s}_{m}.npz")["ll"], np.load(AFIX / f"blind_T3_mg49_s{s}_{m}.npz")["sample_ids"]))
+    add_per_s("a1_t3_ptg",
+              lambda m, s: np.load(AFIX / f"oof_T3_ptg_s{s}_{m}.npy"),
+              lambda m, s: (np.load(AFIX / f"blind_T3_ptg_s{s}_{m}.npz")["ll"], np.load(AFIX / f"blind_T3_ptg_s{s}_{m}.npz")["sample_ids"]))
     return out
 
 
@@ -419,12 +433,14 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
     # Candidate blends
     avail = list(cal.keys())
     blends = {f"single_{nm}": [(nm, 1.0)] for nm in avail}
-    base = "a1_t3" if "a1_t3" in cal else avail[0]
+    base = "a1_t3_mg49" if "a1_t3_mg49" in cal else ("a1_t3" if "a1_t3" in cal else avail[0])
     for other in avail:
         if other == base:
             continue
-        for w in (0.4, 0.6, 0.68, 0.75, 0.85):
+        for w in (0.5, 0.65, 0.8):
             blends[f"{base}_{w}_{other}"] = [(base, w), (other, 1 - w)]
+    if "a1_t3_mg49" in cal and "a1_t3" in cal and "krr_t3_both" in cal:
+        blends["mg49_a1_krr_tri"] = [("a1_t3_mg49", 0.5), ("a1_t3", 0.25), ("krr_t3_both", 0.25)]
     if "a1_t3" in cal and "nc_ans_t3_t05" in cal:
         blends["a1_nc_ans_eq"] = [("a1_t3", 0.5), ("nc_ans_t3_t05", 0.5)]
     if "bowen_t3" in cal and "a1_t3" in cal and "nc_ans_t3_t05" in cal:
@@ -536,108 +552,261 @@ def decode_t1(z: np.ndarray, mode: str) -> np.ndarray:
     raise ValueError(mode)
 
 
-def run_t1_fuse(report: dict) -> dict:
-    """Select T1 decoding purely by ground-truth CV on simulated unseen 340-character blocks (train labels only).
-
-    External public predictions are only used afterwards to REPORT diagnostic agreement, never to select predictions.
+def _compute_krr_oof_on_unseen(unseen_idx: np.ndarray, seen_idx: np.ndarray, mice) -> dict:
+    """Fit T1 Gabor-KRR (same recipe as t1_krr.py, fixed lam=10000) excluding ALL unseen_idx characters,
+    producing OOF LLs on the exact same 340 OOS characters & 4 sessions as t1_a1. Cached to disk.
+    Zero leakage: unseen_idx never used in ridge fitting or gain calibration.
     """
+    cache_p = T1A1 / "krr_on_unseen_v1.npz"
+    if cache_p.exists():
+        with np.load(cache_p) as z:
+            return {k: z[k] for k in z.files}
+    from t1_krr import get_features, fit_ridge_predict_multi, ridge_fit, ridge_predict_from_model, fit_gain_b, neg_sqdist
+    from siclink_core import load_mouse_train_tensors
+
+    F_tr, _, _, _ = get_features()
+    N = F_tr.shape[0]
+    out = {}
+    for m in mice:
+        ev_r, _, U = load_mouse_train_tensors(m, "rc12", "anscombe")
+        Y_all = [ev_r[s].mean(1).reshape(N, -1).astype(np.float32) for s in range(4)]
+        res_all = np.concatenate([(ev_r[s] - ev_r[s].mean(1, keepdims=True)).reshape(-1, U * 12) for s in range(4)], axis=0)
+        S_cov = (res_all.T @ res_all) / len(res_all)
+        Sig = 0.5 * S_cov + 0.5 * np.diag(np.diag(S_cov)) + 1e-4 * np.eye(S_cov.shape[0])
+        ev_v, ev_c = np.linalg.eigh(Sig)
+        W_w = (ev_c / np.sqrt(np.maximum(ev_v, 1e-5))[None, :]) @ ev_c.T
+        W_w = (W_w * (np.sqrt(W_w.shape[0]) / np.sqrt(np.sum(W_w ** 2)))).astype(np.float32)
+        nv = float(((res_all @ W_w) ** 2).mean())
+        Yw_all = [Y @ W_w for Y in Y_all]
+
+        # 5-fold cross-fitted ridge predictions on seen_idx only for gain b_s estimation
+        mu_cf_w = [np.zeros_like(Yw_all[s]) for s in range(4)]
+        perm_s = np.random.default_rng(12345).permutation(seen_idx)
+        for f in np.array_split(perm_s, 5):
+            tr_mask = np.ones(N, dtype=bool)
+            tr_mask[f] = False
+            # Also never use unseen_idx in fold training
+            tr_mask[unseen_idx] = False
+            tr_idx = np.where(tr_mask)[0]
+            ps = fit_ridge_predict_multi(F_tr[tr_idx], [Yw_all[s][tr_idx] for s in range(4)], F_tr[f], 30000.0)
+            for s in range(4):
+                mu_cf_w[s][f] = ps[s]
+
+        for s in range(4):
+            mu_val = fit_ridge_predict_multi(F_tr[seen_idx], [Yw_all[s][seen_idx]], F_tr[unseen_idx], 10000.0)[0]
+            b_s = fit_gain_b(mu_cf_w[s][seen_idx], Yw_all[s][seen_idx])
+            Qw = Yw_all[s][unseen_idx].astype(np.float64)
+            Bw = mu_val.astype(np.float64) * b_s[None, :]
+            Qc = Qw - Qw.mean(0, keepdims=True)
+            Bc = Bw - Bw.mean(0, keepdims=True)
+            out[f"oof_krr_{m}_s{s + 1}"] = (neg_sqdist(Qc, Bc) / (2.0 * nv)).astype(np.float32)
+    import os as _os
+    tmp_p = T1A1 / "krr_on_unseen_v1_writing.npz"
+    np.savez(tmp_p, **out)
+    _os.replace(tmp_p, cache_p)
+    return out
+
+
+def run_t1_fuse(report: dict) -> dict:
+    """Independent T1 decoding: candidates = single/blend of T1 A1 forward model and T1 Gabor-KRR.
+
+    When t1_a1_ll.npz exists, BOTH sources are evaluated on the identical strictly held-out 340 unseen_idx
+    characters (models never trained on unseen_idx) across 4 sessions -> zero-leakage OOF exact OCF.
+    Fallback to t1_krr simulated blocks when t1_a1 is not ready yet.
+    External public predictions are only used afterwards for diagnostic agreement, never for selection.
+    """
+    import os as _os
     bpx, _, _ = load_bowen()
     apx, _, _ = load_alex()
-    krr_p = Path(r"D:\data\siclink\work\t1_krr\t1_krr_ll.npz")
-    if not krr_p.exists():
-        raise FileNotFoundError(f"Missing {krr_p}; run t1_krr.py first.")
-    krr = np.load(krr_p)
-
-    modes = ["argmax", "hung"] + [f"sk_{t}" for t in (0.4, 0.6, 0.8, 1.0, 1.25, 1.5, 2.0)]
     mice = ("mice1", "mice2")
-    # OOF z matrices with LOFO NLL temperature across the 4 simulated blocks
-    oof_z = {}
-    oof_gt = {}
-    for m in mice:
-        ts_self = [float(x) for x in krr[f"oof_t_self_{m}"]]
-        for bi in range(4):
-            t_lofo = float(np.mean([ts_self[j] for j in range(4) if j != bi]))
-            oof_z[(m, bi)] = (krr[f"oof_ll_{m}_{bi}"] / max(t_lofo, 1e-6)).astype(np.float32)
-            oof_gt[(m, bi)] = krr[f"oof_val_idx_{m}_{bi}"].astype(np.int64)
+    modes = ["argmax", "hung", "sk_0.5", "sk_0.7", "sk_1.0"]
 
-    pairs_batch, meta = [], []
-    preds_oof = {}
-    for md in modes:
-        for m in mice:
-            for bi in range(4):
-                p_loc = decode_t1(oof_z[(m, bi)], md)
-                p_glob = oof_gt[(m, bi)][p_loc]
-                preds_oof[(m, bi, md)] = p_loc
-                pairs_batch.append((p_glob, oof_gt[(m, bi)]))
-                meta.append((m, bi, md))
-    sc_arrays = score_many(pairs_batch)
-    cv_sc = {(m, bi, md): float(sc.mean()) for (m, bi, md), sc in zip(meta, sc_arrays)}
+    t1a1_path = T1A1 / "t1_a1_ll.npz"
+    krr_p = Path(r"D:\data\siclink\work\t1_krr\t1_krr_ll.npz")
 
-    def m_cv(md, m_sel):
-        return float(np.mean([cv_sc[(m, bi, md)] for m in m_sel for bi in range(4)]))
+    src_oof, src_blind, src_sids_blind = {}, {}, {}
+    if t1a1_path.exists():
+        print(f"Loading T1 A1 clean OOS LLs from {t1a1_path}", flush=True)
+        t1a1 = np.load(t1a1_path)
+        unseen_idx = t1a1["unseen_idx"].astype(np.int64)
+        seen_idx = t1a1["seen_idx"].astype(np.int64)
+        krr_u = _compute_krr_oof_on_unseen(unseen_idx, seen_idx, mice)
+        t1krr_file = np.load(krr_p)
 
-    # Honest cross-mouse and leave-one-block-out CV of mode selection
-    best_m1_mode = max(modes, key=lambda md: m_cv(md, ("mice1",)))
-    best_m2_mode = max(modes, key=lambda md: m_cv(md, ("mice2",)))
-    lobo_scores = []
-    for bi_out in range(4):
-        for m_out in mice:
-            other = [(m, bi) for m in mice for bi in range(4) if not (m == m_out and bi == bi_out)]
-            best_md_lo = max(modes, key=lambda md: float(np.mean([cv_sc[(m, bi, md)] for m, bi in other])))
-            lobo_scores.append(cv_sc[(m_out, bi_out, best_md_lo)])
-    global_best_mode = max(modes, key=lambda md: m_cv(md, mice))
-    cv_table = {md: {"all": round(m_cv(md, mice), 4), "m1": round(m_cv(md, ("mice1",)), 4), "m2": round(m_cv(md, ("mice2",)), 4)} for md in modes}
-    print(f"[T1 CV simulated unseen 340-char blocks] chosen={global_best_mode} ({m_cv(global_best_mode, mice):.4f}); "
-          f"honest cross-mouse: m1->m2={m_cv(best_m1_mode, ('mice2',)):.4f} ({best_m1_mode}), m2->m1={m_cv(best_m2_mode, ('mice1',)):.4f} ({best_m2_mode}); "
-          f"LOBO mean={float(np.mean(lobo_scores)):.4f}", flush=True)
-
-    pred_by_sid = {}
-    for m in mice:
-        te1_blocks = load_mouse_test_blocks(m, "task1", rep_name="rc12", transform="anscombe")
+        oof_raw = {"t1_a1": {}, "t1_krr": {}}
         for s in range(1, 5):
-            blk = [b for b in te1_blocks if b["session"] == f"session{s}"][0]
-            sids = [str(x) for x in blk["sample_ids"]]
-            ksids = krr[f"sids_{m}_s{s}"].astype(str)
-            ll_cal = align_rows(krr[f"llcal_m_{m}_s{s}"], ksids, sids)
-            p = decode_t1(ll_cal, global_best_mode)
-            for sid, ci in zip(sids, p):
-                pred_by_sid[sid] = BIN340_U8[int(ci)]
+            oof_raw["t1_a1"][s] = {m: t1a1[f"oof_ll_s_{m}"][s - 1].astype(np.float32) for m in mice}
+            oof_raw["t1_krr"][s] = {m: krr_u[f"oof_krr_{m}_s{s}"].astype(np.float32) for m in mice}
 
-    # Diagnostic-only external agreement of our CV-chosen independent T1 predictions
+        cal_z = {"oof": {}, "blind": {}}
+        for nm in ("t1_a1", "t1_krr"):
+            cal_z["oof"][nm] = {m: {} for m in mice}
+            cal_z["blind"][nm] = {m: {} for m in mice}
+            for m in mice:
+                ts_self = {s: float(fit_global_temp_nll(oof_raw[nm][s][m], np.arange(340), device="cuda:0")) for s in range(1, 5)}
+                oof_cal = {}
+                for s in range(1, 5):
+                    t_lofo = float(np.mean([ts_self[j] for j in range(1, 5) if j != s]))
+                    oof_cal[s] = (oof_raw[nm][s][m] / max(t_lofo, 1e-6)).astype(np.float32)
+                    cal_z["oof"][nm][m][s] = oof_cal[s]
+                oof_post_std = float(np.mean([np.std(oof_cal[s]) for s in range(1, 5)]))
+                for s in range(1, 5):
+                    if nm == "t1_a1":
+                        bll = t1a1[f"blind_ll_{m}_s{s}"].astype(np.float32)
+                        bsids = t1a1[f"blind_sids_{m}_s{s}"].astype(str)
+                    else:
+                        bll = t1krr_file[f"ll_m_{m}_s{s}"].astype(np.float32)
+                        bsids = t1krr_file[f"sids_{m}_s{s}"].astype(str)
+                    # Global scalar std matching between OOF post-temp LL and blind LL (no row-wise ops)
+                    sc = oof_post_std / max(float(np.std(bll)), 1e-6)
+                    cal_z["blind"][nm][m][s] = (bll * sc).astype(np.float32)
+                    src_sids_blind[(nm, m, s)] = bsids
+
+        oof_gt_train_idx = unseen_idx  # local col j -> train glyph index unseen_idx[j]
+        blends = {
+            "single_t1_a1": {"t1_a1": 1.0},
+            "single_t1_krr": {"t1_krr": 1.0},
+            "t1a1_0.5_krr": {"t1_a1": 0.5, "t1_krr": 0.5},
+            "t1a1_0.7_krr": {"t1_a1": 0.7, "t1_krr": 0.3},
+            "t1a1_0.85_krr": {"t1_a1": 0.85, "t1_krr": 0.15},
+            "t1a1_0.95_krr": {"t1_a1": 0.95, "t1_krr": 0.05},
+        }
+        blend_oof = {}
+        for bk, wmap in blends.items():
+            for m in mice:
+                for s in range(1, 5):
+                    blend_oof[(bk, m, s)] = sum(w * cal_z["oof"][nm][m][s] for nm, w in wmap.items())
+
+        pairs_batch, meta = [], []
+        for (bk, m, s), z in blend_oof.items():
+            for md in modes:
+                p = decode_t1(z, md)
+                pairs_batch.append((oof_gt_train_idx[p], oof_gt_train_idx))
+                meta.append((bk, m, s, md))
+        sc_arrays = score_many(pairs_batch)
+        cv_sc = {k: float(sc.mean()) for k, sc in zip(meta, sc_arrays)}
+
+        def cavg(bk, md, m_sel, s_sel=(1, 2, 3, 4)):
+            return float(np.mean([cv_sc[(bk, m, s, md)] for m in m_sel for s in s_sel]))
+
+        all_cfgs = [(bk, md) for bk in blends for md in modes]
+        best_on_m1 = max(all_cfgs, key=lambda c: cavg(c[0], c[1], ("mice1",)))
+        best_on_m2 = max(all_cfgs, key=lambda c: cavg(c[0], c[1], ("mice2",)))
+        lobo_sc = []
+        for m_out in mice:
+            for s_out in range(1, 5):
+                other_pairs = [(m, s) for m in mice for s in range(1, 5) if not (m == m_out and s == s_out)]
+                bo = max(all_cfgs, key=lambda c: float(np.mean([cv_sc[(c[0], m, s, c[1])] for (m, s) in other_pairs])))
+                lobo_sc.append(cv_sc[(bo[0], m_out, s_out, bo[1])])
+        best_all_cfg = max(all_cfgs, key=lambda c: cavg(c[0], c[1], mice))
+        bk_sel, md_sel = best_all_cfg
+        wmap_sel = blends[bk_sel]
+
+        # Fixed pre-registered baselines for context (CV only)
+        baseline_cv = {
+            "single_t1_a1_hung": round(cavg("single_t1_a1", "hung", mice), 4),
+            "single_t1_krr_hung": round(cavg("single_t1_krr", "hung", mice), 4),
+        }
+
+        pred_by_sid = {}
+        for m in mice:
+            te1_blocks = load_mouse_test_blocks(m, "task1", rep_name="rc12", transform="anscombe")
+            for s in range(1, 5):
+                blk = [b for b in te1_blocks if b["session"] == f"session{s}"][0]
+                sids = [str(x) for x in blk["sample_ids"]]
+                z_b = None
+                for nm, w in wmap_sel.items():
+                    bll = cal_z["blind"][nm][m][s]
+                    bsl = src_sids_blind[(nm, m, s)]
+                    pos = {x: i for i, x in enumerate(bsl.tolist())}
+                    bll_ord = bll[[pos[x] for x in sids]]
+                    z_b = w * bll_ord if z_b is None else z_b + w * bll_ord
+                z_b /= sum(wmap_sel.values())
+                p = decode_t1(z_b, md_sel)
+                for sid, ci in zip(sids, p):
+                    pred_by_sid[sid] = BIN340_U8[int(ci)]
+
+        cv_note = ("Exact official OCF on the identical 340 unseen_idx training characters strictly excluded from BOTH "
+                   "t1_a1 CNN training and t1_krr ridge fitting (and gain calibration). OOF uses LOFO-across-session global "
+                   "NLL temperature; blind LL uses global scalar std matching to OOF post-temp std (hung is scale-invariant). "
+                   "Queries in CV are 4-trial means vs 20-trial blind. Mode/weights selected purely on train GT CV.")
+    else:
+        # Fallback: KRR-only with scale-invariant hung preferred (avoid v1's 4t->20t Sinkhorn temperature mismatch)
+        krr = np.load(krr_p)
+        oof_z, oof_gt = {}, {}
+        for m in mice:
+            ts_self = [float(x) for x in krr[f"oof_t_self_{m}"]]
+            for bi in range(4):
+                t_lofo = float(np.mean([ts_self[j] for j in range(4) if j != bi]))
+                oof_z[(m, bi)] = (krr[f"oof_ll_{m}_{bi}"] / max(t_lofo, 1e-6)).astype(np.float32)
+                oof_gt[(m, bi)] = krr[f"oof_val_idx_{m}_{bi}"].astype(np.int64)
+        pairs_batch, meta = [], []
+        for md in ("hung", "argmax"):
+            for m in mice:
+                for bi in range(4):
+                    p = decode_t1(oof_z[(m, bi)], md)
+                    pairs_batch.append((oof_gt[(m, bi)][p], oof_gt[(m, bi)]))
+                    meta.append((m, bi, md))
+        sc_arrays = score_many(pairs_batch)
+        cv_sc = {k: float(sc.mean()) for k, sc in zip(meta, sc_arrays)}
+        hung_all = float(np.mean([cv_sc[(m, bi, "hung")] for m in mice for bi in range(4)]))
+        arg_all = float(np.mean([cv_sc[(m, bi, "argmax")] for m in mice for bi in range(4)]))
+        md_sel = "hung" if hung_all >= arg_all else "argmax"
+        bk_sel, wmap_sel = "single_t1_krr", {"t1_krr": 1.0}
+        best_on_m1, best_on_m2, lobo_sc = (bk_sel, md_sel), (bk_sel, md_sel), []
+        cavg = lambda bk, md, m_sel, s_sel=(0, 1, 2, 3): hung_all if md == "hung" else arg_all
+        baseline_cv = {"single_t1_krr_hung": round(hung_all, 4)}
+        pred_by_sid = {}
+        for m in mice:
+            te1_blocks = load_mouse_test_blocks(m, "task1", rep_name="rc12", transform="anscombe")
+            for s in range(1, 5):
+                blk = [b for b in te1_blocks if b["session"] == f"session{s}"][0]
+                sids = [str(x) for x in blk["sample_ids"]]
+                ksids = krr[f"sids_{m}_s{s}"].astype(str)
+                ll_cal = align_rows(krr[f"ll_m_{m}_s{s}"], ksids, sids)
+                p = decode_t1(ll_cal, md_sel)
+                for sid, ci in zip(sids, p):
+                    pred_by_sid[sid] = BIN340_U8[int(ci)]
+        cv_note = "KRR-only fallback on 4 simulated blocks; selected between scale-robust hung and argmax on CV (avoiding v1 sk_0.4 temperature mismatch)."
+
+    # Diagnostic-only external agreement of CV-chosen predictions
     pool_flat = (BIN340_U8 >= 128).reshape(340, -1).astype(np.float32)
     ab_per_b, aa_per_b = [], []
     for m in mice:
         te1_blocks = load_mouse_test_blocks(m, "task1", rep_name="rc12", transform="anscombe")
         for s in range(1, 5):
             sids = [str(x) for x in [b for b in te1_blocks if b["session"] == f"session{s}"][0]["sample_ids"]]
-            Qb = np.stack([(pred_by_sid[sid] >= 128).reshape(-1).astype(np.float32) for sid in sids])
+            Qb = (np.stack([(pred_by_sid[sid] >= 128).reshape(-1) for sid in sids])).astype(np.float32)
             inter_b = Qb @ pool_flat.T
             union_b = pool_flat.sum(1)[None, :] + Qb.sum(1)[:, None] - inter_b
             our_idx = (inter_b / np.maximum(union_b, 1.0)).argmax(1)
             for refpx, acc in ((bpx, ab_per_b), (apx, aa_per_b)):
-                Qr = np.stack([(refpx[sid] >= 128).reshape(-1).astype(np.float32) for sid in sids])
+                Qr = (np.stack([(refpx[sid] >= 128).reshape(-1) for sid in sids])).astype(np.float32)
                 inter = Qr @ pool_flat.T
                 union = pool_flat.sum(1)[None, :] + Qr.sum(1)[:, None] - inter
                 ref_idx = (inter / np.maximum(union, 1.0)).argmax(1)
                 acc.append(float((our_idx == ref_idx).mean()))
 
+    print(f"[T1 chosen] {bk_sel} / {md_sel} | external agreement diagnostic: bowen={np.mean(ab_per_b):.4f}, alex={np.mean(aa_per_b):.4f}", flush=True)
     report["t1"] = {
-        "chosen": {"combo": "krr_t1_cal", "mode": global_best_mode},
+        "chosen": {"combo": bk_sel, "weights": wmap_sel, "mode": md_sel},
         "cv": {
-            "note": "Exact official OCF on 4 simulated 340-character unseen blocks per mouse; ridge trained excluding held-out chars; LOFO NLL temperature. Queries are cross-session mean of four 4-trial means (train characters), not test 20-trial blocks. Decoding mode selected on train GT CV ONLY.",
+            "note": cv_note,
+            "cv_of_chosen_all": round(cavg(bk_sel, md_sel, mice), 4) if t1a1_path.exists() else baseline_cv.get("single_t1_krr_hung"),
             "honest_cross_mouse": {
-                "select_m1_score_m2": round(m_cv(best_m1_mode, ("mice2",)), 4), "m1_chosen": best_m1_mode,
-                "select_m2_score_m1": round(m_cv(best_m2_mode, ("mice1",)), 4), "m2_chosen": best_m2_mode,
+                "select_m1_cfg": [best_on_m1[0], best_on_m1[1]],
+                "select_m1_score_m2": round(cavg(best_on_m1[0], best_on_m1[1], ("mice2",)), 4) if t1a1_path.exists() else None,
+                "select_m2_cfg": [best_on_m2[0], best_on_m2[1]],
+                "select_m2_score_m1": round(cavg(best_on_m2[0], best_on_m2[1], ("mice1",)), 4) if t1a1_path.exists() else None,
             },
-            "leave_one_block_out_selection_mean": round(float(np.mean(lobo_scores)), 4),
-            "per_mode": cv_table,
+            "leave_one_fold_out_selection_mean": round(float(np.mean(lobo_sc)), 4) if lobo_sc else None,
+            "pre_registered_baselines": baseline_cv,
         },
         "external_reference_agreement_diagnostic_only": {
             "bowen_agree": round(float(np.mean(ab_per_b)), 4),
             "alex_agree": round(float(np.mean(aa_per_b)), 4),
         },
     }
-    print(f"[T1 diagnostic external agreement] bowen={np.mean(ab_per_b):.4f}, alex={np.mean(aa_per_b):.4f}", flush=True)
     return pred_by_sid
 
 
