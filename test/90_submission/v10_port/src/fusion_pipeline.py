@@ -232,7 +232,7 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
     if "a1_em4" in cal and "a1_std" in cal:
         reg("a1std_em4_half", [("a1_std", 0.5), ("a1_em4", 0.5)])
     # Diverse family pool for cross-family blends (prefer one strong representative per family)
-    div_pool = [k for k in (base_a1, "nc_ans_t05", "nc_ans_t10", "nc_pow_t05", "bowen", "krr_both", "a1_ptg") if k in cal]
+    div_pool = [k for k in (base_a1, "nc_ans_t05", "nc_ans_t10", "nc_pow_t05", "nc_pow_t10", "bowen", "krr_both", "a1_ptg") if k in cal]
     # 2-way blends of base_a1 with every other available diverse source
     for other in div_pool:
         if other == base_a1:
@@ -242,8 +242,11 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
     # Extra pairwise blends not anchored on base_a1 (NC pair, NC + KRR, KRR + Bowen)
     extra_pairs = [
         ("nc_ans_t05", "nc_pow_t05"),
+        ("nc_ans_t10", "nc_pow_t10"),
         ("nc_ans_t05", "krr_both"),
         ("nc_ans_t10", "krr_both"),
+        ("nc_pow_t05", "krr_both"),
+        ("nc_pow_t10", "krr_both"),
         ("nc_ans_t05", "a1_ptg"),
         ("nc_ans_t05", "bowen"),
         ("krr_both", "bowen"),
@@ -256,16 +259,23 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
     # 3-way blends over main strong families
     tri_specs = [
         (("a1_std", "nc_ans_t05", "nc_pow_t05"), "tri_a1_ans_pow"),
+        (("a1_std", "nc_ans_t10", "nc_pow_t10"), "tri_a1_ans10_pow10"),
         (("a1_std", "nc_ans_t05", "krr_both"), "tri_a1_ans_krr"),
         (("a1_std", "nc_ans_t10", "krr_both"), "tri_a1_ans10_krr"),
+        (("a1_std", "nc_pow_t10", "krr_both"), "tri_a1_pow10_krr"),
         (("a1_std", "nc_ans_t05", "a1_ptg"), "tri_a1_ans_ptg"),
         (("nc_ans_t05", "nc_pow_t05", "krr_both"), "tri_ans_pow_krr"),
+        (("nc_ans_t10", "nc_pow_t10", "krr_both"), "tri_ans10_pow10_krr"),
         (("a1_std", "nc_ans_t05", "bowen"), "tri_a1_ans_bow"),
         (("a1_std", "krr_both", "bowen"), "tri_a1_krr_bow"),
     ]
     for (n1, n2, n3), nm in tri_specs:
         reg(f"{nm}_eq", [(n1, 1 / 3), (n2, 1 / 3), (n3, 1 / 3)])
         reg(f"{nm}_half1", [(n1, 0.5), (n2, 0.25), (n3, 0.25)])
+    # 4-way cross-family blends (A1 STN + KRR + two NeuroCLIP families)
+    reg("quad_a1_krr_ans10_pow10_eq", [("a1_std", 0.25), ("krr_both", 0.25), ("nc_ans_t10", 0.25), ("nc_pow_t10", 0.25)])
+    reg("quad_a1_krr_ans10_pow10_ncw", [("a1_std", 0.2), ("krr_both", 0.2), ("nc_ans_t10", 0.3), ("nc_pow_t10", 0.3)])
+    reg("quad_a1_krr_ans_pow_eq", [("a1_std", 0.25), ("krr_both", 0.25), ("nc_ans_t05", 0.25), ("nc_pow_t05", 0.25)])
     if "nc_ans_t05" in cal and "nc_pow_t05" in cal and "bowen" in cal:
         reg("nc2_bowen", [("nc_ans_t05", 0.375), ("nc_pow_t05", 0.375), ("bowen", 0.25)])
 
@@ -494,6 +504,11 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
         blends["a1_nc_krr_tri"] = [("a1_t3", 0.4), ("nc_ans_t3_t05", 0.3), ("krr_t3_both", 0.3)]
     if "nc_ans_t3_t05" in cal and "nc_pow_t3_t05" in cal and "krr_t3_both" in cal:
         blends["nc2_krr_tri"] = [("nc_ans_t3_t05", 0.35), ("nc_pow_t3_t05", 0.35), ("krr_t3_both", 0.3)]
+    if all(k in cal for k in ("a1_t3_mg49", "nc_ans_t3_t05", "nc_pow_t3_t05", "krr_t3_both")):
+        blends["quad_mg49_ans_pow_krr_eq"] = [("a1_t3_mg49", 0.25), ("nc_ans_t3_t05", 0.25), ("nc_pow_t3_t05", 0.25), ("krr_t3_both", 0.25)]
+        blends["quad_mg49_ans_pow_krr_mg49w"] = [("a1_t3_mg49", 0.34), ("nc_ans_t3_t05", 0.22), ("nc_pow_t3_t05", 0.22), ("krr_t3_both", 0.22)]
+    if all(k in cal for k in ("a1_t3", "nc_ans_t3_t05", "nc_pow_t3_t05", "krr_t3_both")):
+        blends["quad_a1_ans_pow_krr_eq"] = [("a1_t3", 0.25), ("nc_ans_t3_t05", 0.25), ("nc_pow_t3_t05", 0.25), ("krr_t3_both", 0.25)]
 
     mice = ("mice1", "mice2")
     modes = ["argmax", "sk_t0.4", "sk_t0.5", "sk_t0.6", "sk_t0.7", "sk_t1.0"]
