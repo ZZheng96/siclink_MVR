@@ -165,6 +165,41 @@ def decode_t2(ll: np.ndarray, mode: str) -> np.ndarray:
     raise ValueError(mode)
 
 
+def sinkhorn_argmax_batch(lls: list[np.ndarray], temp: float, n_iters: int = 40, batch_size: int = 4) -> list[np.ndarray]:
+    """Batched exact log-domain Sinkhorn argmax identical to sinkhorn_log(ll, temp, n_iters).argmax(1)."""
+    import torch
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    out = []
+    for st in range(0, len(lls), batch_size):
+        chunk = lls[st:st + batch_size]
+        B = len(chunk)
+        with torch.inference_mode():
+            L = torch.as_tensor(np.stack(chunk, 0), dtype=torch.float32, device=device) / max(float(temp), 1e-6)
+            N, M = L.shape[1], L.shape[2]
+            L = L - L.max(dim=2, keepdim=True).values
+            log_u = torch.zeros((B, N), dtype=torch.float32, device=device)
+            log_v = torch.zeros((B, M), dtype=torch.float32, device=device)
+            for _ in range(n_iters):
+                log_u = -torch.logsumexp(L + log_v[:, None, :], dim=2)
+                log_v = -torch.logsumexp(L + log_u[:, :, None], dim=1)
+            am = (L + log_u[:, :, None] + log_v[:, None, :]).argmax(dim=2).cpu().numpy().astype(np.int64)
+            for b in range(B):
+                out.append(am[b])
+        del L, log_u, log_v
+    return out
+
+
+def decode_t2_multi(lls: list[np.ndarray], mode: str) -> list[np.ndarray]:
+    if mode == "argmax":
+        return [ll.argmax(1) for ll in lls]
+    if mode.startswith("sk_"):
+        tau = float(mode.split("_t")[1])
+        return sinkhorn_argmax_batch(lls, tau, n_iters=40, batch_size=4)
+    if mode == "hung_ll":
+        return [decode_t2(ll, mode) for ll in lls]
+    raise ValueError(mode)
+
+
 def blend_ll(cal: dict, names_weights: list[tuple[str, float]], m: str, which: str, s=None) -> np.ndarray:
     acc = None
     wsum = 0.0
@@ -238,14 +273,14 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
     # Precompute decoded OOF predictions once per (blend, mode, mouse, fold); score fast proxy everywhere
     oof_preds = {}
     proxy_sc = {k: {md: {m: {} for m in mice} for md in modes} for k in keys}
+    ks_ms = [(m, s) for m in mice for s in (3, 4)]
     for bk in keys:
-        for m in mice:
-            for s in (3, 4):
-                ll = blend_ll(cal, blends[bk], m, "oof", s)
-                for md in modes:
-                    p = decode_t2(ll, md)
-                    oof_preds[(bk, md, m, s)] = p
-                    proxy_sc[bk][md][m][s] = float(O_PROXY[p, gt].mean())
+        ll_map = {(m, s): blend_ll(cal, blends[bk], m, "oof", s) for m, s in ks_ms}
+        for md in modes:
+            ps = decode_t2_multi([ll_map[k] for k in ks_ms], md)
+            for (m, s), p in zip(ks_ms, ps):
+                oof_preds[(bk, md, m, s)] = p
+                proxy_sc[bk][md][m][s] = float(O_PROXY[p, gt].mean())
 
     def pmean(bk, md, m_sel, s_sel):
         return float(np.mean([proxy_sc[bk][md][m][s] for m in m_sel for s in s_sel]))
@@ -439,39 +474,35 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
     # Candidate blends
     avail = list(cal.keys())
     blends = {f"single_{nm}": [(nm, 1.0)] for nm in avail}
-    base = "a1_t3_mg49" if "a1_t3_mg49" in cal else ("a1_t3" if "a1_t3" in cal else avail[0])
-    for other in avail:
-        if other == base:
-            continue
-        for w in (0.4, 0.55, 0.7, 0.85):
-            blends[f"{base}_{w}_{other}"] = [(base, w), (other, 1 - w)]
+    core_t3 = [k for k in ("a1_t3", "a1_t3_mg49", "a1_t3_ptg", "krr_t3_both", "nc_ans_t3_t05", "nc_ans_t3_t10", "nc_pow_t3_t05", "nc_pow_t3_t10") if k in cal]
+    # Symmetric all-pairs blends over core diverse families so no source is privileged by anchoring
+    for i, n1 in enumerate(core_t3):
+        for n2 in core_t3[i + 1:]:
+            for w in (0.35, 0.5, 0.65):
+                blends[f"{n1}_{w}_{n2}"] = [(n1, w), (n2, 1 - w)]
     if "a1_t3_mg49" in cal and "a1_t3" in cal and "krr_t3_both" in cal:
         blends["mg49_a1_krr_tri"] = [("a1_t3_mg49", 0.5), ("a1_t3", 0.25), ("krr_t3_both", 0.25)]
     if "a1_t3_mg49" in cal and "krr_t3_both" in cal and "a1_t3_ptg" in cal:
         blends["mg49_krr_ptg_tri"] = [("a1_t3_mg49", 0.5), ("krr_t3_both", 0.25), ("a1_t3_ptg", 0.25)]
     if "a1_t3_mg49" in cal and "nc_ans_t3_t05" in cal and "krr_t3_both" in cal:
         blends["mg49_nc_krr_tri"] = [("a1_t3_mg49", 0.4), ("nc_ans_t3_t05", 0.35), ("krr_t3_both", 0.25)]
-    if "a1_t3" in cal and "nc_ans_t3_t05" in cal:
-        blends["a1_nc_ans_eq"] = [("a1_t3", 0.5), ("nc_ans_t3_t05", 0.5)]
-    if "bowen_t3" in cal and "a1_t3" in cal and "nc_ans_t3_t05" in cal:
-        blends["tri_t3_eq"] = [("a1_t3", 1 / 3), ("bowen_t3", 1 / 3), ("nc_ans_t3_t05", 1 / 3)]
+    if "a1_t3" in cal and "nc_ans_t3_t05" in cal and "krr_t3_both" in cal:
+        blends["a1_nc_krr_tri"] = [("a1_t3", 0.4), ("nc_ans_t3_t05", 0.3), ("krr_t3_both", 0.3)]
+    if "nc_ans_t3_t05" in cal and "nc_pow_t3_t05" in cal and "krr_t3_both" in cal:
+        blends["nc2_krr_tri"] = [("nc_ans_t3_t05", 0.35), ("nc_pow_t3_t05", 0.35), ("krr_t3_both", 0.3)]
 
     mice = ("mice1", "mice2")
     modes = ["argmax", "sk_t0.4", "sk_t0.5", "sk_t0.6", "sk_t0.7", "sk_t1.0"]
     preds_oof = {}
     proxy_sc = {bk: {md: {m: {} for m in mice} for md in modes} for bk in blends}
+    ks_sm = [(m, s) for s in sessions for m in mice]
     for bk, pairs in blends.items():
-        for s in sessions:
-            for m in mice:
-                ll = sum(w * cal[nm][m]["oof"][s] for nm, w in pairs) / sum(w for _, w in pairs)
-                for md in modes:
-                    if md == "argmax":
-                        p = ll.argmax(1)
-                    else:
-                        tau = float(md.split("_t")[1])
-                        p = sinkhorn_log(ll, temp=tau, n_iters=40).argmax(1)
-                    preds_oof[(bk, md, m, s)] = p
-                    proxy_sc[bk][md][m][s] = float(O_PROXY[p, all_chars].mean())
+        ll_list = [sum(w * cal[nm][m]["oof"][s] for nm, w in pairs) / sum(w for _, w in pairs) for m, s in ks_sm]
+        for md in modes:
+            ps = decode_t2_multi(ll_list, md)
+            for (m, s), p in zip(ks_sm, ps):
+                preds_oof[(bk, md, m, s)] = p
+                proxy_sc[bk][md][m][s] = float(O_PROXY[p, all_chars].mean())
 
     def pavg(bk, md, ss):
         return float(np.mean([proxy_sc[bk][md][m][s] for m in mice for s in ss]))
