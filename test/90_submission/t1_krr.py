@@ -60,6 +60,7 @@ def extract_features(imgs_gray255: np.ndarray) -> np.ndarray:
     t0 = time.time()
     x = (imgs_gray255.astype(np.float64) / 255.0)
     from scipy.signal import fftconvolve
+    feats = []
     n_ch = 0
     for kind, re, im in make_gabor_kernels():
         # apply along last two dims via fftconvolve with s_mode
@@ -127,7 +128,7 @@ def main():
     perm5 = rng.permutation(N)
     folds5 = np.array_split(perm5, 5)
 
-    lams = [100.0, 300.0, 1000.0, 3000.0, 10000.0]
+    lams = [300.0, 1000.0, 3000.0]
     lam_scores = {lam: [] for lam in lams}
     lam_scores_sk = {lam: [] for lam in lams}
 
@@ -230,9 +231,9 @@ def main():
 
         ll_sessions = []
         agree_b_s, agree_a_s = [], []
-        from pred_sources import sample_ids_order
+        from siclink_core import load_mouse_test_blocks
+        te1 = load_mouse_test_blocks(mouse, "task1", rep_name="rc12", transform="anscombe")
         for s in range(4):
-            sc_mask = np.ones(N, dtype=bool)
             Mw_tr = mu_cf[s] @ W_w
             Yw_tr = Y_all[s] @ W_w
             b_s = ((Mw_tr * Yw_tr).mean(0) / ((Mw_tr * Mw_tr).mean(0) + 1e-6)).astype(np.float32)
@@ -240,8 +241,6 @@ def main():
             mu340 = mu340_all[s]
             Mw340 = a_s[None] + b_s[None] * (mu340 @ W_w)
             # load test task1 session s+1 features (same session s -> session number s+1)
-            from siclink_core import load_mouse_test_blocks
-            te1 = load_mouse_test_blocks(mouse, "task1", rep_name="rc12", transform="anscombe")
             blk = [b for b in te1 if b["session"] == s + 1][0]
             Q20 = blk["ev"].mean(1).reshape(340, -1).astype(np.float32)
             # preprocess Q20 with session z-score? Note Y_all is raw anscombe mean, mu340 in same units -> Q20 same units!

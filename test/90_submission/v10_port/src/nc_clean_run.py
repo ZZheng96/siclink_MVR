@@ -29,7 +29,7 @@ from prod_common import (
 from exp_r9_neuroclip_poc import NeuroCLIPNet, fit_unit_spatial_whitener, make_dual_channel_neural
 from exp_r10_neuroclip_v2_poc import NeuroCLIPPow75Net, train_neuroclip_generic, score_neuroclip_microgaze_multi_gpu
 from v6_cross_mouse import DifferentiableGaborDoG
-from pair_ocf import score_pairs_exact
+from pair_ocf import score_pairs_exact, score_many
 
 OUT_ROOT = Path(r"D:\data\siclink\work\nc_clean")
 A1_ROOT = Path(r"D:\data\siclink\work\lean_run\A1")
@@ -103,49 +103,56 @@ def quick_shift_search(models, raw_1ch, fe_dog, X_q, Aux_q, max_shift: int = 5) 
     return best_sh
 
 
-def get_a1_shift(mouse: str, val_s: int | None, raw_1ch, fe_dog, X_val=None, Aux_val=None) -> tuple[float, float]:
+def get_a1_shift(mouse: str, val_s: int | None) -> tuple[float, float] | None:
+    """Return A1's label-free estimated shift (possibly (0.0, 0.0)), or None if file/field missing."""
     if val_s is None:
         bt = A1_ROOT / mouse / "blind_t2.npz"
         if bt.exists():
-            d = np.load(bt)
-            return float(d["dy5"]), float(d["dx5"])
+            with np.load(bt) as d:
+                if "dy5" in d.files and "dx5" in d.files:
+                    return float(d["dy5"]), float(d["dx5"])
     else:
         fc = A1_ROOT / mouse / f"fold_t2_s{val_s + 1}_cache.npz"
         if fc.exists():
             with np.load(fc) as z:
-                if "dy_v" in z.files:
+                if "dy_v" in z.files and "dx_v" in z.files:
                     return float(z["dy_v"]), float(z["dx_v"])
-    if X_val is not None and Aux_val is not None:
-        # fallback: quick visual-grid search with an already-trained model handled by caller
-        return (0.0, 0.0)
-    return (0.0, 0.0)
+    return None
 
 
-def eval_cv_ll(ll_list: list[np.ndarray], tag: str, t_scale_ref: list[float] | None = None) -> dict:
-    """Strict CV: NLL temperatures fitted on the other fold(s) (LOFO) for T2; mean T for T3."""
-    n_folds = len(ll_list)
-    all_chars = np.arange(ll_list[0].shape[1])
-    ts_self = [float(fit_global_temp_nll(ll, all_chars, device="cuda")) for ll in ll_list]
-    if n_folds >= 2:
-        ts_lofo = [float(np.mean([ts_self[j] for j in range(n_folds) if j != i])) for i in range(n_folds)]
-    else:
-        ts_lofo = ts_self
+def eval_cv_ll_batch(ll_sets: list[tuple[str, list[np.ndarray]]], tag_prefix: str) -> dict:
+    """Strict CV for multiple LL configs, scoring all (config, mode) predictions in ONE score_many batch."""
+    modes = ("argmax", "sk_t0.7", "sk_t1.0", "sk_t1.5", "sk_t2.0")
+    meta = []
+    pair_batch = []
     out = {}
-    for mode in ("argmax", "sk_t0.7", "sk_t1.0", "sk_t1.5", "sk_t2.0"):
-        ps = []
-        for ll, t in zip(ll_list, ts_lofo):
-            z = ll / max(t, 1e-6)
-            if mode == "argmax":
-                ps.append(z.argmax(1))
-            else:
-                tau = float(mode.split("_t")[1])
-                ps.append(sinkhorn_log(z, temp=tau, n_iters=40).argmax(1))
-        pred = np.concatenate(ps, 0)
-        gt = np.tile(all_chars, n_folds)
-        out[mode] = round(float(score_pairs_exact(pred, gt).mean()), 4)
-    out["T_lofo"] = [round(t, 4) for t in ts_lofo]
-    out["T_self_mean"] = round(float(np.mean(ts_self)), 4)
-    print(f"  [CV {tag}] {out}", flush=True)
+    for key, ll_list in ll_sets:
+        n_folds = len(ll_list)
+        all_chars = np.arange(ll_list[0].shape[1])
+        ts_self = [float(fit_global_temp_nll(ll, all_chars, device="cuda")) for ll in ll_list]
+        if n_folds >= 2:
+            ts_lofo = [float(np.mean([ts_self[j] for j in range(n_folds) if j != i])) for i in range(n_folds)]
+        else:
+            ts_lofo = ts_self
+        out[key] = {"T_lofo": [round(t, 4) for t in ts_lofo], "T_self_mean": round(float(np.mean(ts_self)), 4)}
+        for mode in modes:
+            ps = []
+            for ll, t in zip(ll_list, ts_lofo):
+                z = ll / max(t, 1e-6)
+                if mode == "argmax":
+                    ps.append(z.argmax(1))
+                else:
+                    tau = float(mode.split("_t")[1])
+                    ps.append(sinkhorn_log(z, temp=tau, n_iters=40).argmax(1))
+            pred = np.concatenate(ps, 0)
+            gt = np.tile(all_chars, n_folds)
+            pair_batch.append((pred, gt))
+            meta.append((key, mode))
+    scores = score_many(pair_batch)
+    for (key, mode), s in zip(meta, scores):
+        out[key][mode] = round(float(s.mean()), 4)
+    for key, _ in ll_sets:
+        print(f"  [CV {tag_prefix} {key}] {out[key]}", flush=True)
     return out
 
 
@@ -198,8 +205,8 @@ def run_family(family: str, mice: list[str], tasks: list[str], n_loso_seeds: int
                                        seed=seed_off + val_s * 50 + sd * 13 + (0 if mouse == "mice1" else 500))
                     ms.append(mc)
 
-                val_sh = get_a1_shift(mouse, val_s, raw_1ch, fe_dog)
-                if val_sh == (0.0, 0.0):
+                val_sh = get_a1_shift(mouse, val_s)
+                if val_sh is None:
                     val_sh = quick_shift_search(ms[:1], raw_1ch, fe_dog, X_val, Aux_val)
                 print(f"  [T2 LOSO s{val_s+1}] val_sh={val_sh}", flush=True)
                 d_r = score_neuroclip_microgaze_multi_gpu(ms, raw_1ch, fe_dog, X_val, Aux_val, val_sh[0], val_sh[1],
@@ -213,11 +220,10 @@ def run_family(family: str, mice: list[str], tasks: list[str], n_loso_seeds: int
                     mc.cpu()
                 torch.cuda.empty_cache()
 
-            summary["t2"][mouse] = {
-                "mg49_t05": eval_cv_ll(oof_lls_t05, f"{family}_{mouse} mg49_t05"),
-                "mg49_t10": eval_cv_ll(oof_lls_t10, f"{family}_{mouse} mg49_t10"),
-                "tta9": eval_cv_ll(oof_lls_tta, f"{family}_{mouse} tta9"),
-            }
+            summary["t2"][mouse] = eval_cv_ll_batch(
+                [("mg49_t05", oof_lls_t05), ("mg49_t10", oof_lls_t10), ("tta9", oof_lls_tta)],
+                f"{family}_{mouse}",
+            )
 
             # ---- Full-fit models (4 sessions, 4 reps) for blind session5 ----
             Y_full = [preprocess_train_and_test_same_session(ev_r[s], pre_r[s], ev_r[s, :1], pre_r[s, :1])[0].astype(np.float32) for s in range(4)]
@@ -241,8 +247,8 @@ def run_family(family: str, mice: list[str], tasks: list[str], n_loso_seeds: int
             Y_te5 = np.asarray(Y_te5, dtype=np.float32)
             X_te5 = make_dual_channel_neural(Y_te5, W_u_full)
             aux5_z = zscore_session(s5_fine["aux"])[0]
-            sh5 = get_a1_shift(mouse, None, raw_1ch, fe_dog)
-            if sh5 == (0.0, 0.0):
+            sh5 = get_a1_shift(mouse, None)
+            if sh5 is None:
                 sh5 = quick_shift_search(ms_full[:1], raw_1ch, fe_dog, X_te5, aux5_z)
             print(f"  [blind T2] sh5={sh5}", flush=True)
             d5 = score_neuroclip_microgaze_multi_gpu(ms_full, raw_1ch, fe_dog, X_te5, aux5_z, sh5[0], sh5[1],
@@ -289,11 +295,10 @@ def run_family(family: str, mice: list[str], tasks: list[str], n_loso_seeds: int
                 lls3_t05.append(d3["mg49_t05"])
                 lls3_t10.append(d3["mg49_t10"])
                 lls3_tta.append(d3["tta9"])
-            summary["t3"][mouse] = {
-                "mg49_t05": eval_cv_ll(lls3_t05, f"{family}_{mouse} T3 mg49_t05"),
-                "mg49_t10": eval_cv_ll(lls3_t10, f"{family}_{mouse} T3 mg49_t10"),
-                "tta9": eval_cv_ll(lls3_tta, f"{family}_{mouse} T3 tta9"),
-            }
+            summary["t3"][mouse] = eval_cv_ll_batch(
+                [("mg49_t05", lls3_t05), ("mg49_t10", lls3_t10), ("tta9", lls3_tta)],
+                f"{family}_{mouse} T3",
+            )
 
             # Blind T3 using ms3 (trained strictly on train reps 0..2, never touching test trials)
             te3_blocks = load_mouse_test_blocks(mouse, "task3", rep_name="rc12", transform=family)
@@ -327,4 +332,5 @@ if __name__ == "__main__":
     ap.add_argument("--n-full-seeds", type=int, default=3)
     ap.add_argument("--epochs", type=int, default=100)
     args = ap.parse_args()
+    torch.cuda.set_per_process_memory_fraction(0.22, device=0)
     run_family(args.family, args.mice, args.tasks, args.n_loso_seeds, args.n_full_seeds, args.epochs)

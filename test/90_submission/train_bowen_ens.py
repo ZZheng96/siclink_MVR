@@ -95,29 +95,38 @@ def fit_bowen_model(X_imgs: np.ndarray, Y_list: list[np.ndarray], epochs: int, d
     model.eval()
     torch.save({"model": model.cpu(), "nu": nu, "S": S, "depth": depth, "seed": seed}, ckpt_path)
     model.cuda().eval()
+    del X_t, Y_t
+    torch.cuda.empty_cache()
     print(f"  [trained] {ckpt_path.name} in {time.time() - t0:.1f}s", flush=True)
     return model
 
 
 @torch.no_grad()
-def predict_mu(models: list, X_cand_gray: np.ndarray, sess_idx: int | None, tta: bool = True) -> np.ndarray:
+def predict_mu(models: list, X_cand_gray: np.ndarray, sess_idx: int | None, tta: bool = True, bs: int = 256) -> np.ndarray:
     # sess_idx: int for known session index in model, None to average over model's n_sess readouts (zero-shot day)
-    X_t = torch.as_tensor(X_cand_gray, dtype=torch.float32, device="cuda")
+    X_cpu = torch.as_tensor(X_cand_gray, dtype=torch.float32)
+    N = X_cpu.shape[0]
+    out = np.zeros((N, models[0].nu * 5), dtype=np.float32)
     shifts = [(0, 0)] + [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy, dx) != (0, 0)] if tta else [(0, 0)]
-    acc = None
-    cnt = 0
-    for dy, dx in shifts:
-        xs = torch.roll(X_t, (dy, dx), (-2, -1)) if (dy or dx) else X_t
-        for m in models:
-            if sess_idx is None:
-                n_s = m.n_sess
-                mu = sum(m(xs, sess_idx=s) for s in range(n_s)) / n_s
-            else:
-                mu = m(xs, sess_idx=sess_idx)
-            mu_f = mu.flatten(1)
-            acc = mu_f if acc is None else acc + mu_f
-            cnt += 1
-    return (acc / cnt).cpu().numpy().astype(np.float32)
+    for st in range(0, N, bs):
+        xb = X_cpu[st:st + bs].cuda()
+        acc = None
+        cnt = 0
+        for dy, dx in shifts:
+            xs = torch.roll(xb, (dy, dx), (-2, -1)) if (dy or dx) else xb
+            for m in models:
+                if sess_idx is None:
+                    n_s = m.n_sess
+                    mu = sum(m(xs, sess_idx=s) for s in range(n_s)) / n_s
+                else:
+                    mu = m(xs, sess_idx=sess_idx)
+                mu_f = mu.flatten(1)
+                acc = mu_f if acc is None else acc + mu_f
+                cnt += 1
+        out[st:st + bs] = (acc / cnt).cpu().numpy().astype(np.float32)
+    del X_cpu
+    torch.cuda.empty_cache()
+    return out
 
 
 def tta_shifts_9():
@@ -125,19 +134,26 @@ def tta_shifts_9():
 
 
 @torch.no_grad()
-def predict_mu_at_shift(models: list, X_cand_gray: np.ndarray, dy: float, dx: float, sess_idx: int | None, tta9: bool = True) -> np.ndarray:
-    X_t = torch.as_tensor(X_cand_gray, dtype=torch.float32, device="cuda")
+def predict_mu_at_shift(models: list, X_cand_gray: np.ndarray, dy: float, dx: float, sess_idx: int | None, tta9: bool = True, bs: int = 256) -> np.ndarray:
+    X_cpu = torch.as_tensor(X_cand_gray, dtype=torch.float32)
+    N = X_cpu.shape[0]
+    out = np.zeros((N, models[0].nu * 5), dtype=np.float32)
     shs = tta_shifts_9() if tta9 else [(0, 0)]
-    acc = None
-    cnt = 0
-    for oy, ox in shs:
-        xs = torch.roll(X_t, (int(round(dy + oy)), int(round(dx + ox))), (-2, -1)) if (round(dy + oy) or round(dx + ox)) else X_t
-        for m in models:
-            mu = sum(m(xs, sess_idx=s) for s in range(m.n_sess)) / m.n_sess if sess_idx is None else m(xs, sess_idx=sess_idx)
-            f = mu.flatten(1)
-            acc = f if acc is None else acc + f
-            cnt += 1
-    return (acc / cnt).cpu().numpy().astype(np.float32)
+    for st in range(0, N, bs):
+        xb = X_cpu[st:st + bs].cuda()
+        acc = None
+        cnt = 0
+        for oy, ox in shs:
+            xs = torch.roll(xb, (int(round(dy + oy)), int(round(dx + ox))), (-2, -1)) if (round(dy + oy) or round(dx + ox)) else xb
+            for m in models:
+                mu = sum(m(xs, sess_idx=s) for s in range(m.n_sess)) / m.n_sess if sess_idx is None else m(xs, sess_idx=sess_idx)
+                f = mu.flatten(1)
+                acc = f if acc is None else acc + f
+                cnt += 1
+        out[st:st + bs] = (acc / cnt).cpu().numpy().astype(np.float32)
+    del X_cpu
+    torch.cuda.empty_cache()
+    return out
 
 
 def score_cv_modes(lls: list[np.ndarray], gt_idx_list: list[np.ndarray], bin_pics01: np.ndarray, O_proxy: np.ndarray | None) -> dict:
@@ -178,6 +194,7 @@ def main():
     ap.add_argument("--mice", nargs="+", default=["mice1", "mice2"])
     args = ap.parse_args()
     torch.set_grad_enabled(True)
+    torch.cuda.set_per_process_memory_fraction(0.15, device=0)
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
 
     pics = np.load(ROOT / "data/siclink-mouse-visual-reconstruction-bci-challenge/siclink_chinese_character_decoding_dataset/train/pictures.npz")["images"]
