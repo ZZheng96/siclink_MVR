@@ -60,7 +60,7 @@ def main():
         ev_raw, pre_raw, _ = load_mouse_train_tensors(mouse, "rc12", "anscombe")
         ev_raw = np.asarray(ev_raw, dtype=np.float32)
         pre_raw = np.asarray(pre_raw, dtype=np.float32)
-        D = ev_raw.shape[2] * ev_raw.shape[3]
+        D = ev_raw.shape[-2] * ev_raw.shape[-1]
 
         ck3 = torch.load(mdir / "t3_cal_seed_0.pt", map_location="cpu", weights_only=False)
         m3 = ck3["model"].to(device).eval()
