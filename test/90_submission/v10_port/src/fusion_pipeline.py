@@ -79,8 +79,9 @@ def load_t2_sources() -> dict:
             out[name] = rec
 
     def _a1_blind(m, key):
+        pf_norm = AFIX / f"blind_t2_fix_{m}_norm.npz"
         pf = AFIX / f"blind_t2_fix_{m}.npz"
-        p = pf if pf.exists() else (A1 / m / "blind_t2.npz")
+        p = pf_norm if pf_norm.exists() else (pf if pf.exists() else (A1 / m / "blind_t2.npz"))
         with np.load(p) as z:
             return z[key], z["sample_ids"]
 

@@ -4,7 +4,7 @@ Run AFTER rescore_a1_fix.py has completely finished (so it cannot overwrite resc
 Uses identical LOFO/calibrator structure to lean_train_run.py (folds s=2,3 of t2_loso_seed_0_s{3,4}.pt),
 with convex session-weight average E_src*sh_w / sum(sh_w) in BOTH fold calibration and blind inference
 (so Y_emp has unit-sum template scaling and matches OOF's empirical-template contribution).
-Writes atomically to work/a1_fix/blind_t2_fix_mice2.npz.
+Writes atomically to work/a1_fix/blind_t2_fix_mice2_norm.npz (separate filename from rescore_a1_fix.py outputs -> zero write race; fusion_pipeline prefers _norm.npz when present).
 """
 from __future__ import annotations
 
@@ -121,11 +121,11 @@ def main():
     ll5_std = sc_b.score_ll(Y_m5, Mu5, V_query=V5, n_trials=4.0, kappa=0.30) / T_opt_b
     ll5_ptg = sum(sc_b.score_ll(Y_te5[:, k], Mu5, V_query=V5, n_trials=1.0, kappa=0.30, gain_sigma=0.20) for k in range(4)) / T_opt_b
 
-    tmp = OUT / f"blind_t2_fix_{mouse}_writing.npz"
+    tmp = OUT / f"blind_t2_fix_{mouse}_norm_writing.npz"
     np.savez(tmp, ll_std=ll5_std.astype(np.float32), ll_ptg=ll5_ptg.astype(np.float32),
              sample_ids=sids5, dy5=np.array(dy5), dx5=np.array(dx5))
-    os.replace(tmp, OUT / f"blind_t2_fix_{mouse}.npz")
-    print(f"[m2 fix norm] saved blind_t2_fix_mice2.npz sh_w5={np.round(sh_w5, 3).tolist()} T_opt_b={T_opt_b:.3f} ll_std={ll5_std.std():.3f} in {time.time() - t0:.1f}s", flush=True)
+    os.replace(tmp, OUT / f"blind_t2_fix_{mouse}_norm.npz")
+    print(f"[m2 fix norm] saved blind_t2_fix_mice2_norm.npz sh_w5={np.round(sh_w5, 3).tolist()} T_opt_b={T_opt_b:.3f} ll_std={ll5_std.std():.3f} in {time.time() - t0:.1f}s", flush=True)
     print("M2 BLIND T2 NORM FIX DONE", flush=True)
 
 
