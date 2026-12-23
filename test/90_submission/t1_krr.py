@@ -131,7 +131,7 @@ def main():
     perm5 = rng.permutation(N)
     folds5 = np.array_split(perm5, 5)
 
-    lams = [300.0, 1000.0, 3000.0]
+    lams = [1000.0, 3000.0, 10000.0, 30000.0]
     lam_scores = {lam: [] for lam in lams}
     lam_scores_sk = {lam: [] for lam in lams}
 

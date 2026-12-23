@@ -366,7 +366,7 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
     for other in avail:
         if other == base:
             continue
-        for w in (0.4, 0.6, 0.75):
+        for w in (0.4, 0.6, 0.68, 0.75, 0.85):
             blends[f"{base}_{w}_{other}"] = [(base, w), (other, 1 - w)]
     if "a1_t3" in cal and "nc_ans_t3_t05" in cal:
         blends["a1_nc_ans_eq"] = [("a1_t3", 0.5), ("nc_ans_t3_t05", 0.5)]
@@ -480,7 +480,8 @@ def run_t1_fuse(report: dict) -> dict:
                 for w in (0.3, 0.5, 0.7):
                     combos[f"bow_{w}_krr"] = w * mats_norm["bow"] + (1 - w) * mats_norm["krr"]
             for cname, mat in combos.items():
-                for tau in (0.5, 1.0, 2.0):
+                block_cands[(m, s, cname, "argmax")] = mat.argmax(1)
+                for tau in (0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0):
                     p = sinkhorn_log(mat, temp=tau, n_iters=40).argmax(1)
                     block_cands[(m, s, cname, f"sk{tau}")] = p
                 r, c = linear_sum_assignment(-mat)
