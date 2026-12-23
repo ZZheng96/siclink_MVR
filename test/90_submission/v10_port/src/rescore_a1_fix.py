@@ -90,8 +90,10 @@ def main():
             pred_al = predict_stn_tta([ml], raw_1ch_bin, gabor_mod, dy_v, dx_v, sess_idx=None, tta=True, device=device)
             E_src = np.stack([Y_tr_list[i].mean(1) for i in range(len(tr_ss))], axis=-1)
             sh_w = np.exp(-0.5 * ((sh_tr[:, 0] - dy_v) ** 2 + (sh_tr[:, 1] - dx_v) ** 2) / (2.5 ** 2)).astype(np.float32)
+            sh_w /= max(sh_w.sum(), 1e-12)
             Y_emp_prox = (E_src * sh_w[None, None, None, :]).sum(-1).reshape(N, D).astype(np.float32)
             folds_t2[val_s] = dict(res=res_2, pred=pred_al, Y_val_mean=Y_m, Y_emp_tr=Y_emp_prox, Y_val_trials=Y_val_tr)
+            print(f"  [folds_t2 {mouse} val_s={val_s}] dy,dx=({dy_v:.2f},{dx_v:.2f}) sh_w={np.round(sh_w, 3).tolist()}", flush=True)
             del ml, sc_tmp
             torch.cuda.empty_cache()
 

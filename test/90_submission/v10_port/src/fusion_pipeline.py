@@ -194,7 +194,7 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
     if "a1_em4" in cal and "a1_std" in cal:
         reg("a1std_em4_half", [("a1_std", 0.5), ("a1_em4", 0.5)])
     # Diverse family pool for cross-family blends (prefer one strong representative per family)
-    div_pool = [k for k in (base_a1, "nc_ans_t05", "nc_pow_t05", "bowen", "krr_both", "a1_ptg") if k in cal]
+    div_pool = [k for k in (base_a1, "nc_ans_t05", "nc_ans_t10", "nc_pow_t05", "bowen", "krr_both", "a1_ptg") if k in cal]
     # 2-way blends of base_a1 with every other available diverse source
     for other in div_pool:
         if other == base_a1:
@@ -205,6 +205,8 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
     extra_pairs = [
         ("nc_ans_t05", "nc_pow_t05"),
         ("nc_ans_t05", "krr_both"),
+        ("nc_ans_t10", "krr_both"),
+        ("nc_ans_t05", "a1_ptg"),
         ("nc_ans_t05", "bowen"),
         ("krr_both", "bowen"),
         ("a1_em4", "nc_ans_t05"),
@@ -217,6 +219,8 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
     tri_specs = [
         (("a1_std", "nc_ans_t05", "nc_pow_t05"), "tri_a1_ans_pow"),
         (("a1_std", "nc_ans_t05", "krr_both"), "tri_a1_ans_krr"),
+        (("a1_std", "nc_ans_t10", "krr_both"), "tri_a1_ans10_krr"),
+        (("a1_std", "nc_ans_t05", "a1_ptg"), "tri_a1_ans_ptg"),
         (("nc_ans_t05", "nc_pow_t05", "krr_both"), "tri_ans_pow_krr"),
         (("a1_std", "nc_ans_t05", "bowen"), "tri_a1_ans_bow"),
         (("a1_std", "krr_both", "bowen"), "tri_a1_krr_bow"),
@@ -227,7 +231,7 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
     if "nc_ans_t05" in cal and "nc_pow_t05" in cal and "bowen" in cal:
         reg("nc2_bowen", [("nc_ans_t05", 0.375), ("nc_pow_t05", 0.375), ("bowen", 0.25)])
 
-    modes = ["argmax", "sk_t0.8", "sk_t1.0", "sk_t1.3", "sk_t2.0", "hung_ll", "hung_sk0.8"]
+    modes = ["argmax", "sk_t0.6", "sk_t0.7", "sk_t0.8", "sk_t1.0", "sk_t1.3", "hung_ll"]
     keys = list(blends.keys())
     gt = np.arange(2748)
     # Precompute decoded OOF predictions once per (blend, mode, mouse, fold); score fast proxy everywhere
@@ -387,9 +391,10 @@ def load_t3_sources() -> dict:
               lambda m, s: np.load(BOW / m / f"oof_T3_s{s}.npy"),
               lambda m, s: (np.load(BOW / m / f"blind_t3_s{s}.npz")["ll"], np.load(BOW / m / f"blind_t3_s{s}.npz")["sample_ids"]))
     for fam, tag in (("anscombe", "nc_ans_t3"), ("pow75", "nc_pow_t3")):
-        add_per_s(f"{tag}_t05",
-                  lambda m, s, fam=fam: np.load(NC / fam / m / f"oof_T3_s{s}_nc.npz")["ll_t05"],
-                  lambda m, s, fam=fam: (np.load(NC / fam / m / f"blind_T3_s{s}_nc.npz")["ll_t05"], np.load(NC / fam / m / f"blind_T3_s{s}_nc.npz")["sample_ids"]))
+        for key, nm in (("ll_t05", "t05"), ("ll_t10", "t10")):
+            add_per_s(f"{tag}_{nm}",
+                      lambda m, s, fam=fam, key=key: np.load(NC / fam / m / f"oof_T3_s{s}_nc.npz")[key],
+                      lambda m, s, fam=fam, key=key: (np.load(NC / fam / m / f"blind_T3_s{s}_nc.npz")[key], np.load(NC / fam / m / f"blind_T3_s{s}_nc.npz")["sample_ids"]))
     add_per_s("a1_t3_mg49",
               lambda m, s: np.load(AFIX / f"oof_T3_mg49_s{s}_{m}.npy"),
               lambda m, s: (np.load(AFIX / f"blind_T3_mg49_s{s}_{m}.npz")["ll"], np.load(AFIX / f"blind_T3_mg49_s{s}_{m}.npz")["sample_ids"]))
@@ -437,17 +442,21 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
     for other in avail:
         if other == base:
             continue
-        for w in (0.5, 0.65, 0.8):
+        for w in (0.4, 0.55, 0.7, 0.85):
             blends[f"{base}_{w}_{other}"] = [(base, w), (other, 1 - w)]
     if "a1_t3_mg49" in cal and "a1_t3" in cal and "krr_t3_both" in cal:
         blends["mg49_a1_krr_tri"] = [("a1_t3_mg49", 0.5), ("a1_t3", 0.25), ("krr_t3_both", 0.25)]
+    if "a1_t3_mg49" in cal and "krr_t3_both" in cal and "a1_t3_ptg" in cal:
+        blends["mg49_krr_ptg_tri"] = [("a1_t3_mg49", 0.5), ("krr_t3_both", 0.25), ("a1_t3_ptg", 0.25)]
+    if "a1_t3_mg49" in cal and "nc_ans_t3_t05" in cal and "krr_t3_both" in cal:
+        blends["mg49_nc_krr_tri"] = [("a1_t3_mg49", 0.4), ("nc_ans_t3_t05", 0.35), ("krr_t3_both", 0.25)]
     if "a1_t3" in cal and "nc_ans_t3_t05" in cal:
         blends["a1_nc_ans_eq"] = [("a1_t3", 0.5), ("nc_ans_t3_t05", 0.5)]
     if "bowen_t3" in cal and "a1_t3" in cal and "nc_ans_t3_t05" in cal:
         blends["tri_t3_eq"] = [("a1_t3", 1 / 3), ("bowen_t3", 1 / 3), ("nc_ans_t3_t05", 1 / 3)]
 
     mice = ("mice1", "mice2")
-    modes = ["argmax", "sk_t0.5", "sk_t0.7", "sk_t1.0", "sk_t1.3"]
+    modes = ["argmax", "sk_t0.4", "sk_t0.5", "sk_t0.6", "sk_t0.7", "sk_t1.0"]
     preds_oof = {}
     proxy_sc = {bk: {md: {m: {} for m in mice} for md in modes} for bk in blends}
     for bk, pairs in blends.items():
@@ -619,12 +628,13 @@ def run_t1_fuse(report: dict) -> dict:
     bpx, _, _ = load_bowen()
     apx, _, _ = load_alex()
     mice = ("mice1", "mice2")
-    modes = ["argmax", "hung", "sk_0.5", "sk_0.7", "sk_1.0"]
+    modes = ["argmax", "hung", "sk_0.5", "sk_0.7", "sk_1.0", "sk_1.3"]
 
     t1a1_path = T1A1 / "t1_a1_ll.npz"
     krr_p = Path(r"D:\data\siclink\work\t1_krr\t1_krr_ll.npz")
 
     src_oof, src_blind, src_sids_blind = {}, {}, {}
+    per_mode_single = {}
     if t1a1_path.exists():
         print(f"Loading T1 A1 clean OOS LLs from {t1a1_path}", flush=True)
         t1a1 = np.load(t1a1_path)
@@ -705,8 +715,11 @@ def run_t1_fuse(report: dict) -> dict:
         # Fixed pre-registered baselines for context (CV only)
         baseline_cv = {
             "single_t1_a1_hung": round(cavg("single_t1_a1", "hung", mice), 4),
+            "single_t1_a1_sk_1.0": round(cavg("single_t1_a1", "sk_1.0", mice), 4),
             "single_t1_krr_hung": round(cavg("single_t1_krr", "hung", mice), 4),
         }
+        for nm_b in ("single_t1_a1", "single_t1_krr", "t1a1_0.5_krr", "t1a1_0.7_krr"):
+            per_mode_single[nm_b] = {md: round(cavg(nm_b, md, mice), 4) for md in modes}
 
         pred_by_sid = {}
         for m in mice:
@@ -801,6 +814,7 @@ def run_t1_fuse(report: dict) -> dict:
             },
             "leave_one_fold_out_selection_mean": round(float(np.mean(lobo_sc)), 4) if lobo_sc else None,
             "pre_registered_baselines": baseline_cv,
+            "per_mode_singles": per_mode_single,
         },
         "external_reference_agreement_diagnostic_only": {
             "bowen_agree": round(float(np.mean(ab_per_b)), 4),
@@ -818,10 +832,11 @@ def main():
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    report = {"independent": True, "description": "Independently trained models from official spikes: A1 SessionSTN (+EM), NeuroCLIP (contrastive), BowenEncoder (clean-room forward CNN), Gabor KRR forward linear encoder. Binary train glyphs for T2/T3, pool340 binary glyphs for T1."}
+    report = {"independent": True, "description": "Independently trained models from official spikes only: SessionSTN A1 forward encoders, NeuroCLIP contrastive encoders, Gabor+pixel ridge linear encoders, T1 SessionSTN and T1 Gabor-KRR trained strictly excluding the 340 OOS CV characters. All weights/modes selected by exact official OCF on GT CV only (external predictions never used). Binary train glyphs for T2/T3, pool340 binary glyphs for T1.", "sources_loaded": {}}
 
     print("================ T2 FUSION ================", flush=True)
     t2_sources = load_t2_sources()
+    report["sources_loaded"]["t2"] = list(t2_sources.keys())
     print("Loaded T2 sources:", list(t2_sources.keys()), flush=True)
     t2_cal = calibrate_sources_ll(t2_sources)
     t2_pred_idx, t2_sids = run_t2_cv_and_predict(t2_cal, out_dir, report)
@@ -833,6 +848,7 @@ def main():
 
     print("\n================ T3 FUSION ================", flush=True)
     t3_src = load_t3_sources()
+    report["sources_loaded"]["t3"] = list(t3_src.keys())
     print("Loaded T3 sources:", list(t3_src.keys()), flush=True)
     t3_pred_by_sid = run_t3_cv_and_predict(t3_src, out_dir, report)
 
