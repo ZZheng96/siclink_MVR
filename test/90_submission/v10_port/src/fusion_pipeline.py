@@ -688,19 +688,28 @@ def run_t1_fuse(report: dict) -> dict:
     per_mode_single = {}
     if t1a1_path.exists():
         print(f"Loading T1 A1 clean OOS LLs from {t1a1_path}", flush=True)
-        t1a1 = np.load(t1a1_path)
+        t1a1_files = {"t1_a1": np.load(t1a1_path)}
+        t1a1_s1_p = T1A1.parent / "t1_a1_cal_s1" / "t1_a1_ll.npz"
+        if t1a1_s1_p.exists():
+            t1a1_files["t1_a1_s1"] = np.load(t1a1_s1_p)
+            print(f"Loading 2nd-seed T1 A1 clean OOS LLs from {t1a1_s1_p}", flush=True)
+        t1a1 = t1a1_files["t1_a1"]
         unseen_idx = t1a1["unseen_idx"].astype(np.int64)
         seen_idx = t1a1["seen_idx"].astype(np.int64)
+        for nm_k, zf in t1a1_files.items():
+            assert np.array_equal(zf["unseen_idx"].astype(np.int64), unseen_idx), f"unseen_idx mismatch in {nm_k}"
         krr_u = _compute_krr_oof_on_unseen(unseen_idx, seen_idx, mice)
         t1krr_file = np.load(krr_p)
 
-        oof_raw = {"t1_a1": {}, "t1_krr": {}}
+        src_names = list(t1a1_files.keys()) + ["t1_krr"]
+        oof_raw = {nm: {} for nm in src_names}
         for s in range(1, 5):
-            oof_raw["t1_a1"][s] = {m: t1a1[f"oof_ll_s_{m}"][s - 1].astype(np.float32) for m in mice}
+            for nm, zf in t1a1_files.items():
+                oof_raw[nm][s] = {m: zf[f"oof_ll_s_{m}"][s - 1].astype(np.float32) for m in mice}
             oof_raw["t1_krr"][s] = {m: krr_u[f"oof_krr_{m}_s{s}"].astype(np.float32) for m in mice}
 
         cal_z = {"oof": {}, "blind": {}}
-        for nm in ("t1_a1", "t1_krr"):
+        for nm in src_names:
             cal_z["oof"][nm] = {m: {} for m in mice}
             cal_z["blind"][nm] = {m: {} for m in mice}
             for m in mice:
@@ -712,9 +721,9 @@ def run_t1_fuse(report: dict) -> dict:
                     cal_z["oof"][nm][m][s] = oof_cal[s]
                 oof_post_std = float(np.mean([np.std(oof_cal[s]) for s in range(1, 5)]))
                 for s in range(1, 5):
-                    if nm == "t1_a1":
-                        bll = t1a1[f"blind_ll_{m}_s{s}"].astype(np.float32)
-                        bsids = t1a1[f"blind_sids_{m}_s{s}"].astype(str)
+                    if nm in t1a1_files:
+                        bll = t1a1_files[nm][f"blind_ll_{m}_s{s}"].astype(np.float32)
+                        bsids = t1a1_files[nm][f"blind_sids_{m}_s{s}"].astype(str)
                     else:
                         bll = t1krr_file[f"ll_m_{m}_s{s}"].astype(np.float32)
                         bsids = t1krr_file[f"sids_{m}_s{s}"].astype(str)
@@ -732,6 +741,14 @@ def run_t1_fuse(report: dict) -> dict:
             "t1a1_0.85_krr": {"t1_a1": 0.85, "t1_krr": 0.15},
             "t1a1_0.95_krr": {"t1_a1": 0.95, "t1_krr": 0.05},
         }
+        if "t1_a1_s1" in t1a1_files:
+            blends.update({
+                "single_t1_a1_s1": {"t1_a1_s1": 1.0},
+                "t1a1ens_1.0": {"t1_a1": 0.5, "t1_a1_s1": 0.5},
+                "t1a1ens_0.85_krr": {"t1_a1": 0.425, "t1_a1_s1": 0.425, "t1_krr": 0.15},
+                "t1a1ens_0.7_krr": {"t1_a1": 0.35, "t1_a1_s1": 0.35, "t1_krr": 0.3},
+                "t1a1ens_0.55_krr": {"t1_a1": 0.275, "t1_a1_s1": 0.275, "t1_krr": 0.45},
+            })
         blend_oof = {}
         for bk, wmap in blends.items():
             for m in mice:
@@ -769,7 +786,7 @@ def run_t1_fuse(report: dict) -> dict:
             "single_t1_a1_sk_1.0": round(cavg("single_t1_a1", "sk_1.0", mice), 4),
             "single_t1_krr_hung": round(cavg("single_t1_krr", "hung", mice), 4),
         }
-        for nm_b in ("single_t1_a1", "single_t1_krr", "t1a1_0.5_krr", "t1a1_0.7_krr"):
+        for nm_b in list(blends.keys()):
             per_mode_single[nm_b] = {md: round(cavg(nm_b, md, mice), 4) for md in modes}
 
         pred_by_sid = {}

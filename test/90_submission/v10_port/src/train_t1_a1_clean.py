@@ -38,6 +38,15 @@ POOL_NPZ = Path(r"D:\WORK\siclink\test\90_submission\pool340_bowen.npz")
 
 
 def main():
+    global OUT_ROOT
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out-root", default=str(OUT_ROOT))
+    ap.add_argument("--seed-offset", type=int, default=0)
+    ap.add_argument("--init-from", default=None, help="Optional directory containing cached per-mouse init_t1.npy to reuse")
+    args = ap.parse_args()
+    OUT_ROOT = Path(args.out_root)
+    seed_off = args.seed_offset
     device = "cuda:0"
     torch.cuda.set_per_process_memory_fraction(0.16, device=device)
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
@@ -86,12 +95,17 @@ def main():
         su_mask_t1 = detect_train_sess_unit_mask([ev_raw[s, seen_idx] for s in range(4)], ratio_thresh=4.0)
 
         init_p = mdir / "init_t1.npy"
+        init_src = Path(args.init_from) / mouse / "init_t1.npy" if args.init_from else None
         if init_p.exists():
             init_t1 = np.load(init_p)
             print(f"  [cache] init_t1 {np.round(init_t1, 2).tolist()}", flush=True)
+        elif init_src is not None and init_src.exists():
+            init_t1 = np.load(init_src)
+            np.save(init_p, init_t1)
+            print(f"  [reused init_from] init_t1 {np.round(init_t1, 2).tolist()}", flush=True)
         else:
             t0 = time.time()
-            init_t1 = estimate_train_v1_shifts(img_9ch, Y_t1_list, seen_idx, W_t1, U, B, su_mask_t1, device=device, seed=5200)
+            init_t1 = estimate_train_v1_shifts(img_9ch, Y_t1_list, seen_idx, W_t1, U, B, su_mask_t1, device=device, seed=5200 + seed_off)
             np.save(init_p, init_t1)
             print(f"  [init_t1 computed in {time.time() - t0:.1f}s] {np.round(init_t1, 2).tolist()}", flush=True)
 
@@ -106,7 +120,7 @@ def main():
             m, sh = train_session_stn_v1pro(
                 raw_1ch, Y_t1_list, seen_idx, W_t1, init_t1, U, B, su_mask_t1, gabor_mod,
                 temp_rank=6, per_unit_temp=True, dilated_res=True,
-                epochs=85, batch_size=64, lr=3e-3, seed=6100 if mouse == "mice1" else 6113, device=device,
+                epochs=85, batch_size=64, lr=3e-3, seed=(6100 if mouse == "mice1" else 6113) + seed_off, device=device,
             )
             torch.save({"model": m.cpu(), "sh": sh}, ck_p)
             m = m.to(device).eval()
