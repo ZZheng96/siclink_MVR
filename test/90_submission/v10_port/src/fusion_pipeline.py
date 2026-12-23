@@ -38,7 +38,11 @@ NC = Path(r"D:\data\siclink\work\nc_clean")
 
 PICS = np.load(DATA / "train/pictures.npz")["images"]
 BIN_TR_U8 = ((PICS >= 128).astype(np.uint8)) * 255
-POOL = np.load(ROOT / "test/90_submission/pool340_bowen.npz")
+POOL_NPZ_PATH = ROOT / "test/90_submission/pool340_bowen.npz"
+if not POOL_NPZ_PATH.exists():
+    import subprocess
+    subprocess.run([sys.executable, "-B", str(ROOT / "test/90_submission/build_pool340_bowen.py")], check=True)
+POOL = np.load(POOL_NPZ_PATH)
 BIN340_U8 = POOL["bin340"].astype(np.uint8)
 
 

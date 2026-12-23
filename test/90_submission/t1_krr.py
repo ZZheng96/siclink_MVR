@@ -84,6 +84,9 @@ def get_features():
         with np.load(cache) as z:
             return z["F_tr"], z["F_340"], z["gray340"], z["bin340"]
     pics = np.load(ROOT / "data/siclink-mouse-visual-reconstruction-bci-challenge/siclink_chinese_character_decoding_dataset/train/pictures.npz")["images"]
+    if not POOL_NPZ.exists():
+        import subprocess
+        subprocess.run([sys.executable, "-B", str(ROOT / "test/90_submission/build_pool340_bowen.py")], check=True)
     pool = np.load(POOL_NPZ)
     F_tr = extract_features(pics)
     F_340 = extract_features(pool["gray340"])
