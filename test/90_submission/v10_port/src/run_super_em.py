@@ -166,17 +166,27 @@ def run_t2_em(mouse: str, lean_dir: Path, out_dir: Path):
             em_lls_by_rd.setdefault(rd, []).append(ll_cur)
         print(f"  [{mouse} fold s{val_s+1}] EM 5 rounds finished in {time.time()-t_start:.1f}s", flush=True)
 
+    out_dir.mkdir(parents=True, exist_ok=True)
+    np.savez(out_dir / f"cv_t2_em_ll_{mouse}.npz", **{f"ll_rd{rd}": np.stack(lls, 0).astype(np.float32) for rd, lls in em_lls_by_rd.items()})
+    from pair_ocf import score_pairs_exact
+    from siclink_core import CalibratedWhitenedScorer as _CWS
     cv_results = {}
     for rd, lls in sorted(em_lls_by_rd.items()):
-        temps = []
-        for val_s, ll in zip(t2_folds, lls):
-            # match fold's base NLL temperature
-            t = fit_global_temp_nll(ll, np.arange(N), device=device) if rd > 0 else base_t[t2_folds.index(val_s)]
-            temps.append(t)
-        cv_results[f"round_{rd}"] = score_modes(lls, temps, bin_pics, O_proxy)
-        print(f"[CV EM round {rd} {mouse}] {cv_results[f'round_{rd}']}", flush=True)
-
-    out_dir.mkdir(parents=True, exist_ok=True)
+        res_rd = {}
+        for mname, tau in (("argmax", 0.0), ("sk_t0.8", 0.8), ("sk_t1.0", 1.0), ("sk_t1.5", 1.5)):
+            ps = []
+            for ll in lls:
+                t = float(fit_global_temp_nll(ll, np.arange(N), device=device))
+                z = ll / max(t, 1e-6)
+                if mname == "argmax":
+                    ps.append(z.argmax(1))
+                else:
+                    ps.append(sinkhorn_log(z, temp=tau, n_iters=40).argmax(1))
+            pred = np.concatenate(ps, 0)
+            gt = np.tile(np.arange(N), len(lls))
+            res_rd[mname] = round(float(score_pairs_exact(pred, gt).mean()), 4)
+        cv_results[f"round_{rd}"] = res_rd
+        print(f"[CV EM exact round {rd} {mouse}] {res_rd}", flush=True)
     (out_dir / f"em_cv_{mouse}.json").write_text(json.dumps(cv_results, indent=2), encoding="utf-8")
 
     # Blind session5: run full 5 rounds (and also record intermediate rounds so fusion can pick best CV round!)
@@ -202,7 +212,7 @@ def run_t2_em(mouse: str, lean_dir: Path, out_dir: Path):
     Y_m5 = Y_te5.mean(1)
     V5 = sc_b.estimate_trial_var_from_block(Y_te5.reshape(N, 4, D))
     isd5 = 1.0 / np.sqrt(np.maximum(V5 / 4.0, 1e-5))
-    dy5, dx5, _ = find_day_shift_v5([full_m], raw_1ch, gabor_mod, Y_m5, sc_b.W, isd5, b_cal=None, max_shift=7, device=device)[:3]
+    dy5, dx5, _ = find_day_shift_v5([full_m], raw_1ch, gabor_mod, Y_m5, sc_b.W, isd5, b_cal=None, max_shift=7, n_null=3, device=device)[:3]
     # fallback to training's detected shift if gated to 0
     bt_path = lean_dir / mouse / "blind_t2.npz"
     if bt_path.exists():

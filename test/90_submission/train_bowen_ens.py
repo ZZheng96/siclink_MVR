@@ -16,7 +16,7 @@ from scipy.optimize import linear_sum_assignment
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "v10_port" / "src"))
 from siclink_core import CalibratedWhitenedScorer, sinkhorn_log
-from ocf_helper import exact_ocf
+from pair_ocf import score_pairs_exact, score_many
 from bowen_forward import BowenEncoder, load_mouse_features, ROOT
 
 OUT_ROOT = Path(r"D:\data\siclink\work\bowen_ens")
@@ -143,6 +143,7 @@ def predict_mu_at_shift(models: list, X_cand_gray: np.ndarray, dy: float, dx: fl
 def score_cv_modes(lls: list[np.ndarray], gt_idx_list: list[np.ndarray], bin_pics01: np.ndarray, O_proxy: np.ndarray | None) -> dict:
     modes = ("argmax", "sk_t1.0", "sk_t2.0", "hung_ll", "hung_sk1.0", "mbr")
     out = {}
+    all_modes_pairs = []
     for mode in modes:
         ps = []
         for ll, gt in zip(lls, gt_idx_list):
@@ -159,14 +160,15 @@ def score_cv_modes(lls: list[np.ndarray], gt_idx_list: list[np.ndarray], bin_pic
                 r, c = linear_sum_assignment(-P)
                 p = np.empty(len(r), dtype=int); p[r] = c
             else:
-                # full Hungarian on posterior for exact 1-to-1 assignment too
                 P = sinkhorn_log(ll, temp=1.5, n_iters=40)
                 r, c = linear_sum_assignment(-P)
                 p = np.empty(len(r), dtype=int); p[r] = c
             ps.append(p)
         pc = np.concatenate(ps, 0)
         gc = np.concatenate(gt_idx_list, 0)
-        s = exact_ocf(bin_pics01[pc], bin_pics01[gc])
+        all_modes_pairs.append((pc, gc))
+    all_sc = score_many(all_modes_pairs)
+    for mode, s in zip(modes, all_sc):
         out[mode] = round(float(s.mean()), 4)
     return out
 

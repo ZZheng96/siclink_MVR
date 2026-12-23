@@ -40,6 +40,7 @@ from stn_v5 import (
 )
 from session_adapt import detect_train_sess_unit_mask
 from ocf_helper import exact_ocf
+from pair_ocf import score_pairs_exact
 
 VIEWS = {
     "A1": dict(rep="rc12", tf="anscombe", gabor_scales=2, temp_rank=6, per_unit_temp=True, dilated_res=True, epochs=55, batch_size=128),
@@ -102,12 +103,12 @@ def eval_rules_exact(ll_list: list[np.ndarray], gt_list: list[np.ndarray], bin_p
             preds.append(p)
         pred_cat = np.concatenate(preds, 0)
         gt_cat = np.concatenate(gt_list, 0)
-        s = exact_ocf(bin_pics[pred_cat], bin_pics[gt_cat])
+        s = score_pairs_exact(pred_cat, gt_cat)
         res[mode] = round(float(s.mean()), 4)
     return res
 
 
-def run_view(vname: str, out_root: Path):
+def run_view(vname: str, out_root: Path, mice: tuple = ("mice1", "mice2")):
     vcfg = VIEWS[vname]
     pics, bin_pics = load_train_pictures()
     bin_pics = np.asarray(bin_pics, dtype=np.float32)
@@ -121,7 +122,7 @@ def run_view(vname: str, out_root: Path):
     N = len(bin_pics)
     summary = {"view": vname, "cv_t2": {}, "cv_t3": {}}
 
-    for mouse in ("mice1", "mice2"):
+    for mouse in mice:
         t_mouse = time.time()
         print(f"\n================ {vname} / {mouse} ================", flush=True)
         mdir = out_dir / mouse
@@ -152,6 +153,12 @@ def run_view(vname: str, out_root: Path):
         t2_folds = [2, 3]
         folds_t2 = {}
         for val_s in t2_folds:
+            fcache = mdir / f"fold_t2_s{val_s + 1}_cache.npz"
+            if fcache.exists():
+                with np.load(fcache) as zf:
+                    folds_t2[val_s] = {k: zf[k] for k in zf.files}
+                print(f"  [fold cache] {fcache.name}", flush=True)
+                continue
             tr_ss = [s for s in range(4) if s != val_s]
             Y_tr_list, Y_val_2 = preprocess_train_and_test_cross_day(
                 [ev_raw[s] for s in tr_ss], [pre_raw[s] for s in tr_ss], ev_raw[val_s], pre_raw[val_s]
@@ -168,12 +175,14 @@ def run_view(vname: str, out_root: Path):
             sc_tmp = CalibratedWhitenedScorer(alpha=0.45).fit_basis(res_2, predict_stn_tta([m], raw_1ch, gabor_mod, sh_tr[0][0], sh_tr[0][1], sess_idx=0, tta=False))
             V_tmp = sc_tmp.estimate_trial_var_from_block(Y_val_tr)
             inv_std_tmp = 1.0 / np.sqrt(np.maximum(V_tmp / 4.0, 1e-5))
-            dy_v, dx_v, _ = find_day_shift_v5([m], raw_1ch, gabor_mod, Y_m, sc_tmp.W, inv_std_tmp, b_cal=None, max_shift=7, device=device)[:3]
+            dy_v, dx_v, _ = find_day_shift_v5([m], raw_1ch, gabor_mod, Y_m, sc_tmp.W, inv_std_tmp, b_cal=None, max_shift=7, n_null=3, device=device)[:3]
+            print(f"  [T2 LOSO s{val_s + 1}] found shift=({dy_v:.2f}, {dx_v:.2f})", flush=True)
             pred_al = predict_stn_tta([m], raw_1ch, gabor_mod, dy_v, dx_v, sess_idx=None, tta=True)
             E_src = np.stack([Y_tr_list[i].mean(1) for i in range(len(tr_ss))], axis=-1)
             sh_w = np.exp(-0.5 * ((sh_tr[:, 0] - dy_v) ** 2 + (sh_tr[:, 1] - dx_v) ** 2) / (2.5 ** 2)).astype(np.float32)
             Y_emp_prox = (E_src * sh_w[None, None, None, :]).sum(-1).reshape(N, D).astype(np.float32)
-            folds_t2[val_s] = dict(Y_val_trials=Y_val_tr, Y_val_mean=Y_m, Y_emp_tr=Y_emp_prox, pred=pred_al, res=res_2)
+            folds_t2[val_s] = dict(Y_val_trials=Y_val_tr, Y_val_mean=Y_m, Y_emp_tr=Y_emp_prox, pred=pred_al, res=res_2, dy_v=np.array(dy_v), dx_v=np.array(dx_v))
+            np.savez(fcache, **folds_t2[val_s])
 
         oof_t2_std, oof_t2_ptg = [], []
         for val_s in t2_folds:
@@ -238,7 +247,7 @@ def run_view(vname: str, out_root: Path):
         V5_pre = sc_b.estimate_trial_var_from_block(Y_te5.reshape(N, 4, D))
         inv_std5 = 1.0 / np.sqrt(np.maximum(V5_pre / 4.0, 1e-5))
         sh_f0 = full_shs[0]
-        dy5, dx5, _ = find_day_shift_v5(full_models, raw_1ch, gabor_mod, Y_m5, sc_b.W, inv_std5, b_cal=None, max_shift=7, device=device)[:3]
+        dy5, dx5, _ = find_day_shift_v5(full_models, raw_1ch, gabor_mod, Y_m5, sc_b.W, inv_std5, b_cal=None, max_shift=7, n_null=3, device=device)[:3]
         pred5 = predict_stn_tta(full_models, raw_1ch, gabor_mod, dy5, dx5, sess_idx=None, tta=True)
         sh_w5 = np.exp(-0.5 * ((sh_f0[:, 0] - dy5) ** 2 + (sh_f0[:, 1] - dx5) ** 2) / (2.5 ** 2)).astype(np.float32)
         E_src5 = np.stack([Y_tr_b[s].mean(1) for s in range(4)], axis=-1)
@@ -341,10 +350,11 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--views", nargs="+", default=["A1"])
+    ap.add_argument("--mice", nargs="+", default=["mice1", "mice2"])
     args = ap.parse_args()
     out_root = Path(r"D:\data\siclink\work\lean_run")
     out_root.mkdir(parents=True, exist_ok=True)
     for vn in args.views:
-        run_view(vn, out_root)
+        run_view(vn, out_root, mice=tuple(args.mice))
 
 
