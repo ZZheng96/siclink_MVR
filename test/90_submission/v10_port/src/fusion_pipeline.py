@@ -180,28 +180,46 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
         if all(nm in cal for nm, _ in pairs):
             blends[name] = pairs
 
-    for nm in core_pool + (["a1_em4"] if "a1_em4" in cal else []):
+    # Include every available source in singles so exact baselines are always reported
+    for nm in cal:
         reg(f"single_{nm}", [(nm, 1.0)])
-    reg("a1std_em4_half", [("a1_std", 0.5), ("a1_em4", 0.5)])
-    # 2-way blends of base_a1 with each other core source
-    for other in core_pool:
+    if "a1_em4" in cal and "a1_std" in cal:
+        reg("a1std_em4_half", [("a1_std", 0.5), ("a1_em4", 0.5)])
+    # Diverse family pool for cross-family blends (prefer one strong representative per family)
+    div_pool = [k for k in (base_a1, "nc_ans_t05", "nc_pow_t05", "bowen", "krr_both", "a1_ptg") if k in cal]
+    # 2-way blends of base_a1 with every other available diverse source
+    for other in div_pool:
         if other == base_a1:
             continue
         for w in (0.3, 0.5, 0.7):
             reg(f"{base_a1}_{w}_{other}", [(base_a1, w), (other, 1 - w)])
-    # 3-way blends
-    others = [k for k in core_pool if k != base_a1]
-    if len(others) >= 2:
-        for o1, o2 in ((others[0], others[1]),):
-            reg("tri_equal", [(base_a1, 1.0 / 3), (o1, 1.0 / 3), (o2, 1.0 / 3)])
-            reg("tri_half_a1", [(base_a1, 0.5), (o1, 0.25), (o2, 0.25)])
-            reg("tri_half_nc", [(base_a1, 0.25), (o1, 0.375), (o2, 0.375)])
-    if "nc_ans_t05" in cal and "nc_pow_t05" in cal:
-        reg("nc_ans_pow_eq", [("nc_ans_t05", 0.5), ("nc_pow_t05", 0.5)])
-        if "bowen" in cal:
-            reg("nc2_bowen", [("nc_ans_t05", 0.375), ("nc_pow_t05", 0.375), ("bowen", 0.25)])
+    # Extra pairwise blends not anchored on base_a1 (NC pair, NC + KRR, KRR + Bowen)
+    extra_pairs = [
+        ("nc_ans_t05", "nc_pow_t05"),
+        ("nc_ans_t05", "krr_both"),
+        ("nc_ans_t05", "bowen"),
+        ("krr_both", "bowen"),
+        ("a1_em4", "nc_ans_t05"),
+        ("a1_em4", "krr_both"),
+    ]
+    for n1, n2 in extra_pairs:
+        for w in (0.3, 0.5, 0.7):
+            reg(f"{n1}_{w}_{n2}", [(n1, w), (n2, 1 - w)])
+    # 3-way blends over main strong families
+    tri_specs = [
+        (("a1_std", "nc_ans_t05", "nc_pow_t05"), "tri_a1_ans_pow"),
+        (("a1_std", "nc_ans_t05", "krr_both"), "tri_a1_ans_krr"),
+        (("nc_ans_t05", "nc_pow_t05", "krr_both"), "tri_ans_pow_krr"),
+        (("a1_std", "nc_ans_t05", "bowen"), "tri_a1_ans_bow"),
+        (("a1_std", "krr_both", "bowen"), "tri_a1_krr_bow"),
+    ]
+    for (n1, n2, n3), nm in tri_specs:
+        reg(f"{nm}_eq", [(n1, 1 / 3), (n2, 1 / 3), (n3, 1 / 3)])
+        reg(f"{nm}_half1", [(n1, 0.5), (n2, 0.25), (n3, 0.25)])
+    if "nc_ans_t05" in cal and "nc_pow_t05" in cal and "bowen" in cal:
+        reg("nc2_bowen", [("nc_ans_t05", 0.375), ("nc_pow_t05", 0.375), ("bowen", 0.25)])
 
-    modes = ["argmax", "sk_t0.8", "sk_t1.0", "sk_t1.3", "sk_t2.0", "hung_ll"]
+    modes = ["argmax", "sk_t0.8", "sk_t1.0", "sk_t1.3", "sk_t2.0", "hung_ll", "hung_sk0.8"]
     keys = list(blends.keys())
     gt = np.arange(2748)
     # Precompute decoded OOF predictions once per (blend, mode, mouse, fold); score fast proxy everywhere
@@ -413,7 +431,7 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
         blends["tri_t3_eq"] = [("a1_t3", 1 / 3), ("bowen_t3", 1 / 3), ("nc_ans_t3_t05", 1 / 3)]
 
     mice = ("mice1", "mice2")
-    modes = ["argmax", "sk_t0.7", "sk_t1.0", "sk_t1.3", "sk_t2.0"]
+    modes = ["argmax", "sk_t0.5", "sk_t0.7", "sk_t1.0", "sk_t1.3"]
     preds_oof = {}
     proxy_sc = {bk: {md: {m: {} for m in mice} for md in modes} for bk in blends}
     for bk, pairs in blends.items():
@@ -513,7 +531,7 @@ def decode_t1(z: np.ndarray, mode: str) -> np.ndarray:
         p = np.empty(len(r), dtype=int); p[r] = c
         return p
     if mode.startswith("sk_"):
-        tau = float(mode.split("_t")[1])
+        tau = float(mode.split("_")[-1].lstrip("t"))
         return sinkhorn_log(z, temp=tau, n_iters=40).argmax(1)
     raise ValueError(mode)
 

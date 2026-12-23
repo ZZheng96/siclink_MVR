@@ -68,38 +68,45 @@ def load_or_train(model_factory, tag: str, ckpt_path: Path, raw_1ch, fe_dog, X_t
 
 
 @torch.inference_mode()
-def quick_shift_search(models, raw_1ch, fe_dog, X_q, Aux_q, max_shift: int = 5) -> tuple[float, float]:
-    """Label-free day-shift search maximizing mean top-1 cosine LL on integer grid."""
+def quick_shift_search(models, raw_1ch, fe_dog, X_q, Aux_q, max_shift: int = 6) -> tuple[float, float]:
+    """Label-free day-shift search maximizing mean top-1 cosine LL (coarse step-2 then fine step-1)."""
     device = "cuda:0"
     from stn_v5 import warp_raw_bicubic
     m = models[0]
     m.eval()
-    # mean neural embedding across repeats, sess_idx=None
-    N = X_q.shape[0]
+    X_q_t = torch.as_tensor(X_q, dtype=torch.float32, device=device)
+    Aux_q_t = torch.as_tensor(Aux_q, dtype=torch.float32, device=device)
+    N = X_q_t.shape[0]
     zn_sum = torch.zeros((N, m.emb_dim), dtype=torch.float32, device=device)
-    for r in range(X_q.shape[1]):
+    for r in range(X_q_t.shape[1]):
         for st in range(0, N, 512):
             with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
-                zn_b = m.encode_neural(X_q[st:st + 512, r], Aux_q[st:st + 512, r], sess_idx=None)
-            zn_sum[st:st + 512] += zn_b.float() / float(X_q.shape[1])
+                zn_b = m.encode_neural(X_q_t[st:st + 512, r], Aux_q_t[st:st + 512, r], sess_idx=None)
+            zn_sum[st:st + 512] += zn_b.float() / float(X_q_t.shape[1])
     zn = torch.nn.functional.normalize(zn_sum, dim=-1)
     raw_t = torch.as_tensor(raw_1ch, dtype=torch.float32, device=device)
-    best_s, best_sh = -1e9, (0.0, 0.0)
-    for dy in range(-max_shift, max_shift + 1):
-        for dx in range(-max_shift, max_shift + 1):
-            zv_sum = torch.zeros((len(raw_1ch), m.emb_dim), dtype=torch.float32, device=device)
-            for oy, ox in ((-1, 0), (1, 0), (0, -1), (0, 1), (0, 0)):
-                dy_t = torch.tensor(float(dy + oy), device=device)
-                dx_t = torch.tensor(float(dx + ox), device=device)
+
+    def eval_grid(dys, dxs):
+        best_s, best_sh = -1e9, (0.0, 0.0)
+        for dy in dys:
+            for dx in dxs:
+                zv_sum = torch.zeros((len(raw_1ch), m.emb_dim), dtype=torch.float32, device=device)
+                dy_t = torch.tensor(float(dy), device=device)
+                dx_t = torch.tensor(float(dx), device=device)
                 for st in range(0, len(raw_1ch), 512):
                     with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
                         xb = fe_dog(warp_raw_bicubic(raw_t[st:st + 512], dy_t, dx_t))
-                        zv_sum[st:st + 512] += m.encode_visual(xb).float() / 5.0
-            zv = torch.nn.functional.normalize(zv_sum, dim=-1)
-            ll = zn @ zv.T
-            s = float(ll.max(dim=1).values.mean().item())
-            if s > best_s:
-                best_s, best_sh = s, (float(dy), float(dx))
+                        zv_sum[st:st + 512] += m.encode_visual(xb).float()
+                zv = torch.nn.functional.normalize(zv_sum, dim=-1)
+                ll = zn @ zv.T
+                s = float(ll.max(dim=1).values.mean().item())
+                if s > best_s:
+                    best_s, best_sh = s, (float(dy), float(dx))
+        return best_s, best_sh
+
+    _, best_coarse = eval_grid(range(-max_shift, max_shift + 1, 2), range(-max_shift, max_shift + 1, 2))
+    dy0, dx0 = int(best_coarse[0]), int(best_coarse[1])
+    _, best_sh = eval_grid(range(dy0 - 1, dy0 + 2), range(dx0 - 1, dx0 + 2))
     return best_sh
 
 

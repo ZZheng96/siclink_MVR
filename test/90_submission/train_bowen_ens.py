@@ -295,7 +295,6 @@ def main():
         print(f"  [blind T2 shift search] best shift (dy,dx) = {best_sh}", flush=True)
         mu5 = predict_mu_at_shift(t2_full_models, gray_train_in, best_sh[0], best_sh[1], sess_idx=None, tta9=True)
         ll5 = sc_b.score_ll(q5, 0.5 * mu5 + 0.5 * Y_emp4, V_query=V_cb, n_trials=4.0, kappa=0.5)
-        t5_opt = float(np.mean([fit_temp_simple(t2_oof_data[s]["q_val"], np.arange(N)) for s in t2_folds]))
         t5_cal = float(np.mean([fit_temp_simple(sc_b.score_ll(t2_oof_data[s]["q_val"], 0.5 * t2_oof_data[s]["mu_cand"] + 0.5 * t2_oof_data[s]["Y_emp"], V_query=V_cb, n_trials=4.0, kappa=0.5), np.arange(N)) for s in t2_folds]))
         np.savez(mdir / "blind_t2.npz", ll=(ll5 / t5_cal).astype(np.float32), sample_ids=feats["t2_sids"], shift=np.array(best_sh))
         print(f"  blind T2 saved, t_cal={t5_cal:.3f}", flush=True)
