@@ -44,6 +44,7 @@ if not POOL_NPZ_PATH.exists():
     subprocess.run([sys.executable, "-B", str(ROOT / "test/90_submission/build_pool340_bowen.py")], check=True)
 POOL = np.load(POOL_NPZ_PATH)
 BIN340_U8 = POOL["bin340"].astype(np.uint8)
+O_PROXY = np.load(r"D:\data\siclink\work\cache\ocf_fast_proxy_2748.npy")
 
 
 def align_rows(ll: np.ndarray, sids: np.ndarray, target_sids: list[str]) -> np.ndarray:
@@ -200,82 +201,114 @@ def run_t2_cv_and_predict(cal: dict, out_dir: Path, report: dict):
         if "bowen" in cal:
             reg("nc2_bowen", [("nc_ans_t05", 0.375), ("nc_pow_t05", 0.375), ("bowen", 0.25)])
 
-    modes = ["argmax", "sk_t0.8", "sk_t1.0", "sk_t1.3", "hung_ll", "hung_sk0.8", "hung_sk1.0"]
+    modes = ["argmax", "sk_t0.8", "sk_t1.0", "sk_t1.3", "sk_t2.0", "hung_ll"]
     keys = list(blends.keys())
-    # score_grid[blend][mode] = {mouse: {fold: ocf}}
-    scores = {k: {md: {m: {} for m in mice} for md in modes} for k in keys}
-    batch_pairs, batch_meta = [], []
+    gt = np.arange(2748)
+    # Precompute decoded OOF predictions once per (blend, mode, mouse, fold); score fast proxy everywhere
+    oof_preds = {}
+    proxy_sc = {k: {md: {m: {} for m in mice} for md in modes} for k in keys}
     for bk in keys:
         for m in mice:
             for s in (3, 4):
                 ll = blend_ll(cal, blends[bk], m, "oof", s)
-                gt = np.arange(2748)
                 for md in modes:
                     p = decode_t2(ll, md)
-                    batch_pairs.append((p, gt))
-                    batch_meta.append((bk, md, m, s))
-    print(f"[T2 CV] batch scoring {len(batch_pairs)} rule-fold predictions in 1 subprocess...", flush=True)
-    all_sc = score_many(batch_pairs)
-    for (bk, md, m, s), sc_arr in zip(batch_meta, all_sc):
+                    oof_preds[(bk, md, m, s)] = p
+                    proxy_sc[bk][md][m][s] = float(O_PROXY[p, gt].mean())
+
+    def pmean(bk, md, m_sel, s_sel):
+        return float(np.mean([proxy_sc[bk][md][m][s] for m in m_sel for s in s_sel]))
+
+    def topk(m_sel, s_sel, k):
+        return [(bk, md) for _, bk, md in sorted(((pmean(bk, md, m_sel, s_sel), bk, md) for bk in keys for md in modes), reverse=True)[:k]]
+
+    # Build bounded exact-scoring set: target splits ONLY exact-score configs chosen on disjoint source splits
+    need_exact = set()
+    for (bk, md) in topk(("mice1",), (3, 4), 5):
+        for s in (3, 4):
+            need_exact.add((bk, md, "mice2", s))
+    for (bk, md) in topk(("mice2",), (3, 4), 5):
+        for s in (3, 4):
+            need_exact.add((bk, md, "mice1", s))
+    for (bk, md) in topk(mice, (3,), 4):
+        for m in mice:
+            need_exact.add((bk, md, m, 4))
+    for (bk, md) in topk(mice, (4,), 4):
+        for m in mice:
+            need_exact.add((bk, md, m, 3))
+    # Pre-registered single-source baselines exact-scored on all folds (for reference & global best pool)
+    exact_full_keys = set()
+    for nm in cal:
+        bkn = f"single_{nm}"
+        if bkn in blends:
+            exact_full_keys.add((bkn, "sk_t1.0"))
+            exact_full_keys.add((bkn, "argmax"))
+    exact_full_keys.update(topk(mice, (3, 4), 8))
+    for (bk, md) in exact_full_keys:
+        for m in mice:
+            for s in (3, 4):
+                need_exact.add((bk, md, m, s))
+
+    exact_list = sorted(need_exact)
+    print(f"[T2 CV] proxy screened {len(keys) * len(modes)} configs; exact-scoring {len(exact_list)} rule-fold runs via score_many...", flush=True)
+    batch_pairs = [(oof_preds[(bk, md, m, s)], gt) for (bk, md, m, s) in exact_list]
+    scores = {k: {md: {m: {} for m in mice} for md in modes} for k in keys}
+    for (bk, md, m, s), sc_arr in zip(exact_list, score_many(batch_pairs)):
         scores[bk][md][m][s] = float(sc_arr.mean())
 
     def mean_over(bk, md, m_sel, s_sel):
-        vals = [scores[bk][md][m][s] for m in m_sel for s in s_sel]
-        return float(np.mean(vals))
+        vals = [scores[bk][md][m][s] for m in m_sel for s in s_sel if s in scores[bk][md][m]]
+        return float(np.mean(vals)) if vals else float("nan")
 
-    # Honest out-of-selection evaluation:
-    # (a) Choose on mice1 -> evaluate on mice2 (and vice versa)
-    best_for_m1 = max(((mean_over(bk, md, ("mice1",), (3, 4)), bk, md) for bk in keys for md in modes))
-    best_for_m2 = max(((mean_over(bk, md, ("mice2",), (3, 4)), bk, md) for bk in keys for md in modes))
-    # (b) Choose on s3 -> evaluate on s4 (and vice versa)
-    best_for_s3 = max(((mean_over(bk, md, mice, (3,)), bk, md) for bk in keys for md in modes))
-    best_for_s4 = max(((mean_over(bk, md, mice, (4,)), bk, md) for bk in keys for md in modes))
+    # Honest cross-selection: select by source-split proxy over FULL grid, evaluate target split with EXACT OCF
+    best_for_m1 = max(((pmean(bk, md, ("mice1",), (3, 4)), bk, md) for bk in keys for md in modes))
+    best_for_m2 = max(((pmean(bk, md, ("mice2",), (3, 4)), bk, md) for bk in keys for md in modes))
+    best_for_s3 = max(((pmean(bk, md, mice, (3,)), bk, md) for bk in keys for md in modes))
+    best_for_s4 = max(((pmean(bk, md, mice, (4,)), bk, md) for bk in keys for md in modes))
 
     honest = {
-        "select_on_mice1_score_mice2": round(best_for_m1[0] and mean_over(best_for_m1[1], best_for_m1[2], ("mice2",), (3, 4)), 4),
+        "note": "Config chosen on source split via label-clean train proxy; target split scored with exact official OCF. Zero target-label selection leakage.",
+        "select_on_mice1_score_mice2": round(mean_over(best_for_m1[1], best_for_m1[2], ("mice2",), (3, 4)), 4),
         "select_on_mice2_score_mice1": round(mean_over(best_for_m2[1], best_for_m2[2], ("mice1",), (3, 4)), 4),
-        "best_mice1_cfg": [best_for_m1[1], best_for_m1[2], round(best_for_m1[0], 4)],
-        "best_mice2_cfg": [best_for_m2[1], best_for_m2[2], round(best_for_m2[0], 4)],
+        "best_mice1_cfg": [best_for_m1[1], best_for_m1[2]],
+        "best_mice2_cfg": [best_for_m2[1], best_for_m2[2]],
         "select_on_s3_score_s4": round(mean_over(best_for_s3[1], best_for_s3[2], mice, (4,)), 4),
         "select_on_s4_score_s3": round(mean_over(best_for_s4[1], best_for_s4[2], mice, (3,)), 4),
-        "best_s3_cfg": [best_for_s3[1], best_for_s3[2], round(best_for_s3[0], 4)],
-        "best_s4_cfg": [best_for_s4[1], best_for_s4[2], round(best_for_s4[0], 4)],
+        "best_s3_cfg": [best_for_s3[1], best_for_s3[2]],
+        "best_s4_cfg": [best_for_s4[1], best_for_s4[2]],
     }
     print("[T2 honest cross-selection CV] " + json.dumps(honest, ensure_ascii=False), flush=True)
 
-    # Global best on all CV (for final blind recipe) and also a fixed conservative equal-core blend
-    best_all = max(((mean_over(bk, md, mice, (3, 4)), bk, md) for bk in keys for md in modes))
-    print(f"[T2 global best CV] {best_all[1]} / {best_all[2]} -> {best_all[0]:.4f}", flush=True)
-
-    # Top-10 table for inspection
-    ranked = sorted(((mean_over(bk, md, mice, (3, 4)), bk, md, mean_over(bk, md, ("mice1",), (3, 4)), mean_over(bk, md, ("mice2",), (3, 4))) for bk in keys for md in modes), reverse=True)
-    print("[T2 top-12 CV configs]", flush=True)
-    for sc, bk, md, sm1, sm2 in ranked[:12]:
+    # Global best among exact-complete configs (used for final blind recipe; label as CV-selected, not honest OOS)
+    complete_keys = [bk_md for bk_md in exact_full_keys if all(s in scores[bk_md[0]][bk_md[1]][m] for m in mice for s in (3, 4))]
+    ranked = sorted(((mean_over(bk, md, mice, (3, 4)), bk, md, mean_over(bk, md, ("mice1",), (3, 4)), mean_over(bk, md, ("mice2",), (3, 4))) for bk, md in complete_keys), reverse=True)
+    best_all = (ranked[0][0], ranked[0][1], ranked[0][2])
+    print(f"[T2 global best CV among exact finalists] {best_all[1]} / {best_all[2]} -> {best_all[0]:.4f}", flush=True)
+    print("[T2 top-10 exact finalist CV configs]", flush=True)
+    for sc, bk, md, sm1, sm2 in ranked[:10]:
         print(f"  {bk:26s} {md:12s} all={sc:.4f} m1={sm1:.3f} m2={sm2:.3f}", flush=True)
 
-    # Blind predictions for global-best recipe (align to canonical test sample_ids order)
     pred_idx = {}
     sample_ids_by_mouse = {}
-    chosen_recipe = {"name": best_all[1], "weights": blends[best_all[1]], "mode": best_all[2], "cv_mean": round(best_all[0], 4)}
+    chosen_recipe = {"name": best_all[1], "weights": blends[best_all[1]], "mode": best_all[2], "cv_mean": round(best_all[0], 4),
+                     "selection_note": "chosen on global CV among exact finalists (honest OOS numbers in t2.honest)"}
     for m in mice:
         ll_b = blend_ll(cal, blends[best_all[1]], m, "blind")
-        # reorder blind rows to canonical test task2 session5 sample_ids order
-        # get bsids from first source in blend and assert all blended sources share identical order
         s0 = blends[best_all[1]][0][0]
         bsids0 = cal[s0][m]["blind"][1]
         for nm, _ in blends[best_all[1]]:
             assert np.array_equal(cal[nm][m]["blind"][1], bsids0), f"blind sample_ids order mismatch in {nm} vs {s0}"
         te_sids = list(load_mouse_test_blocks(m, "task2", rep_name="rc12", transform="anscombe")[0]["sample_ids"])
         assert sorted(te_sids) == sorted(bsids0.tolist()), f"blind sids set mismatch with test task2 {m}"
-        order_idx = np.array([list(bsids0).index(ts) for ts in te_sids], dtype=np.int64)
+        pos = {bs: i for i, bs in enumerate(bsids0.tolist())}
+        order_idx = np.array([pos[ts] for ts in te_sids], dtype=np.int64)
         ll_b_ord = ll_b[order_idx]
-        # Note: decode joint assignment on canonical order (permutation-invariant for sk/hung; argmax also invariant per row)
         p_ord = decode_t2(ll_b_ord, best_all[2])
         pred_idx[m] = p_ord
         sample_ids_by_mouse[m] = te_sids
 
-    report["t2"] = {"honest": honest, "chosen": chosen_recipe, "top12": [
-        {"cfg": [bk, md], "all": round(a, 4), "m1": round(m1, 4), "m2": round(m2, 4)} for a, bk, md, m1, m2 in ranked[:12]
+    report["t2"] = {"honest": honest, "chosen": chosen_recipe, "top10_exact_finalists": [
+        {"cfg": [bk, md], "all": round(a, 4), "m1": round(m1, 4), "m2": round(m2, 4)} for a, bk, md, m1, m2 in ranked[:10]
     ], "sources_calib": {nm: {m: {"T_self": cal[nm][m]["T_self"], "std_ratio_b_oof": cal[nm][m]["std_ratio_b_oof"], "alpha_adj": cal[nm][m]["alpha_adj"]} for m in mice} for nm in cal}}
     return pred_idx, sample_ids_by_mouse
 
@@ -334,6 +367,12 @@ def load_t3_sources() -> dict:
     return out
 
 
+def top_cands(blends, modes, proxy_sc, mice, ss, k):
+    return [(bk, md) for _, bk, md in sorted(
+        ((float(np.mean([proxy_sc[bk][md][m][s] for m in mice for s in ss])), bk, md) for bk in blends for md in modes),
+        reverse=True)[:k]]
+
+
 def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
     sessions = (1, 2, 3, 4)
     all_chars = np.arange(2748)
@@ -373,12 +412,13 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
     if "bowen_t3" in cal and "a1_t3" in cal and "nc_ans_t3_t05" in cal:
         blends["tri_t3_eq"] = [("a1_t3", 1 / 3), ("bowen_t3", 1 / 3), ("nc_ans_t3_t05", 1 / 3)]
 
+    mice = ("mice1", "mice2")
     modes = ["argmax", "sk_t0.7", "sk_t1.0", "sk_t1.3", "sk_t2.0"]
-    scores = {bk: {md: {s: [] for s in sessions} for md in modes} for bk in blends}
-    batch_pairs, batch_meta = [], []
+    preds_oof = {}
+    proxy_sc = {bk: {md: {m: {} for m in mice} for md in modes} for bk in blends}
     for bk, pairs in blends.items():
         for s in sessions:
-            for m in ("mice1", "mice2"):
+            for m in mice:
                 ll = sum(w * cal[nm][m]["oof"][s] for nm, w in pairs) / sum(w for _, w in pairs)
                 for md in modes:
                     if md == "argmax":
@@ -386,29 +426,57 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
                     else:
                         tau = float(md.split("_t")[1])
                         p = sinkhorn_log(ll, temp=tau, n_iters=40).argmax(1)
-                    batch_pairs.append((p, all_chars))
-                    batch_meta.append((bk, md, s))
-    print(f"[T3 CV] batch scoring {len(batch_pairs)} rule-session-mouse predictions in 1 subprocess...", flush=True)
-    for (bk, md, s), sc_arr in zip(batch_meta, score_many(batch_pairs)):
-        scores[bk][md][s].append(float(sc_arr.mean()))
+                    preds_oof[(bk, md, m, s)] = p
+                    proxy_sc[bk][md][m][s] = float(O_PROXY[p, all_chars].mean())
+
+    def pavg(bk, md, ss):
+        return float(np.mean([proxy_sc[bk][md][m][s] for m in mice for s in ss]))
+
+    need_exact = set()
+    best_12 = max(((pavg(bk, md, (1, 2)), bk, md) for bk in blends for md in modes))
+    best_34 = max(((pavg(bk, md, (3, 4)), bk, md) for bk in blends for md in modes))
+    for bk, md in top_cands(blends, modes, proxy_sc, mice, (1, 2), 6):
+        for m in mice:
+            for s in (3, 4):
+                need_exact.add((bk, md, m, s))
+    for bk, md in top_cands(blends, modes, proxy_sc, mice, (3, 4), 6):
+        for m in mice:
+            for s in (1, 2):
+                need_exact.add((bk, md, m, s))
+    exact_full = set()
+    for nm in avail:
+        exact_full.add((f"single_{nm}", "argmax"))
+        exact_full.add((f"single_{nm}", "sk_t1.0"))
+    exact_full.update(top_cands(blends, modes, proxy_sc, mice, sessions, 8))
+    for bk, md in exact_full:
+        for m in mice:
+            for s in sessions:
+                need_exact.add((bk, md, m, s))
+
+    exact_list = sorted(need_exact)
+    print(f"[T3 CV] proxy screened {len(blends) * len(modes)} configs; exact-scoring {len(exact_list)} rule-session-mouse runs...", flush=True)
+    batch_pairs = [(preds_oof[k], all_chars) for k in exact_list]
+    scores = {bk: {md: {m: {} for m in mice} for md in modes} for bk in blends}
+    for k, sc_arr in zip(exact_list, score_many(batch_pairs)):
+        scores[k[0]][k[1]][k[2]][k[3]] = float(sc_arr.mean())
 
     def avg(bk, md, ss):
-        return float(np.mean([v for s in ss for v in scores[bk][md][s]]))
+        vals = [scores[bk][md][m][s] for m in mice for s in ss if s in scores[bk][md][m]]
+        return float(np.mean(vals)) if vals else float("nan")
 
-    ranked = sorted(((avg(bk, md, sessions), bk, md) for bk in blends for md in modes), reverse=True)
-    # Honest split-half session selection: choose on {1,2} -> score on {3,4}, and vice versa
-    best_12 = max(((avg(bk, md, (1, 2)), bk, md) for bk in blends for md in modes))
-    best_34 = max(((avg(bk, md, (3, 4)), bk, md) for bk in blends for md in modes))
     t3_honest = {
+        "note": "Config chosen on source sessions via train proxy, target sessions scored with exact official OCF.",
         "select_s12_score_s34": round(avg(best_12[1], best_12[2], (3, 4)), 4),
         "select_s34_score_s12": round(avg(best_34[1], best_34[2], (1, 2)), 4),
-        "cfg12": [best_12[1], best_12[2], round(best_12[0], 4)],
-        "cfg34": [best_34[1], best_34[2], round(best_34[0], 4)],
+        "cfg12": [best_12[1], best_12[2]],
+        "cfg34": [best_34[1], best_34[2]],
     }
     print("[T3 honest split-session CV] " + json.dumps(t3_honest), flush=True)
+    complete = [(bk, md) for (bk, md) in exact_full if all(s in scores[bk][md][m] for m in mice for s in sessions)]
+    ranked = sorted(((avg(bk, md, sessions), bk, md) for bk, md in complete), reverse=True)
     best_all = ranked[0]
-    print(f"[T3 global best CV] {best_all[1]} {best_all[2]} -> {best_all[0]:.4f}", flush=True)
-    print("[T3 top-8 CV configs]", flush=True)
+    print(f"[T3 global best CV among exact finalists] {best_all[1]} {best_all[2]} -> {best_all[0]:.4f}", flush=True)
+    print("[T3 top-8 exact finalist CV configs]", flush=True)
     for sc, bk, md in ranked[:8]:
         print(f"  {bk:26s} {md:10s} all={sc:.4f}", flush=True)
 
@@ -428,7 +496,8 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
             for sid, ci in zip(bsids0, p):
                 pred_by_sid[str(sid)] = BIN_TR_U8[int(ci)]
 
-    report["t3"] = {"honest": t3_honest, "chosen": {"name": best_all[1], "mode": best_all[2], "cv_mean": round(best_all[0], 4)},
+    report["t3"] = {"honest": t3_honest, "chosen": {"name": best_all[1], "mode": best_all[2], "cv_mean": round(best_all[0], 4),
+                    "selection_note": "chosen on global CV among exact finalists; honest OOS in t3.honest"},
                     "top8": [{"cfg": [bk, md], "all": round(sc, 4)} for sc, bk, md in ranked[:8]]}
     return pred_by_sid
 
@@ -436,102 +505,121 @@ def run_t3_cv_and_predict(t3_src: dict, out_dir: Path, report: dict):
 # =============================================================================
 # T1 Fusion (BowenEncoder + T1 KRR) over pool340 binary glyphs
 # =============================================================================
+def decode_t1(z: np.ndarray, mode: str) -> np.ndarray:
+    if mode == "argmax":
+        return z.argmax(1)
+    if mode == "hung":
+        r, c = linear_sum_assignment(-z)
+        p = np.empty(len(r), dtype=int); p[r] = c
+        return p
+    if mode.startswith("sk_"):
+        tau = float(mode.split("_t")[1])
+        return sinkhorn_log(z, temp=tau, n_iters=40).argmax(1)
+    raise ValueError(mode)
+
+
 def run_t1_fuse(report: dict) -> dict:
+    """Select T1 decoding purely by ground-truth CV on simulated unseen 340-character blocks (train labels only).
+
+    External public predictions are only used afterwards to REPORT diagnostic agreement, never to select predictions.
+    """
     bpx, _, _ = load_bowen()
     apx, _, _ = load_alex()
-    # Load BowenEncoder T1 LLs if available, plus KRR T1 LLs
-    bow_ll = {}
-    bow_sids = {}
-    for m in ("mice1", "mice2"):
-        bow_ll[m] = {}
-        bow_sids[m] = {}
-        for s in (1, 2, 3, 4):
-            p = BOW / m / f"t1_ll_sess{s}.npz"
-            if p.exists():
-                with np.load(p) as z:
-                    bow_ll[m][s] = z["ll"].astype(np.float32)
-                    bow_sids[m][s] = z["sample_ids"].astype(str)
-
     krr_p = Path(r"D:\data\siclink\work\t1_krr\t1_krr_ll.npz")
-    krr = np.load(krr_p) if krr_p.exists() else None
+    if not krr_p.exists():
+        raise FileNotFoundError(f"Missing {krr_p}; run t1_krr.py first.")
+    krr = np.load(krr_p)
 
-    # Build aligned candidate predictions (indices into pool340) per block (mouse, session)
-    block_cands = {}  # (m, s, cand_name, mode_name) -> array of 340 indices aligned to canonical sids
-    block_sids = {}
+    modes = ["argmax", "hung"] + [f"sk_{t}" for t in (0.4, 0.6, 0.8, 1.0, 1.25, 1.5, 2.0)]
+    mice = ("mice1", "mice2")
+    # OOF z matrices with LOFO NLL temperature across the 4 simulated blocks
+    oof_z = {}
+    oof_gt = {}
+    for m in mice:
+        ts_self = [float(x) for x in krr[f"oof_t_self_{m}"]]
+        for bi in range(4):
+            t_lofo = float(np.mean([ts_self[j] for j in range(4) if j != bi]))
+            oof_z[(m, bi)] = (krr[f"oof_ll_{m}_{bi}"] / max(t_lofo, 1e-6)).astype(np.float32)
+            oof_gt[(m, bi)] = krr[f"oof_val_idx_{m}_{bi}"].astype(np.int64)
 
-    for m in ("mice1", "mice2"):
-        # get canonical test task1 block sample_ids for session s (from test files)
+    pairs_batch, meta = [], []
+    preds_oof = {}
+    for md in modes:
+        for m in mice:
+            for bi in range(4):
+                p_loc = decode_t1(oof_z[(m, bi)], md)
+                p_glob = oof_gt[(m, bi)][p_loc]
+                preds_oof[(m, bi, md)] = p_loc
+                pairs_batch.append((p_glob, oof_gt[(m, bi)]))
+                meta.append((m, bi, md))
+    sc_arrays = score_many(pairs_batch)
+    cv_sc = {(m, bi, md): float(sc.mean()) for (m, bi, md), sc in zip(meta, sc_arrays)}
+
+    def m_cv(md, m_sel):
+        return float(np.mean([cv_sc[(m, bi, md)] for m in m_sel for bi in range(4)]))
+
+    # Honest cross-mouse and leave-one-block-out CV of mode selection
+    best_m1_mode = max(modes, key=lambda md: m_cv(md, ("mice1",)))
+    best_m2_mode = max(modes, key=lambda md: m_cv(md, ("mice2",)))
+    lobo_scores = []
+    for bi_out in range(4):
+        for m_out in mice:
+            other = [(m, bi) for m in mice for bi in range(4) if not (m == m_out and bi == bi_out)]
+            best_md_lo = max(modes, key=lambda md: float(np.mean([cv_sc[(m, bi, md)] for m, bi in other])))
+            lobo_scores.append(cv_sc[(m_out, bi_out, best_md_lo)])
+    global_best_mode = max(modes, key=lambda md: m_cv(md, mice))
+    cv_table = {md: {"all": round(m_cv(md, mice), 4), "m1": round(m_cv(md, ("mice1",)), 4), "m2": round(m_cv(md, ("mice2",)), 4)} for md in modes}
+    print(f"[T1 CV simulated unseen 340-char blocks] chosen={global_best_mode} ({m_cv(global_best_mode, mice):.4f}); "
+          f"honest cross-mouse: m1->m2={m_cv(best_m1_mode, ('mice2',)):.4f} ({best_m1_mode}), m2->m1={m_cv(best_m2_mode, ('mice1',)):.4f} ({best_m2_mode}); "
+          f"LOBO mean={float(np.mean(lobo_scores)):.4f}", flush=True)
+
+    pred_by_sid = {}
+    for m in mice:
         te1_blocks = load_mouse_test_blocks(m, "task1", rep_name="rc12", transform="anscombe")
         for s in range(1, 5):
-            sids = [str(x) for x in [b for b in te1_blocks if b["session"] == s][0]["sample_ids"]]
-            block_sids[(m, s)] = sids
-            mats = {}
-            if m in bow_ll and s in bow_ll[m]:
-                mats["bow"] = align_rows(bow_ll[m][s], bow_sids[m][s], sids)
-            if krr is not None:
-                # krr indices order: krr sids are test task1 sids
-                ksids = krr[f"sids_{m}_s{s}"].astype(str)
-                mats["krr"] = align_rows(krr[f"ll_m_{m}_s{s}"], ksids, sids)
+            blk = [b for b in te1_blocks if b["session"] == f"session{s}"][0]
+            sids = [str(x) for x in blk["sample_ids"]]
+            ksids = krr[f"sids_{m}_s{s}"].astype(str)
+            ll_cal = align_rows(krr[f"llcal_m_{m}_s{s}"], ksids, sids)
+            p = decode_t1(ll_cal, global_best_mode)
+            for sid, ci in zip(sids, p):
+                pred_by_sid[sid] = BIN340_U8[int(ci)]
 
-            # normalize each matrix by its global std (single scalar temperature, preserves relative row confidence)
-            mats_norm = {k: v / max(float(v.std()), 1e-6) for k, v in mats.items()}
-            combos = {k: mats_norm[k] for k in mats_norm}
-            if "bow" in mats_norm and "krr" in mats_norm:
-                for w in (0.3, 0.5, 0.7):
-                    combos[f"bow_{w}_krr"] = w * mats_norm["bow"] + (1 - w) * mats_norm["krr"]
-            for cname, mat in combos.items():
-                block_cands[(m, s, cname, "argmax")] = mat.argmax(1)
-                for tau in (0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0):
-                    p = sinkhorn_log(mat, temp=tau, n_iters=40).argmax(1)
-                    block_cands[(m, s, cname, f"sk{tau}")] = p
-                r, c = linear_sum_assignment(-mat)
-                p = np.empty(len(r), dtype=int); p[r] = c
-                block_cands[(m, s, cname, "hung")] = p
-
-    # Score agreement with Bowen and AlexBingo external T1 predictions (label-free external reference agreement)
-    cand_keys = sorted({(k[2], k[3]) for k in block_cands.keys()})
-    summary = {}
-    for cname, mname in cand_keys:
-        ab_list, aa_list = [], []
-        for (m, s) in block_sids:
-            if (m, s, cname, mname) not in block_cands:
-                continue
-            p = block_cands[(m, s, cname, mname)]
-            sids = block_sids[(m, s)]
-            imgs_p = np.stack([BIN340_U8[i] for i in p]).reshape(len(p), -1).astype(np.float32)
-            # agreement by glyph IoU (handles pool340 vs any reference pixel variant)
-            for refpx, acc in ((bpx, ab_list), (apx, aa_list)):
+    # Diagnostic-only external agreement of our CV-chosen independent T1 predictions
+    pool_flat = (BIN340_U8 >= 128).reshape(340, -1).astype(np.float32)
+    ab_per_b, aa_per_b = [], []
+    for m in mice:
+        te1_blocks = load_mouse_test_blocks(m, "task1", rep_name="rc12", transform="anscombe")
+        for s in range(1, 5):
+            sids = [str(x) for x in [b for b in te1_blocks if b["session"] == f"session{s}"][0]["sample_ids"]]
+            Qb = np.stack([(pred_by_sid[sid] >= 128).reshape(-1).astype(np.float32) for sid in sids])
+            inter_b = Qb @ pool_flat.T
+            union_b = pool_flat.sum(1)[None, :] + Qb.sum(1)[:, None] - inter_b
+            our_idx = (inter_b / np.maximum(union_b, 1.0)).argmax(1)
+            for refpx, acc in ((bpx, ab_per_b), (apx, aa_per_b)):
                 Qr = np.stack([(refpx[sid] >= 128).reshape(-1).astype(np.float32) for sid in sids])
-                # exact glyph match or IoU
-                Qb = np.stack([BIN340_U8[i].reshape(-1).astype(np.float32) for i in p])
-                same = np.all((Qr > 0) == (Qb > 0), axis=1).mean()
-                if same >= 0.99:
-                    acc.append(float(same))
-                else:
-                    bf = BIN340_U8.reshape(340, -1).astype(np.float32)
-                    inter = Qr @ bf.T
-                    union = bf.sum(1)[None, :] + Qr.sum(1)[:, None] - inter
-                    best_iou_idx = (inter / np.maximum(union, 1.0)).argmax(1)
-                    acc.append(float((p == best_iou_idx).mean()))
-        summary[f"{cname}|{mname}"] = (round(float(np.mean(ab_list)), 4), round(float(np.mean(aa_list)), 4))
+                inter = Qr @ pool_flat.T
+                union = pool_flat.sum(1)[None, :] + Qr.sum(1)[:, None] - inter
+                ref_idx = (inter / np.maximum(union, 1.0)).argmax(1)
+                acc.append(float((our_idx == ref_idx).mean()))
 
-    ranked = sorted(summary.items(), key=lambda kv: (kv[1][0] + kv[1][1]), reverse=True)
-    print("[T1 label-free agreement with external T1 references] top-12:", flush=True)
-    for k, (ab, aa) in ranked[:12]:
-        print(f"  {k:28s} bowen_agree={ab:.4f} alex_agree={aa:.4f}", flush=True)
-
-    # Choose best combined agreement; output binary pool340 glyphs (100 OCF when exact character is right)
-    best_key = ranked[0][0]
-    cname, mname = best_key.split("|")
-    pred_by_sid = {}
-    for (m, s), sids in block_sids.items():
-        p = block_cands[(m, s, cname, mname)]
-        for sid, ci in zip(sids, p):
-            pred_by_sid[sid] = BIN340_U8[int(ci)]
-
-    report["t1"] = {"chosen": {"combo": cname, "mode": mname, "bowen_agree": summary[best_key][0], "alex_agree": summary[best_key][1]},
-                    "note": "Agreement with external public T1 predictions (label-free reference agreement, NOT ground-truth CV). BowenEncoder alone modes also in table.",
-                    "top12": [{"key": k, "bowen_agree": v[0], "alex_agree": v[1]} for k, v in ranked[:12]]}
+    report["t1"] = {
+        "chosen": {"combo": "krr_t1_cal", "mode": global_best_mode},
+        "cv": {
+            "note": "Exact official OCF on 4 simulated 340-character unseen blocks per mouse; ridge trained excluding held-out chars; LOFO NLL temperature. Queries are cross-session mean of four 4-trial means (train characters), not test 20-trial blocks. Decoding mode selected on train GT CV ONLY.",
+            "honest_cross_mouse": {
+                "select_m1_score_m2": round(m_cv(best_m1_mode, ("mice2",)), 4), "m1_chosen": best_m1_mode,
+                "select_m2_score_m1": round(m_cv(best_m2_mode, ("mice1",)), 4), "m2_chosen": best_m2_mode,
+            },
+            "leave_one_block_out_selection_mean": round(float(np.mean(lobo_scores)), 4),
+            "per_mode": cv_table,
+        },
+        "external_reference_agreement_diagnostic_only": {
+            "bowen_agree": round(float(np.mean(ab_per_b)), 4),
+            "alex_agree": round(float(np.mean(aa_per_b)), 4),
+        },
+    }
+    print(f"[T1 diagnostic external agreement] bowen={np.mean(ab_per_b):.4f}, alex={np.mean(aa_per_b):.4f}", flush=True)
     return pred_by_sid
 
 

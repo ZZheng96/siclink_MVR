@@ -124,6 +124,7 @@ def main():
     N = F_tr.shape[0]
     print("Loaded features:", F_tr.shape, F_340.shape, flush=True)
 
+    cv_oof_store = {}
     # 4 simulated 340-way unseen blocks for CV model/hyperparameter selection
     rng = np.random.default_rng(20261224)
     sim_blocks = [rng.choice(N, 340, replace=False) for _ in range(4)]
@@ -160,12 +161,17 @@ def main():
                 mu_cf[s][f] = preds4[s]
 
         lam_pends = {lam: [] for lam in lams}
+        lam_ll_blocks = {lam: [] for lam in lams}
+        lam_t_self = {lam: [] for lam in lams}
+        # Sum LLs over the 4 independent session queries (each session has 4-trial mean per character)
         for lam in lams:
+            lam_ll_blocks[lam] = []
             for bi, val_idx in enumerate(sim_blocks):
                 tr_mask = np.ones(N, dtype=bool)
                 tr_mask[val_idx] = False
                 tr_idx = np.where(tr_mask)[0]
                 mu_val4 = fit_ridge_predict_multi(F_tr[tr_idx], [Y_all[s][tr_idx] for s in range(4)], F_tr[val_idx], lam)
+                ll_sum = np.zeros((len(val_idx), len(val_idx)), dtype=np.float64)
                 for s in range(4):
                     Mw_cal = mu_cf[s][tr_idx] @ W_w
                     Yw_cal = Y_all[s][tr_idx] @ W_w
@@ -173,15 +179,21 @@ def main():
                     a_s = (Yw_cal.mean(0) - b_s * Mw_cal.mean(0)).astype(np.float32)
                     Qw = Y_all[s][val_idx] @ W_w
                     Mw_val = (a_s[None] + b_s[None] * (mu_val4[s] @ W_w))
-                    diff2 = ((Qw[:, None, :] - Mw_val[None, :, :]) ** 2).sum(-1)
-                    ll = -diff2 / (2.0 * nv)
-                    t_nll = fit_global_temp_nll(ll, np.arange(340), device="cuda:0")
-                    z = ll / max(t_nll, 1e-6)
-                    p_arg = ll.argmax(1)
-                    p_sk = sinkhorn_log(z, temp=1.0, n_iters=40).argmax(1)
-                    r, c = linear_sum_assignment(-z)
-                    p_h = np.empty(len(r), dtype=int); p_h[r] = c
-                    lam_pends[lam].append([(val_idx[p_arg], val_idx), (val_idx[p_sk], val_idx), (val_idx[p_h], val_idx)])
+                    diff2 = np.maximum((Qw ** 2).sum(1)[:, None] + (Mw_val ** 2).sum(1)[None, :] - 2.0 * (Qw @ Mw_val.T), 0.0)
+                    ll_sum += (-diff2 / (2.0 * nv))
+                ll_mean = (ll_sum / 4.0).astype(np.float32)
+                lam_ll_blocks[lam].append(ll_mean)
+            ts_self = [float(fit_global_temp_nll(l, np.arange(len(l)), device="cpu")) for l in lam_ll_blocks[lam]]
+            lam_t_self[lam] = ts_self
+            t_lofo = [float(np.mean([ts_self[j] for j in range(len(ts_self)) if j != i])) for i in range(len(ts_self))]
+            for bi, val_idx in enumerate(sim_blocks):
+                ll = lam_ll_blocks[lam][bi]
+                z = ll / max(t_lofo[bi], 1e-6)
+                p_arg = ll.argmax(1)
+                p_sk = sinkhorn_log(z, temp=1.0, n_iters=40, device="cpu").argmax(1)
+                r, c = linear_sum_assignment(-z)
+                p_h = np.empty(len(r), dtype=int); p_h[r] = c
+                lam_pends[lam].append([(val_idx[p_arg], val_idx), (val_idx[p_sk], val_idx), (val_idx[p_h], val_idx)])
 
         # Batch score all pairs for this mouse in ONE subprocess
         flat_pairs = [pair for lam in lams for grp in lam_pends[lam] for pair in grp]
@@ -194,9 +206,10 @@ def main():
                     per_mode[mi].append(float(flat_sc[idx_pos].mean()))
                     idx_pos += 1
             m_arg, m_sk, m_hung = float(np.mean(per_mode[0])), float(np.mean(per_mode[1])), float(np.mean(per_mode[2]))
-            print(f"[T1 KRR CV {mouse} lam={lam}] argmax={m_arg:.3f} sk1.0={m_sk:.3f} hung={m_hung:.3f} (4-trial pseudo-query lower bound)", flush=True)
+            print(f"[T1 KRR CV {mouse} lam={lam}] argmax={m_arg:.3f} sk1.0={m_sk:.3f} hung={m_hung:.3f} (4x4-trial cross-session mean pseudo-query, LOFO T)", flush=True)
             lam_scores[lam].append(m_sk)
             lam_scores_sk[lam].append((m_arg, m_sk, m_hung))
+        cv_oof_store[mouse] = {lam: (lam_ll_blocks[lam], lam_t_self[lam]) for lam in lams}
 
     # Select best lambda by mean CV across both mice and modes
     best_lam = max(lams, key=lambda l: np.mean(lam_scores[l]))
@@ -209,7 +222,14 @@ def main():
     bf = bin340f.reshape(340, -1)
     binsq = (bf ** 2).sum(1)[None, :]
 
-    out_all = {}
+    out_all = {"best_lam": np.array(best_lam)}
+    for m_key in ("mice1", "mice2"):
+        ll_blocks_best, ts_best = cv_oof_store[m_key][best_lam]
+        for bi in range(len(ll_blocks_best)):
+            out_all[f"oof_ll_{m_key}_{bi}"] = ll_blocks_best[bi]
+            out_all[f"oof_val_idx_{m_key}_{bi}"] = sim_blocks[bi].astype(np.int64)
+        out_all[f"oof_t_self_{m_key}"] = np.array(ts_best, dtype=np.float64)
+
     for mouse in ("mice1", "mice2"):
         ev_r, pre_r, U = load_mouse_train_tensors(mouse, rep_name="rc12", transform="anscombe")
         Y_all = [ev_r[s].mean(1).reshape(N, -1).astype(np.float32) for s in range(4)]
@@ -233,9 +253,9 @@ def main():
         mu340_all = fit_ridge_predict_multi(F_tr, Y_all, F_340, best_lam)
 
         ll_sessions = []
-        agree_b_s, agree_a_s = [], []
         from siclink_core import load_mouse_test_blocks
         te1 = load_mouse_test_blocks(mouse, "task1", rep_name="rc12", transform="anscombe")
+        t_cv = float(np.mean(cv_oof_store[mouse][best_lam][1]))
         for s in range(4):
             Mw_tr = mu_cf[s] @ W_w
             Yw_tr = Y_all[s] @ W_w
@@ -243,15 +263,13 @@ def main():
             a_s = (Yw_tr.mean(0) - b_s * Mw_tr.mean(0)).astype(np.float32)
             mu340 = mu340_all[s]
             Mw340 = a_s[None] + b_s[None] * (mu340 @ W_w)
-            # load test task1 session s+1 features (same session s -> session number s+1)
-            blk = [b for b in te1 if b["session"] == s + 1][0]
+            # load test task1 session s+1 features (session labels in catalog are 'session1'..'session4')
+            blk = [b for b in te1 if b["session"] == f"session{s + 1}"][0]
             Q20 = blk["ev"].mean(1).reshape(340, -1).astype(np.float32)
-            # preprocess Q20 with session z-score? Note Y_all is raw anscombe mean, mu340 in same units -> Q20 same units!
             Qw = Q20 @ W_w
-            # n_trials=20 -> query noise variance is nv/20 relative to single-trial; fit temperature on CV instead: use raw scale then T from CV? Save raw LL!
-            diff2 = ((Qw[:, None, :] - Mw340[None, :, :]) ** 2).sum(-1)
+            diff2 = np.maximum((Qw ** 2).sum(1)[:, None] + (Mw340 ** 2).sum(1)[None, :] - 2.0 * (Qw @ Mw340.T), 0.0)
             ll_b = (-diff2 / (2.0 * nv)).astype(np.float32)
-            ll_sessions.append(ll_b)
+            ll_cal = (ll_b / max(t_cv, 1e-6)).astype(np.float32)
 
             sids_b = [str(x) for x in blk["sample_ids"]]
             gb, ga = [], []
@@ -262,28 +280,25 @@ def main():
                 iou = inter / np.maximum(union, 1.0)
                 acc.append(iou.argmax(1))
             gb, ga = gb[0], ga[0]
-            agree_b_s.append({})
-            # compute modes and agreements
-            # Try fixed tau on both single-block LL and 20-trial variance-scaled LL
             row = {}
-            for tname, mat in (("ll_raw", ll_b), ("ll_20", ll_b * 20.0)):
+            for tname, mat in (("ll_cal", ll_cal),):
                 for tau in (0.5, 1.0, 2.0, 4.0):
-                    P = sinkhorn_log(mat, temp=tau, n_iters=40)
-                    p = P.argmax(1)
+                    p = sinkhorn_log(mat, temp=tau, n_iters=40, device="cpu").argmax(1)
                     row[f"{tname}_sk_t{tau}"] = (p, round(float((p == gb).mean()), 4), round(float((p == ga).mean()), 4))
                 r, c = linear_sum_assignment(-mat)
                 p = np.empty(len(r), dtype=int); p[r] = c
                 row[f"{tname}_hung"] = (p, round(float((p == gb).mean()), 4), round(float((p == ga).mean()), 4))
-            ll_sessions[-1] = (ll_b, row, sids_b)
+            ll_sessions.append((ll_b, ll_cal, row, sids_b))
             if s == 0:
                 print(f"\n[T1 blind {mouse} session s1 modes] (mode: agreement_with_bowen, agreement_with_alex)", flush=True)
             for k, (p, ab, aa) in row.items():
                 print(f"  {mouse} s{s+1} {k:22s}: bowen={ab:.3f} alex={aa:.3f}", flush=True)
 
-        # save all modes' predictions and raw LLs for master packaging
+        # save all modes' predictions and raw/calibrated LLs for master packaging
         for s in range(4):
-            ll_b, row, sids_b = ll_sessions[s]
+            ll_b, ll_cal, row, sids_b = ll_sessions[s]
             out_all[f"ll_m_{mouse}_s{s+1}"] = ll_b
+            out_all[f"llcal_m_{mouse}_s{s+1}"] = ll_cal
             out_all[f"sids_{mouse}_s{s+1}"] = np.array(sids_b)
             for k, (p, ab, aa) in row.items():
                 out_all[f"idx_{mouse}_s{s+1}_{k}"] = p
@@ -291,8 +306,11 @@ def main():
                 out_all[f"aga_{mouse}_s{s+1}_{k}"] = np.array(aa)
         out_all["bin340"] = bin340.astype(np.uint8)
 
-    np.savez(OUT_DIR / "t1_krr_ll.npz", **out_all)
-    print("\nSaved t1_krr_ll.npz", flush=True)
+    import os
+    tmp_npz = OUT_DIR / "t1_krr_ll_writing.npz"
+    np.savez(tmp_npz, **out_all)
+    os.replace(tmp_npz, OUT_DIR / "t1_krr_ll.npz")
+    print("\nSaved t1_krr_ll.npz (atomic)", flush=True)
 
 
 if __name__ == "__main__":

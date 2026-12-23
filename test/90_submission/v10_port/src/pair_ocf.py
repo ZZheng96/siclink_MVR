@@ -29,7 +29,7 @@ d = np.load(sys.argv[1])
 p, t = d["p"], d["t"]
 bs = int(sys.argv[3])
 out = np.empty(len(p), dtype=np.float32)
-step = 16384
+step = 32768
 for st in range(0, len(p), step):
     out[st:st+step] = score(p[st:st+step], t[st:st+step], device="cuda", batch_size=bs).astype(np.float32)
 np.save(sys.argv[2], out)
@@ -62,46 +62,51 @@ def _lookup_missing(con: sqlite3.Connection, uniq_keys: np.ndarray) -> dict:
     return vals
 
 
-def _compute_missing(con: sqlite3.Connection, missing_keys: list[int], batch_size: int = 512) -> dict:
+def _compute_missing(con: sqlite3.Connection, missing_keys: list[int], batch_size: int = 2048, chunk_pairs: int = 25000) -> dict:
     if not missing_keys:
         return {}
     binp = _bin_pics()
     t0 = time.time()
     out_vals = {}
-    with tempfile.NamedTemporaryFile(suffix=".npz", delete=False) as f:
-        fin = f.name
-    fout = fin.replace(".npz", "_out.npy")
-    try:
-        arr_k = np.array(missing_keys, dtype=np.int64)
-        pi, gi = (arr_k // 2748).astype(np.int64), (arr_k % 2748).astype(np.int64)
-        np.savez(fin, p=binp[pi], t=binp[gi])
-        env = os.environ.copy()
-        env["PYTHONPATH"] = r"D:\WORK\siclink"
-        env.pop("PYTORCH_NO_CUDA_MEMORY_CACHING", None)
-        proc = subprocess.run(
-            [sys.executable, "-B", "-c", _CLI_CODE, fin, fout, str(batch_size)],
-            env=env, capture_output=True, text=True,
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(f"exact OCF subprocess failed: {proc.stderr[-1500:]}")
-        sc = np.load(fout)
-        out_vals = {int(k): float(v) for k, v in zip(missing_keys, sc.tolist())}
-        for st in range(0, len(missing_keys), 10000):
-            sub = missing_keys[st:st + 10000]
-            con.executemany(
-                "INSERT OR REPLACE INTO ocf (k, v) VALUES (?, ?)",
-                [(int(k), float(out_vals[k])) for k in sub],
+    env = os.environ.copy()
+    env["PYTHONPATH"] = r"D:\WORK\siclink"
+    env.pop("PYTORCH_NO_CUDA_MEMORY_CACHING", None)
+    for c0 in range(0, len(missing_keys), chunk_pairs):
+        sub_keys = missing_keys[c0:c0 + chunk_pairs]
+        with tempfile.NamedTemporaryFile(suffix=".npz", delete=False) as f:
+            fin = f.name
+        fout = fin.replace(".npz", "_out.npy")
+        try:
+            arr_k = np.array(sub_keys, dtype=np.int64)
+            pi, gi = (arr_k // 2748).astype(np.int64), (arr_k % 2748).astype(np.int64)
+            np.savez(fin, p=binp[pi], t=binp[gi])
+            del pi, gi
+            proc = subprocess.run(
+                [sys.executable, "-B", "-c", _CLI_CODE, fin, fout, str(batch_size)],
+                env=env, capture_output=True, text=True,
             )
-            con.commit()
-        print(f"  [pair_ocf] 1 subprocess computed {len(missing_keys)} new exact OCF pairs in {time.time() - t0:.1f}s", flush=True)
-        return out_vals
-    finally:
-        for pth in (fin, fout):
-            if os.path.exists(pth):
-                os.remove(pth)
+            if proc.returncode != 0:
+                raise RuntimeError(f"exact OCF subprocess failed: {proc.stderr[-1500:]}")
+            sc = np.load(fout)
+            chunk_vals = {int(k): float(v) for k, v in zip(sub_keys, sc.tolist())}
+            out_vals.update(chunk_vals)
+            for st in range(0, len(sub_keys), 10000):
+                subk = sub_keys[st:st + 10000]
+                con.executemany(
+                    "INSERT OR REPLACE INTO ocf (k, v) VALUES (?, ?)",
+                    [(int(k), chunk_vals[k]) for k in subk],
+                )
+                con.commit()
+            print(f"  [pair_ocf] computed chunk {c0 + len(sub_keys)}/{len(missing_keys)} (elapsed {time.time() - t0:.1f}s)", flush=True)
+        finally:
+            for pth in (fin, fout):
+                if os.path.exists(pth):
+                    os.remove(pth)
+    print(f"  [pair_ocf] computed total {len(missing_keys)} new exact OCF pairs in {time.time() - t0:.1f}s", flush=True)
+    return out_vals
 
 
-def score_many(pair_arrays: list[tuple[np.ndarray, np.ndarray]], batch_size: int = 512) -> list[np.ndarray]:
+def score_many(pair_arrays: list[tuple[np.ndarray, np.ndarray]], batch_size: int = 2048) -> list[np.ndarray]:
     """Batch-score many (pred_idx, gt_idx) arrays with at most ONE subprocess cold start."""
     keys_list = [np.asarray(p, dtype=np.int64).ravel() * 2748 + np.asarray(g, dtype=np.int64).ravel() for p, g in pair_arrays]
     uniq_all = np.unique(np.concatenate(keys_list, 0)) if keys_list else np.array([], dtype=np.int64)
