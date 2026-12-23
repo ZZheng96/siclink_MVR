@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -73,7 +74,8 @@ def load_t2_sources() -> dict:
                 if any(v is None for v in oof.values()) or bll is None:
                     continue
                 rec[m] = {"oof": oof, "blind": (np.asarray(bll, dtype=np.float32), np.asarray(bsids).astype(str))}
-            except FileNotFoundError:
+            except (FileNotFoundError, OSError, ValueError, EOFError, zipfile.BadZipFile):
+                rec.pop(m, None)
                 continue
         if len(rec) == 2:
             out[name] = rec
@@ -394,7 +396,8 @@ def load_t3_sources() -> dict:
                 if any(v is None for v in oof.values()) or bll is None:
                     continue
                 rec[m] = {"oof": oof, "blind": (np.asarray(bll, dtype=np.float32), np.asarray(bsids).astype(str))}
-            except FileNotFoundError:
+            except (FileNotFoundError, OSError, ValueError, EOFError, zipfile.BadZipFile):
+                rec.pop(m, None)
                 continue
         if len(rec) == 2:
             out[name] = rec
@@ -408,7 +411,8 @@ def load_t3_sources() -> dict:
                 if any(v is None for v in oof.values()) or any(v[0] is None for v in bmap.values()):
                     continue
                 rec[m] = {"oof": oof, "blind_by_s": bmap}
-            except FileNotFoundError:
+            except (FileNotFoundError, OSError, ValueError, EOFError, zipfile.BadZipFile):
+                rec.pop(m, None)
                 continue
         if len(rec) == 2:
             out[name] = rec
@@ -860,18 +864,35 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(ROOT / "test/90_submission/artifacts/independent_ens_v1"))
     ap.add_argument("--t2-only", action="store_true")
+    ap.add_argument("--nc-dir", default=None, help="Optional snapshot directory for NC outputs")
+    ap.add_argument("--reuse-t2-from", default=None, help="Directory containing partial_t2_preds.npz and partial_t2_report.json")
     args = ap.parse_args()
+    global NC
+    if args.nc_dir:
+        NC = Path(args.nc_dir)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     report = {"independent": True, "description": "Independently trained models from official spikes only: SessionSTN A1 forward encoders, NeuroCLIP contrastive encoders, Gabor+pixel ridge linear encoders, T1 SessionSTN and T1 Gabor-KRR trained strictly excluding the 340 OOS CV characters. All weights/modes selected by exact official OCF on GT CV only (external predictions never used). Binary train glyphs for T2/T3, pool340 binary glyphs for T1.", "sources_loaded": {}}
 
-    print("================ T2 FUSION ================", flush=True)
-    t2_sources = load_t2_sources()
-    report["sources_loaded"]["t2"] = list(t2_sources.keys())
-    print("Loaded T2 sources:", list(t2_sources.keys()), flush=True)
-    t2_cal = calibrate_sources_ll(t2_sources)
-    t2_pred_idx, t2_sids = run_t2_cv_and_predict(t2_cal, out_dir, report)
+    if args.reuse_t2_from:
+        rt = Path(args.reuse_t2_from)
+        zp = np.load(rt / "partial_t2_preds.npz")
+        t2_pred_idx = {"mice1": zp["pred_mice1"], "mice2": zp["pred_mice2"]}
+        t2_sids = {"mice1": zp["sids_mice1"].astype(str).tolist(), "mice2": zp["sids_mice2"].astype(str).tolist()}
+        report.update(json.loads((rt / "partial_t2_report.json").read_text(encoding="utf-8")))
+        print(f"[reuse T2] loaded T2 predictions and report from {rt}", flush=True)
+    else:
+        print("================ T2 FUSION ================", flush=True)
+        t2_sources = load_t2_sources()
+        report["sources_loaded"]["t2"] = list(t2_sources.keys())
+        print("Loaded T2 sources:", list(t2_sources.keys()), flush=True)
+        t2_cal = calibrate_sources_ll(t2_sources)
+        t2_pred_idx, t2_sids = run_t2_cv_and_predict(t2_cal, out_dir, report)
+        np.savez(out_dir / "partial_t2_preds.npz",
+                 pred_mice1=t2_pred_idx["mice1"], pred_mice2=t2_pred_idx["mice2"],
+                 sids_mice1=np.array(t2_sids["mice1"]), sids_mice2=np.array(t2_sids["mice2"]))
+        (out_dir / "partial_t2_report.json").write_text(json.dumps({"t2": report["t2"]}, indent=2, ensure_ascii=False), encoding="utf-8")
 
     if args.t2_only:
         (out_dir / "cv_report_t2.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
