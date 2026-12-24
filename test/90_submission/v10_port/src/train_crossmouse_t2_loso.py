@@ -22,7 +22,8 @@ from prod_common import (
 )
 from session_adapt import detect_train_sess_unit_mask
 from siclink_core import load_mouse_train_tensors, load_train_pictures
-from stn_v5 import compute_whitener, wait_for_free_vram
+from stn_v5 import wait_for_free_vram
+from v1_encoder import compute_whitener
 from v6_cross_mouse import (
     DifferentiableGaborDoG,
     load_v6_crossmouse_ckpt,
