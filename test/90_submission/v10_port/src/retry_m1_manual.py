@@ -2,12 +2,21 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 import time
 
 from orchestrate_stream_a import M1_OUT, M1_VIEWS, PROD_V5, PROD_V6, run_milestone
 
 
 def main():
+    if not os.environ.get("RETRY_M1_NO_FILE_REDIRECT"):
+        sys.stdout.flush()
+        sys.stderr.flush()
+        fd = os.open(r"D:\data\siclink\work\logs_retry_m1.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND)
+        os.dup2(fd, 1)
+        os.dup2(fd, 2)
+        os.close(fd)
     t0 = time.time()
     m1_deps = [
         PROD_V5 / "mice1" / "A1_v1pro_rc12_ansc" / "done_v5.json",
