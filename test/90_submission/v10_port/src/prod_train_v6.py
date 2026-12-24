@@ -104,7 +104,7 @@ def _load_eocf_ckpt(vcfg: dict, path: Path, device: str):
 # =============================================================================
 # 1) TRAIN & CALIBRATE A1_v6_eocf AND A5_v6_eocf (lam_aux=50.0)
 # =============================================================================
-def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.ndarray, device: str = "cuda:0", recalib_t2: bool = False):
+def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.ndarray, device: str = "cuda:0", recalib_t2: bool = False, t2_only: bool = False):
     vname = vcfg["name"]
     out_dir = PROD_V6_DIR / mouse / vname
     done_p = out_dir / "done_v6.json"
@@ -284,6 +284,11 @@ def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.nd
     })
     print(f"  [{mouse}/{vname}] T2 ALL-4 Pre-EM OCF={np.mean(t2_ocfs):.2f} {[round(x,2) for x in t2_ocfs]} | T_opt={np.mean(t2_ts):.3f}, T_g={np.mean(t2_ts_g):.3f}", flush=True)
 
+    if t2_only:
+        done_p.write_text(json.dumps({"n_full": vcfg["n_full"], "t2_ocfs": t2_ocfs, "t2_only": True, "elapsed_s": time.time() - t0}, indent=2), encoding="utf-8")
+        print(f"  >>> [{mouse}/{vname}] T2-ONLY DONE in {time.time()-t0:.1f}s | T2={np.mean(t2_ocfs):.2f} <<<", flush=True)
+        return
+
     if recalib_t2 and done_p.exists():
         old_meta = json.loads(done_p.read_text(encoding="utf-8"))
         old_meta["t2_ocfs"] = t2_ocfs
@@ -370,7 +375,7 @@ def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.nd
 # =============================================================================
 # 2) TRAIN & CALIBRATE V6_CrossMouse (4 FULL + REUSE 2x4 LOSO T2 + 2 T3 CAL)
 # =============================================================================
-def train_crossmouse_v6(raw_1ch: np.ndarray, O_dir: np.ndarray, n_full: int = 4, device: str = "cuda:0", recalib_t2: bool = False):
+def train_crossmouse_v6(raw_1ch: np.ndarray, O_dir: np.ndarray, n_full: int = 4, device: str = "cuda:0", recalib_t2: bool = False, t2_only: bool = False):
     cm_dir = PROD_V6_DIR / "V6_CrossMouse"
     done_p = cm_dir / "done_v6.json"
     if done_p.exists() and not recalib_t2:
@@ -507,6 +512,10 @@ def train_crossmouse_v6(raw_1ch: np.ndarray, O_dir: np.ndarray, n_full: int = 4,
     if recalib_t2 and done_p.exists():
         print(f"  >>> V6_CrossMouse T2 RECALIB DONE in {time.time()-t0:.1f}s! <<<", flush=True)
         return
+    if t2_only:
+        done_p.write_text(json.dumps({"n_full": n_full, "t2_only": True, "elapsed_s": time.time() - t0}, indent=2), encoding="utf-8")
+        print(f"  >>> V6_CrossMouse T2-ONLY DONE in {(time.time()-t0)/60.0:.1f}m! <<<", flush=True)
+        return
 
     # --- PART C: CALIBRATE T3 (REUSING VERIFIED 2-SEED JOINT T3 CKPTS!) ---
     ms3_cm, sh3_cm_l = [], []
@@ -602,7 +611,7 @@ def project_dwhite_features(Y_4d: np.ndarray, A_4d: np.ndarray, P_y: np.ndarray,
     return np.concatenate([xy, xa], axis=-1).astype(np.float32)
 
 
-def train_dwhite_v6(mouse: str, raw_1ch: np.ndarray, O_dir: np.ndarray, ref_stats: dict, n_seeds: int = 5, device: str = "cuda:0"):
+def train_dwhite_v6(mouse: str, raw_1ch: np.ndarray, O_dir: np.ndarray, ref_stats: dict, n_seeds: int = 5, device: str = "cuda:0", t2_only: bool = False):
     dw_dir = PROD_V6_DIR / mouse / "D_white_gated_v6"
     done_p = dw_dir / "done_v6.json"
     if done_p.exists():
@@ -665,6 +674,12 @@ def train_dwhite_v6(mouse: str, raw_1ch: np.ndarray, O_dir: np.ndarray, ref_stat
             del m
         torch.cuda.empty_cache()
 
+    if t2_only:
+        meta = {"mouse": mouse, "n_seeds": n_seeds, "T_opt_t2": float(np.mean(t2_ts)), "t2_only": True, "elapsed_s": time.time() - t0}
+        done_p.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        print(f"  >>> [{mouse}/D_white_gated_v6] T2-ONLY DONE in {(time.time()-t0)/60.0:.1f}m | T2_T={np.mean(t2_ts):.3f} <<<", flush=True)
+        return
+
     # --- PART C: 5-SEED T3 CAL & FULL MODELS (same-session pre-cond!) ---
     Y_tr_3, Y_val_3, A_tr_3, A_val_3 = [], [], [], []
     for s in range(4):
@@ -719,6 +734,8 @@ def train_dwhite_v6(mouse: str, raw_1ch: np.ndarray, O_dir: np.ndarray, ref_stat
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--parts", type=str, default="dwhite,crossmouse,eocf")
+    ap.add_argument("--mice", nargs="+", default=["mice1", "mice2"])
+    ap.add_argument("--t2-only", action="store_true")
     args = ap.parse_args()
     t0 = time.time()
     device = "cuda:0"
@@ -729,21 +746,23 @@ def main():
     _, ref_stats = extract_v1_pyramid_features_warped(raw_1ch, raw_1ch, 0.0, 0.0, ref_stats=None, device=device)
 
     parts = [x.strip() for x in args.parts.split(",")]
-    if "recalib_t2" in parts:
-        # Cleanly recalibrate A5_v6_eocf -> A1_v6_eocf (with consensus shift fallback!) & V6_CrossMouse using strict 2-pass OOF temps!
-        train_crossmouse_v6(raw_1ch, O_dir, n_full=4, device=device, recalib_t2=True)
-        for mouse in ("mice1", "mice2"):
-            for vcfg in reversed(V6_EOCF_VIEWS):  # A5 first, then A1 so consensus fallback applies on mice2 s2
-                train_eocf_view_v6(mouse, vcfg, raw_1ch, O_dir, device=device, recalib_t2=True)
-    if "dwhite" in parts:
-        for mouse in ("mice1", "mice2"):
-            train_dwhite_v6(mouse, raw_1ch, O_dir, ref_stats, n_seeds=5, device=device)
-    if "crossmouse" in parts:
-        train_crossmouse_v6(raw_1ch, O_dir, n_full=4, device=device)
-    if "eocf" in parts:
-        for mouse in ("mice1", "mice2"):
-            for vcfg in V6_EOCF_VIEWS:
-                train_eocf_view_v6(mouse, vcfg, raw_1ch, O_dir, device=device)
+    for part in parts:
+        if part == "recalib_t2":
+            train_crossmouse_v6(raw_1ch, O_dir, n_full=4, device=device, recalib_t2=True, t2_only=args.t2_only)
+            for mouse in args.mice:
+                for vcfg in reversed(V6_EOCF_VIEWS):
+                    train_eocf_view_v6(mouse, vcfg, raw_1ch, O_dir, device=device, recalib_t2=True, t2_only=args.t2_only)
+        elif part == "dwhite":
+            for mouse in args.mice:
+                train_dwhite_v6(mouse, raw_1ch, O_dir, ref_stats, n_seeds=5, device=device, t2_only=args.t2_only)
+        elif part == "crossmouse":
+            train_crossmouse_v6(raw_1ch, O_dir, n_full=4, device=device, t2_only=args.t2_only)
+        elif part == "eocf":
+            for mouse in args.mice:
+                for vcfg in V6_EOCF_VIEWS:
+                    train_eocf_view_v6(mouse, vcfg, raw_1ch, O_dir, device=device, t2_only=args.t2_only)
+        else:
+            raise ValueError(f"Unknown part: {part}")
 
     print(f"\n>>> PROD TRAIN V6 ({args.parts}) COMPLETE in {(time.time()-t0)/60.0:.2f}m! <<<", flush=True)
 

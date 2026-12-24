@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, "/data/siclink/raw_data/participant_package_en/participant_package_en")
+sys.path.insert(0, "D:/data/siclink/raw_data/participant_package_en/participant_package_en")
 from src.ocf.score import score
 
 RAW = Path("/data/siclink/raw_data/siclink_chinese_character_decoding_dataset")
