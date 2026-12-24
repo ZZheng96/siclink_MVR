@@ -290,7 +290,7 @@ def main():
             # Unsupervised cross-view consensus shift across {A1_v6_eocf, A5_v6_eocf} (SwapGuard-clean: both return 0 on NULL!)
             consensus_sh = (0.0, 0.0)
             best_g = 0.0
-            for cname in ("A1_v6_eocf", "A5_v6_eocf"):
+            for cname in [k for k in ("A1_v6_eocf", "A5_v6_eocf") if k in active_set]:
                 with np.load(PROD_V6_DIR / mouse / cname / f"loso_t2_meta_s{val_s+1}.npz", allow_pickle=False) as zc_s:
                     cg = float(zc_s["shift_gain"]) if "shift_gain" in zc_s else 0.0
                     if cg > best_g:
