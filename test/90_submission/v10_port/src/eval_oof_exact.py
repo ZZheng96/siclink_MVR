@@ -60,7 +60,7 @@ def main():
     candidates = {}
     for base, names in [
         (Path(r"D:\data\siclink\work\prod_v5"), ["A1_v1pro_rc12_ansc", "A5_v1pyramid_se_rc12_pow75", "A3_v1pro_rc12ns_ansc", "A4_v1pro_bin5_ansc", "A2_v1pro_rc12_raw", "C_contrastive_fine24_v5", "KRR_v5"]),
-        (Path(r"D:\data\siclink\work\prod_v6"), ["A1_v6_eocf", "A5_v6_eocf"]),
+        (Path(r"D:\data\siclink\work\prod_v6"), ["A1_v6_eocf", "A5_v6_eocf", "D_white_gated_v6"]),
     ]:
         for m in ("mice1", "mice2"):
             for vn in names:
