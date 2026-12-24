@@ -18,7 +18,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/data/siclink/raw_data/participant_package_en/participant_package_en")
+sys.path.insert(0, "D:/data/siclink/raw_data/participant_package_en/participant_package_en")
 from src.ocf.ocf_cuda import blur, directional_fields, sum_directions
 from src.ocf.score import score
 

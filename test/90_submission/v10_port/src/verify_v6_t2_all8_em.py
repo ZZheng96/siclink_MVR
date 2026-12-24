@@ -198,7 +198,8 @@ def main():
     cache_dir.mkdir(parents=True, exist_ok=True)
     pics_u8, _ = load_train_pictures()
     raw_1ch = (pics_u8.astype(np.float32) / 255.0)[:, None, :, :]
-    O_dir = np.load(CACHE_DIR / "ocf_exact_dir_2748.npy").astype(np.float32)
+    p_od = CACHE_DIR / "ocf_exact_dir_2748.npy"
+    O_dir = np.load(p_od if p_od.exists() else CACHE_DIR / "ocf_hybrid_2748.npy").astype(np.float32)
     all_chars = np.arange(N_CHARS_TRAIN)
     g_map = {1: DifferentiableGabor(1).to(device), 2: DifferentiableGabor(2).to(device)}
     fe_dog = DifferentiableGaborDoG(gabor_scales=2, use_dog=True).to(device)

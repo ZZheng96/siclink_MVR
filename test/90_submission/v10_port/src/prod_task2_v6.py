@@ -97,7 +97,8 @@ def main():
     device = "cuda:0"
     pics_u8, bin_pics = load_train_pictures()
     raw_1ch = (pics_u8.astype(np.float32) / 255.0)[:, None, :, :]
-    O_dir = np.load(CACHE_DIR / "ocf_exact_dir_2748.npy").astype(np.float32)
+    p_od = CACHE_DIR / "ocf_exact_dir_2748.npy"
+    O_dir = np.load(p_od if p_od.exists() else CACHE_DIR / "ocf_hybrid_2748.npy").astype(np.float32)
     all_chars = np.arange(N_CHARS_TRAIN)
     wait_for_free_vram(1.6)
     g_map = {1: DifferentiableGabor(1).to(device), 2: DifferentiableGabor(2).to(device)}

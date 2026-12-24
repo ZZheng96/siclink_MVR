@@ -742,7 +742,9 @@ def main():
     PROD_V6_DIR.mkdir(parents=True, exist_ok=True)
     pics_u8, _ = load_train_pictures()
     raw_1ch = (pics_u8.astype(np.float32) / 255.0)[:, None, :, :]
-    O_dir = np.load(CACHE_DIR / "ocf_exact_dir_2748.npy").astype(np.float32)
+    p_od = CACHE_DIR / "ocf_exact_dir_2748.npy"
+    p_oh = CACHE_DIR / "ocf_hybrid_2748.npy"
+    O_dir = np.load(p_od if p_od.exists() else p_oh).astype(np.float32)
     _, ref_stats = extract_v1_pyramid_features_warped(raw_1ch, raw_1ch, 0.0, 0.0, ref_stats=None, device=device)
 
     parts = [x.strip() for x in args.parts.split(",")]
