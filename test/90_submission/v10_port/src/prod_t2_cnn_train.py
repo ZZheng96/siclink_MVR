@@ -219,8 +219,9 @@ def main():
         print("INIT SHIFTS ALL DONE", flush=True)
         return
 
-    p_dir = CACHE_DIR / "ocf_exact_dir_2748.npy"
-    O_mat = np.load(p_dir) if p_dir.exists() else load_ocf_matrix(prefer_exact=True)
+    # O_mat is used ONLY for post-training eval_ll_with_swapguard reporting (never affects weights or LLs).
+    # Use calibrated proxy here so CNN training runs in parallel with exact O_dir construction.
+    O_mat = np.load(CACHE_DIR / "ocf_fast_proxy_2748.npy").astype(np.float32)
     for m in args.mice:
         init_map = ensure_init_shifts(m, pics_u8, device=device)
         for vn in args.views:
