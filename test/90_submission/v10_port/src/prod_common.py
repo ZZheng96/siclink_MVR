@@ -381,6 +381,24 @@ def preprocess_train_and_test_cross_day(
     return tr_out, te_out
 
 
+def load_o_dir_matrix(cache_dir=None) -> np.ndarray:
+    """Load O_dir template similarity matrix for internal EOCF regularization and internal MBR.
+
+    Priority: full exact O_dir -> top-128 hybrid -> top-64 exact + calibrated tail (ocf_near_exact_2748.npy).
+    Never disguises proxy matrices under exact/hybrid filenames; logs which file is loaded.
+    Final CV reporting in our packaging scripts always uses exact official src.ocf.score via pair_ocf.
+    """
+    from siclink_core import CACHE_DIR, load_ocf_matrix
+    cd = Path(cache_dir) if cache_dir is not None else CACHE_DIR
+    for fname in ("ocf_exact_dir_2748.npy", "ocf_hybrid_2748.npy", "ocf_near_exact_2748.npy"):
+        p = cd / fname
+        if p.exists():
+            print(f"  [O_dir] loading {p.name} from {p}", flush=True)
+            return np.load(p).astype(np.float32)
+    print("  [O_dir] falling back to siclink_core.load_ocf_matrix(prefer_exact=True)", flush=True)
+    return np.asarray(load_ocf_matrix(prefer_exact=True), dtype=np.float32)
+
+
 def fuse_calibrated_lls(ll_list: List[np.ndarray], weights: List[float], temps: List[float]) -> np.ndarray:
     """Global-temperature-calibrated LL fusion preserving heteroscedastic per-row SNR."""
     out = None

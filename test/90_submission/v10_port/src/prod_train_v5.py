@@ -44,6 +44,7 @@ from prod_common import (
     apply_eb_weights,
     fit_eb_weights,
     fit_global_temp_nll,
+    load_o_dir_matrix,
     preprocess_train_and_test_cross_day,
     preprocess_train_and_test_same_session,
     save_scorer,
@@ -146,16 +147,16 @@ def ensure_init_shifts(mouse: str, pics_u8: np.ndarray, device: str = "cuda:0") 
     return out
 
 
-def _train_one_model(vcfg, raw_1ch, Y_list, char_idx, W, init_sh, U, B, su_mask, gabor_mod, epochs, seed, device):
+def _train_one_model(vcfg, raw_1ch, Y_list, char_idx, W, init_sh, U, B, su_mask, gabor_mod, epochs, seed, device, batch_size=64):
     if vcfg["is_pyramid"]:
         return train_session_stn_pyramid_se(
             raw_1ch, Y_list, char_idx, W, init_sh, U, B, su_mask, gabor_mod,
-            epochs=epochs, batch_size=64, lr=2.8e-3, seed=seed, device=device,
+            epochs=epochs, batch_size=batch_size, lr=2.8e-3, seed=seed, device=device,
         )
     return train_session_stn_v1pro(
         raw_1ch, Y_list, char_idx, W, init_sh, U, B, su_mask, gabor_mod,
         temp_rank=vcfg["temp_rank"], per_unit_temp=vcfg["per_unit_temp"], dilated_res=vcfg["dilated_res"],
-        epochs=epochs, batch_size=64, lr=3e-3, seed=seed, device=device,
+        epochs=epochs, batch_size=batch_size, lr=3e-3, seed=seed, device=device,
     )
 
 
@@ -793,13 +794,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mice", nargs="+", default=["mice1", "mice2"])
     ap.add_argument("--views", nargs="+", default=[v["name"] for v in V5_CNN_VIEWS] + ["KRR_v5", "C_v5"])
+    ap.add_argument("--c-epochs", type=int, default=85)
     args = ap.parse_args()
 
     device = "cuda:0"
     pics_u8, bin_pics = load_train_pictures()
     raw_1ch = (pics_u8.astype(np.float32) / 255.0)[:, None, :, :]
-    p_dir = CACHE_DIR / "ocf_exact_dir_2748.npy"
-    O_mat = np.load(p_dir) if p_dir.exists() else load_ocf_matrix(prefer_exact=True)
+    O_mat = load_o_dir_matrix()
     view_map = {v["name"]: v for v in V5_CNN_VIEWS}
 
     for mouse in args.mice:
@@ -808,7 +809,7 @@ def main():
             if vn == "KRR_v5":
                 build_aligned_krr_v5(mouse, raw_1ch, bin_pics, O_mat, device=device)
             elif vn == "C_v5":
-                train_contrastive_v5(mouse, raw_1ch, bin_pics, O_mat, device=device)
+                train_contrastive_v5(mouse, raw_1ch, bin_pics, O_mat, epochs=args.c_epochs, device=device)
             elif vn in view_map:
                 train_cnn_view_v5(mouse, view_map[vn], raw_1ch, bin_pics, O_mat, init_map, device=device)
             else:

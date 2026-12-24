@@ -42,6 +42,7 @@ from prod_common import (
     fit_global_temp_nll,
     fit_sinkhorn_temp_nll,
     fuse_calibrated_lls,
+    load_o_dir_matrix,
     load_scorer,
     preprocess_train_and_test_cross_day,
 )
@@ -190,7 +191,23 @@ def main():
     ap.add_argument("--cache-tag", type=str, default="v2")
     ap.add_argument("--all8-sg", action="store_true", default=True)
     ap.add_argument("--four-fold-sg", dest="all8_sg", action="store_false")
+    ap.add_argument("--active-views", type=str, default=None)
+    ap.add_argument("--skip-a2-cnn", action="store_true")
     args = ap.parse_args()
+
+    all_w_keys = list(W_V6_T2.keys())
+    active_set = set(k.strip() for k in args.active_views.split(",") if k.strip()) if args.active_views else set(all_w_keys)
+    skip_a2 = bool(args.skip_a2_cnn) or ("A2_v5" not in active_set)
+    if skip_a2:
+        assert "A1_v6_eocf" in active_set, "--skip-a2-cnn requires A1_v6_eocf in active views for FanoQP reference"
+    specs_active = [s for s in CNN_V6_SPECS if s["key"] in active_set]
+    cnn_load_specs = [s for s in specs_active if not (skip_a2 and s["key"] == "A2_v5")]
+    active_cnn_keys = [s["key"] for s in specs_active if W_V6_T2[s["key"]] > 0.0]
+    has_krr = "KRR_v5" in active_set
+    has_c = "C_v5" in active_set
+    has_dw = "D_white_gated_v6" in active_set
+    assert "A1_v6_eocf" in active_set or (not has_c and not has_dw), "C_v5 / D_white in prod v6 reference A1_v6_eocf frame"
+    print(f"[verify] active_cnn={active_cnn_keys}, krr={has_krr}, C={has_c}, dw={has_dw}, skip_a2={skip_a2}", flush=True)
 
     t0 = time.time()
     device = "cuda:0"
@@ -198,8 +215,7 @@ def main():
     cache_dir.mkdir(parents=True, exist_ok=True)
     pics_u8, _ = load_train_pictures()
     raw_1ch = (pics_u8.astype(np.float32) / 255.0)[:, None, :, :]
-    p_od = CACHE_DIR / "ocf_exact_dir_2748.npy"
-    O_dir = np.load(p_od if p_od.exists() else CACHE_DIR / "ocf_hybrid_2748.npy").astype(np.float32)
+    O_dir = load_o_dir_matrix()
     all_chars = np.arange(N_CHARS_TRAIN)
     g_map = {1: DifferentiableGabor(1).to(device), 2: DifferentiableGabor(2).to(device)}
     fe_dog = DifferentiableGaborDoG(gabor_scales=2, use_dog=True).to(device)
@@ -235,15 +251,16 @@ def main():
         dw_dir = PROD_V6_DIR / mouse / "D_white_gated_v6"
 
         qp_oof = {}
+        qp_meta_dir = (PROD_V6_DIR / mouse / "A1_v6_eocf") if skip_a2 else a2_dir
         for s in range(4):
             tr_ss = [os for os in range(4) if os != s]
-            with np.load(a2_dir / f"loso_t2_meta_s{s+1}.npz", allow_pickle=False) as z:
+            with np.load(qp_meta_dir / f"loso_t2_meta_s{s+1}.npz", allow_pickle=False) as z:
                 qp_oof[s] = compute_t2_fano_qp_ll([ev_raw_a2[os] for os in tr_ss], ev_raw_a2[s], z["w0_prox"].astype(np.float32), pred_a2_raw_z=z["pred_al"].astype(np.float32))
 
-        # Precompute strict OOF per-session temperatures for ALL CNN views (EXACT 1.000 train-serve parity with calib_t2.npz!)
+        # Precompute strict OOF per-session temperatures for active CNN views (EXACT 1.000 train-serve parity with calib_t2.npz!)
         cnn_oof_t = {}
         cnn_oof_tg = {}
-        for spec in CNN_V6_SPECS:
+        for spec in cnn_load_specs:
             vk = spec["key"]
             vd = _view_dir(spec, mouse)
             cnn_oof_t[vk] = [fit_global_temp_nll(np.load(vd / f"oof_T2_s{s+1}.npy"), all_chars, device=device) for s in range(4)]
@@ -281,7 +298,7 @@ def main():
                         consensus_sh = tuple(float(x) for x in zc_s["val_shift"])
 
             views_state = {}
-            for spec in CNN_V6_SPECS:
+            for spec in cnn_load_specs:
                 vk = spec["key"]
                 vd = _view_dir(spec, mouse)
                 sc_f, ex_f = load_scorer(vd / f"loso_t2_calib_s{val_s+1}.npz")
@@ -350,86 +367,116 @@ def main():
                 }
                 torch.cuda.empty_cache()
 
-            # KRR_v5
-            sc_k, ex_k = load_scorer(krr_dir / f"loso_t2_calib_s{val_s+1}.npz")
-            W_inv_k = np.linalg.inv(sc_k.W)
-            pred_k0 = np.load(krr_dir / f"pred_krr_T2_s{val_s+1}.npy")
-            t_krr = float(np.mean([fit_global_temp_nll(np.load(krr_dir / f"oof_T2_s{cs+1}.npy"), all_chars, device=device) for cs in cal_ss]))
-            t_krr_g = float(np.mean([fit_global_temp_nll(np.load(krr_dir / f"oof_T2_s{cs+1}_ptgain.npy"), all_chars, device=device) for cs in cal_ss]))
+            if skip_a2:
+                views_state["A2_v5"] = dict(views_state["A1_v6_eocf"])
 
-            # C_v5
+            # KRR_v5
+            t_krr = t_krr_g = None
+            if has_krr:
+                sc_k, ex_k = load_scorer(krr_dir / f"loso_t2_calib_s{val_s+1}.npz")
+                W_inv_k = np.linalg.inv(sc_k.W)
+                pred_k0 = np.load(krr_dir / f"pred_krr_T2_s{val_s+1}.npy")
+                t_krr = float(np.mean([fit_global_temp_nll(np.load(krr_dir / f"oof_T2_s{cs+1}.npy"), all_chars, device=device) for cs in cal_ss]))
+                t_krr_g = float(np.mean([fit_global_temp_nll(np.load(krr_dir / f"oof_T2_s{cs+1}_ptgain.npy"), all_chars, device=device) for cs in cal_ss]))
+
             a1_val_sh = views_state["A1_v6_eocf"]["val_sh"]
-            ck_c = torch.load(c_dir / f"loso_t2_s{val_s+1}_seed_0.pt", map_location="cpu", weights_only=False)
-            cm = NeuralVisualContrastiveNet(n_units=ck_c["n_units"], n_sessions=ck_c["n_sessions"], emb_dim=ck_c["emb_dim"], in_ch=ck_c["in_ch"]).to(device)
-            cm.load_state_dict(ck_c["state_dict"]); cm.eval()
-            zv_c, zn_c, sc_c = extract_contrastive_embeddings_warped([cm], raw_1ch, g_map[2], b24_z[val_s], aux_z[val_s], dy=a1_val_sh[0], dx=a1_val_sh[1], sess_idx=None, device=device)
-            del cm; torch.cuda.empty_cache()
-            t_c = float(np.mean([fit_global_temp_nll(np.load(c_dir / f"oof_T2_s{cs+1}.npy"), all_chars, device=device) for cs in cal_ss]))
+            # C_v5
+            t_c = None
+            if has_c:
+                ck_c = torch.load(c_dir / f"loso_t2_s{val_s+1}_seed_0.pt", map_location="cpu", weights_only=False)
+                cm = NeuralVisualContrastiveNet(n_units=ck_c["n_units"], n_sessions=ck_c["n_sessions"], emb_dim=ck_c["emb_dim"], in_ch=ck_c["in_ch"]).to(device)
+                cm.load_state_dict(ck_c["state_dict"]); cm.eval()
+                zv_c, zn_c, sc_c = extract_contrastive_embeddings_warped([cm], raw_1ch, g_map[2], b24_z[val_s], aux_z[val_s], dy=a1_val_sh[0], dx=a1_val_sh[1], sess_idx=None, device=device)
+                del cm; torch.cuda.empty_cache()
+                t_c = float(np.mean([fit_global_temp_nll(np.load(c_dir / f"oof_T2_s{cs+1}.npy"), all_chars, device=device) for cs in cal_ss]))
 
             # D_white_gated_v6 (5 seeds!)
-            dw_ms = []
-            P_y_dw, P_a_dw = None, None
-            for sd in range(5):
-                d_ck = torch.load(dw_dir / f"loso_t2_s{val_s+1}_seed_{sd}.pt", map_location="cpu", weights_only=False)
-                if P_y_dw is None:
-                    P_y_dw, P_a_dw = d_ck["proj_y"], d_ck["proj_a"]
-                dm = WhitenedSwiGLUDecoder(d_ck["in_dim"], d_ck["n_sessions"], d_ck["head_mode"], d_ck["vis_in_dim"], emb_dim=d_ck["emb_dim"]).to(device)
-                dm.load_state_dict(d_ck["state_dict"]); dm.eval()
-                dw_ms.append(dm)
-            V_dw_val, _ = extract_v1_pyramid_features_warped(raw_1ch, raw_1ch, a1_val_sh[0], a1_val_sh[1], ref_stats=ref_stats, device=device)
-            X_dw_val = project_dwhite_features(views_state["A1_v6_eocf"]["Y_val_4d"], aux_z[val_s], P_y_dw, P_a_dw)
-            _, zv_dw, zn_dw, sc_dw = score_dwhite_models(dw_ms, X_dw_val, sess_idx=None, V_query=V_dw_val, return_embs=True, device=device)
-            for dm in dw_ms:
-                del dm
-            torch.cuda.empty_cache()
-            t_dw = float(np.mean([fit_global_temp_nll(np.load(dw_dir / f"oof_T2_s{cs+1}.npy"), all_chars, device=device) for cs in cal_ss]))
+            t_dw = None
+            if has_dw:
+                dw_ms = []
+                P_y_dw, P_a_dw = None, None
+                for sd in range(5):
+                    d_ck = torch.load(dw_dir / f"loso_t2_s{val_s+1}_seed_{sd}.pt", map_location="cpu", weights_only=False)
+                    if P_y_dw is None:
+                        P_y_dw, P_a_dw = d_ck["proj_y"], d_ck["proj_a"]
+                    dm = WhitenedSwiGLUDecoder(d_ck["in_dim"], d_ck["n_sessions"], d_ck["head_mode"], d_ck["vis_in_dim"], emb_dim=d_ck["emb_dim"]).to(device)
+                    dm.load_state_dict(d_ck["state_dict"]); dm.eval()
+                    dw_ms.append(dm)
+                V_dw_val, _ = extract_v1_pyramid_features_warped(raw_1ch, raw_1ch, a1_val_sh[0], a1_val_sh[1], ref_stats=ref_stats, device=device)
+                X_dw_val = project_dwhite_features(views_state["A1_v6_eocf"]["Y_val_4d"], aux_z[val_s], P_y_dw, P_a_dw)
+                _, zv_dw, zn_dw, sc_dw = score_dwhite_models(dw_ms, X_dw_val, sess_idx=None, V_query=V_dw_val, return_embs=True, device=device)
+                for dm in dw_ms:
+                    del dm
+                torch.cuda.empty_cache()
+                t_dw = float(np.mean([fit_global_temp_nll(np.load(dw_dir / f"oof_T2_s{cs+1}.npy"), all_chars, device=device) for cs in cal_ss]))
             t_qp = float(np.mean([fit_global_temp_nll(qp_oof[cs], all_chars, device=device) for cs in cal_ss]))
 
-            # Strict LOFO T_post_oof for 9-view Round-0 ensemble
+            # Strict LOFO T_post_oof for Round-0 ensemble over active views
             t_posts = []
             for cs in cal_ss:
-                lls_c = [np.load(_view_dir(spec, mouse) / f"oof_T2_s{cs+1}.npy") for spec in CNN_V6_SPECS if W_V6_T2[spec["key"]] > 0]
-                lls_c += [np.load(krr_dir / f"oof_T2_s{cs+1}.npy"), np.load(c_dir / f"oof_T2_s{cs+1}.npy"), np.load(dw_dir / f"oof_T2_s{cs+1}.npy"), qp_oof[cs]]
-                ws_c = [W_V6_T2[spec["key"]] * 0.92 for spec in CNN_V6_SPECS if W_V6_T2[spec["key"]] > 0]
-                ws_c += [W_V6_T2["KRR_v5"] * 0.92, W_V6_T2["C_v5"] * 0.92, W_V6_T2["D_white_gated_v6"] * 0.92, 0.08]
-                ts_c = [views_state[spec["key"]]["t_opt"] for spec in CNN_V6_SPECS if W_V6_T2[spec["key"]] > 0] + [t_krr, t_c, t_dw, t_qp]
+                lls_c = [np.load(_view_dir(spec, mouse) / f"oof_T2_s{cs+1}.npy") for spec in specs_active if W_V6_T2[spec["key"]] > 0]
+                ws_c = [W_V6_T2[spec["key"]] * 0.92 for spec in specs_active if W_V6_T2[spec["key"]] > 0]
+                ts_c = [views_state[spec["key"]]["t_opt"] for spec in specs_active if W_V6_T2[spec["key"]] > 0]
+                if has_krr:
+                    lls_c.append(np.load(krr_dir / f"oof_T2_s{cs+1}.npy")); ws_c.append(W_V6_T2["KRR_v5"] * 0.92); ts_c.append(t_krr)
+                if has_c:
+                    lls_c.append(np.load(c_dir / f"oof_T2_s{cs+1}.npy")); ws_c.append(W_V6_T2["C_v5"] * 0.92); ts_c.append(t_c)
+                if has_dw:
+                    lls_c.append(np.load(dw_dir / f"oof_T2_s{cs+1}.npy")); ws_c.append(W_V6_T2["D_white_gated_v6"] * 0.92); ts_c.append(t_dw)
+                lls_c.append(qp_oof[cs]); ws_c.append(0.08); ts_c.append(t_qp)
                 t_posts.append(fit_global_temp_nll(fuse_calibrated_lls(lls_c, ws_c, ts_c), all_chars, device=device))
             t_post_oof = float(np.mean(t_posts))
             ev_tr_a2 = [ev_raw_a2[os] for os in tr_ss]
 
             def run_v6_fold(shuffle_perm=None):
                 st = {}
-                for vk in ALL_CNN_V6:
+                for vk in views_state:
                     v = views_state[vk]
                     Y_tr = v["Y_val_trials"][shuffle_perm] if shuffle_perm is not None else v["Y_val_trials"]
                     Y_m = Y_tr.mean(1)
                     V_blk = v["sc"].estimate_trial_var_from_block(Y_tr)
                     ll0 = v["sc"].score_ll(Y_m, v["mu0"], V_query=V_blk, n_trials=4.0, kappa=0.30, use_calibration=True)
                     st[vk] = {**v, "Y_tr": Y_tr, "Y_m": Y_m, "V_blk": V_blk, "Y_emp_cur": v["Y_emp0"].copy(), "pred_cur": v["pred0"].copy(), "em_states": [None]*len(v["models_cpu"]), "ll_cur": ll0, "W_u_cur": v["w0_prox"].copy(), "mu_al_cur": None, "A_U_cur": None}
-                sa1 = st["A1_v6_eocf"]
-                V_blk_k = sc_k.estimate_trial_var_from_block(sa1["Y_tr"])
-                mu_k0 = apply_eb_weights(sc_k.W, ex_k["W_eb"], [pred_k0, sa1["Y_emp0"]], W_inv=W_inv_k)
-                ll_krr = sc_k.score_ll(sa1["Y_m"], mu_k0, V_query=V_blk_k, n_trials=4.0, kappa=0.30, use_calibration=True)
-                ll_krr_g = sum(sc_k.score_ll(sa1["Y_tr"][:, k], mu_k0, V_query=V_blk_k, n_trials=1.0, kappa=0.30, gain_sigma=0.20) for k in range(4))
-                zn_c_u = [z[shuffle_perm] if shuffle_perm is not None else z for z in zn_c]
-                zn_dw_u = [z[shuffle_perm] if shuffle_perm is not None else z for z in zn_dw]
-                ll_c = adapt_contrastive_embeddings_from_posterior(zv_c, zn_c_u, sc_c, np.eye(N_CHARS_TRAIN, dtype=np.float32), mode="none")
-                ll_dw = adapt_contrastive_embeddings_from_posterior(zv_dw, zn_dw_u, sc_dw, np.eye(N_CHARS_TRAIN, dtype=np.float32), mode="none")
+                ll_krr = ll_krr_g = None
+                if has_krr:
+                    sa1 = st["A1_v6_eocf"]
+                    V_blk_k = sc_k.estimate_trial_var_from_block(sa1["Y_tr"])
+                    mu_k0 = apply_eb_weights(sc_k.W, ex_k["W_eb"], [pred_k0, sa1["Y_emp0"]], W_inv=W_inv_k)
+                    ll_krr = sc_k.score_ll(sa1["Y_m"], mu_k0, V_query=V_blk_k, n_trials=4.0, kappa=0.30, use_calibration=True)
+                    ll_krr_g = sum(sc_k.score_ll(sa1["Y_tr"][:, k], mu_k0, V_query=V_blk_k, n_trials=1.0, kappa=0.30, gain_sigma=0.20) for k in range(4))
+                ll_c = ll_dw = None
+                zn_c_u = [z[shuffle_perm] if shuffle_perm is not None else z for z in zn_c] if has_c else None
+                zn_dw_u = [z[shuffle_perm] if shuffle_perm is not None else z for z in zn_dw] if has_dw else None
+                if has_c:
+                    ll_c = adapt_contrastive_embeddings_from_posterior(zv_c, zn_c_u, sc_c, np.eye(N_CHARS_TRAIN, dtype=np.float32), mode="none")
+                if has_dw:
+                    ll_dw = adapt_contrastive_embeddings_from_posterior(zv_dw, zn_dw_u, sc_dw, np.eye(N_CHARS_TRAIN, dtype=np.float32), mode="none")
                 ev_tg = ev_raw_a2[val_s][shuffle_perm] if shuffle_perm is not None else ev_raw_a2[val_s]
                 ll_qp = compute_t2_fano_qp_ll(ev_tr_a2, ev_tg, st["A2_v5"]["w0_prox"], pred_a2_raw_z=st["A2_v5"]["pred0"])
 
                 def fuse_v(key="ll_cur", k_ll=ll_krr, use_tg=False):
-                    act_cnns = [vk for vk in ALL_CNN_V6 if W_V6_T2[vk] > 0]
-                    lls = [st[vk][key] for vk in act_cnns] + [k_ll, ll_c, ll_dw, ll_qp]
-                    ws = [W_V6_T2[vk] * 0.92 for vk in act_cnns] + [W_V6_T2["KRR_v5"] * 0.92, W_V6_T2["C_v5"] * 0.92, W_V6_T2["D_white_gated_v6"] * 0.92, 0.08]
-                    ts = [st[vk]["t_opt_g" if use_tg else "t_opt"] for vk in act_cnns] + [t_krr_g if use_tg else t_krr, t_c, t_dw, t_qp]
+                    act_cnns = [vk for vk in active_cnn_keys]
+                    lls = [st[vk][key] for vk in act_cnns]
+                    ws = [W_V6_T2[vk] * 0.92 for vk in act_cnns]
+                    ts = [st[vk]["t_opt_g" if use_tg else "t_opt"] for vk in act_cnns]
+                    if has_krr:
+                        lls.append(k_ll); ws.append(W_V6_T2["KRR_v5"] * 0.92); ts.append(t_krr_g if use_tg else t_krr)
+                    if has_c:
+                        lls.append(ll_c); ws.append(W_V6_T2["C_v5"] * 0.92); ts.append(t_c)
+                    if has_dw:
+                        lls.append(ll_dw); ws.append(W_V6_T2["D_white_gated_v6"] * 0.92); ts.append(t_dw)
+                    lls.append(ll_qp); ws.append(0.08); ts.append(t_qp)
                     return fuse_calibrated_lls(lls, ws, ts)
 
                 ll_ens = fuse_v("ll_cur", ll_krr, False)
                 for r_idx, mult in enumerate(m5, start=1):
                     P_ens = sinkhorn_log(ll_ens, temp=t_post_oof * float(mult), n_iters=35, device=device)
-                    for vk in ALL_CNN_V6:
+                    for vk in list(st.keys()):
                         vs = st[vk]
+                        if vk == "A2_v5" and skip_a2:
+                            vs["pred_cur"] = st["A1_v6_eocf"]["pred_cur"].copy()
+                            vs["W_u_cur"] = st["A1_v6_eocf"]["W_u_cur"].copy()
+                            continue
                         pred_rd = np.zeros((N_CHARS_TRAIN, vs["D"]), dtype=np.float32)
                         if vs["kind"] == "v1pro":
                             for i, (m_c, cf_c) in enumerate(zip(vs["models_cpu"], vs["core_list_cpu"])):
@@ -472,19 +519,28 @@ def main():
                                 vs["ll_mg49"] = mres["mg49_au_t065_p15"]
                                 vs["ll_mg25"] = mres["mg25_au_t055_p05"]
                                 del pg
-                    ll_c = adapt_contrastive_embeddings_from_posterior(zv_c, zn_c_u, sc_c, P_ens, mode="procrustes", lam=150.0)
-                    ll_dw = adapt_contrastive_embeddings_from_posterior(zv_dw, zn_dw_u, sc_dw, P_ens, mode="procrustes", lam=150.0)
+                    if has_c:
+                        ll_c = adapt_contrastive_embeddings_from_posterior(zv_c, zn_c_u, sc_c, P_ens, mode="procrustes", lam=150.0)
+                    if has_dw:
+                        ll_dw = adapt_contrastive_embeddings_from_posterior(zv_dw, zn_dw_u, sc_dw, P_ens, mode="procrustes", lam=150.0)
                     sa2 = st["A2_v5"]
                     ll_qp = compute_t2_fano_qp_ll(ev_tr_a2, ev_tg, sa2["W_u_cur"], pred_a2_raw_z=sa2["pred_cur"])
                     ll_ens = fuse_v("ll_cur", ll_krr, False)
 
                 v_diags = {}
                 if shuffle_perm is None:
-                    for vk in ALL_CNN_V6:
-                        if W_V6_T2[vk] > 0:
-                            r_v = eval_ll_exact_analytical(st[vk]["ll_mg49"], all_chars, O_dir, sink_temp=st[vk]["t_opt_g"] * 0.65, device=device)
-                            v_diags[vk] = round(r_v["OCF"], 2)
-                    for nm_d, ll_d, td_d in (("KRR_v5", ll_krr_g, t_krr_g), ("C_v5", ll_c, t_c), ("D_white_v6", ll_dw, t_dw), ("FanoQP", ll_qp, t_qp)):
+                    for vk in active_cnn_keys:
+                        r_v = eval_ll_exact_analytical(st[vk]["ll_mg49"], all_chars, O_dir, sink_temp=st[vk]["t_opt_g"] * 0.65, device=device)
+                        v_diags[vk] = round(r_v["OCF"], 2)
+                    non_cnn_d = []
+                    if has_krr:
+                        non_cnn_d.append(("KRR_v5", ll_krr_g, t_krr_g))
+                    if has_c:
+                        non_cnn_d.append(("C_v5", ll_c, t_c))
+                    if has_dw:
+                        non_cnn_d.append(("D_white_v6", ll_dw, t_dw))
+                    non_cnn_d.append(("FanoQP", ll_qp, t_qp))
+                    for nm_d, ll_d, td_d in non_cnn_d:
                         r_v = eval_ll_exact_analytical(ll_d, all_chars, O_dir, sink_temp=td_d * 0.65, device=device)
                         v_diags[nm_d] = round(r_v["OCF"], 2)
 
@@ -511,7 +567,7 @@ def main():
             # Live consensus shift-finder SwapGuard on mice1 s1 & mice2 s2 (re-runs find_day_shift_v5 on unit-permuted Y!)
             if (mouse == "mice1" and val_s == 0) or (mouse == "mice2" and val_s == 1):
                 sh_sg_rec = {"fold": f"{mouse}_s{val_s+1}"}
-                for vk_sh in ("A1_v6_eocf", "A5_v6_eocf"):
+                for vk_sh in [k for k in ("A1_v6_eocf", "A5_v6_eocf") if k in views_state]:
                     vs_sh = views_state[vk_sh]
                     perm_u = np.random.default_rng(7950 + val_s + (0 if mouse == "mice1" else 50)).permutation(vs_sh["U"])
                     Y_up = vs_sh["Y_val_4d"][:, :, perm_u, :].reshape(N_CHARS_TRAIN, 4, vs_sh["D"])

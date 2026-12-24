@@ -38,6 +38,7 @@ from prod_common import (
     fit_eb_weights,
     fit_global_temp_nll,
     fit_sinkhorn_temp_nll,
+    load_o_dir_matrix,
     preprocess_train_and_test_cross_day,
     preprocess_train_and_test_same_session,
     save_scorer,
@@ -104,8 +105,10 @@ def _load_eocf_ckpt(vcfg: dict, path: Path, device: str):
 # =============================================================================
 # 1) TRAIN & CALIBRATE A1_v6_eocf AND A5_v6_eocf (lam_aux=50.0)
 # =============================================================================
-def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.ndarray, device: str = "cuda:0", recalib_t2: bool = False, t2_only: bool = False):
+def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.ndarray, device: str = "cuda:0", recalib_t2: bool = False, t2_only: bool = False, epochs_full=None, epochs_cal=None, batch_size: int = 64):
     vname = vcfg["name"]
+    ep_f = int(epochs_full) if epochs_full is not None else vcfg["epochs_full"]
+    ep_c = int(epochs_cal) if epochs_cal is not None else vcfg["epochs_cal"]
     out_dir = PROD_V6_DIR / mouse / vname
     done_p = out_dir / "done_v6.json"
     if done_p.exists() and not recalib_t2:
@@ -146,7 +149,7 @@ def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.nd
             vcfg["arch"], raw_1ch, Y_full, all_chars, W_full, init_full, U, B, su_full, g9,
             O_dir=O_dir, lam_aux=vcfg["lam_aux"], tau_m=6.0,
             temp_rank=vcfg["temp_rank"], per_unit_temp=vcfg["per_unit_temp"], dilated_res=vcfg["dilated_res"],
-            epochs=vcfg["epochs_full"], batch_size=64, seed=6500 + sd * 17, device=device,
+            epochs=ep_f, batch_size=batch_size, seed=6500 + sd * 17, device=device,
         )
         _save_eocf_ckpt(vcfg, ck, m, sh)
         full_shs.append(sh)
@@ -176,7 +179,7 @@ def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.nd
                     vcfg["arch"], raw_1ch, Y_tr, all_chars, W_2, init_2, U, B, su_2, g9,
                     O_dir=O_dir, lam_aux=vcfg["lam_aux"], tau_m=6.0,
                     temp_rank=vcfg["temp_rank"], per_unit_temp=vcfg["per_unit_temp"], dilated_res=vcfg["dilated_res"],
-                    epochs=vcfg["epochs_cal"], batch_size=64, seed=6600 + val_s * 30 + sd * 11, device=device,
+                    epochs=ep_c, batch_size=batch_size, seed=6600 + val_s * 30 + sd * 11, device=device,
                 )
                 _save_eocf_ckpt(vcfg, ck, m, sh)
             ms.append(m); shs.append(sh)
@@ -375,7 +378,7 @@ def train_eocf_view_v6(mouse: str, vcfg: dict, raw_1ch: np.ndarray, O_dir: np.nd
 # =============================================================================
 # 2) TRAIN & CALIBRATE V6_CrossMouse (4 FULL + REUSE 2x4 LOSO T2 + 2 T3 CAL)
 # =============================================================================
-def train_crossmouse_v6(raw_1ch: np.ndarray, O_dir: np.ndarray, n_full: int = 4, device: str = "cuda:0", recalib_t2: bool = False, t2_only: bool = False):
+def train_crossmouse_v6(raw_1ch: np.ndarray, O_dir: np.ndarray, n_full: int = 4, device: str = "cuda:0", recalib_t2: bool = False, t2_only: bool = False, epochs_full: int = 90, batch_size: int = 64):
     cm_dir = PROD_V6_DIR / "V6_CrossMouse"
     done_p = cm_dir / "done_v6.json"
     if done_p.exists() and not recalib_t2:
@@ -423,7 +426,7 @@ def train_crossmouse_v6(raw_1ch: np.ndarray, O_dir: np.ndarray, n_full: int = 4,
             wait_for_free_vram(1.4)
             mj, sh_map = train_v6_cross_mouse(
                 raw_1ch, packs_full, all_chars, fe, O_dir=O_dir, lam_aux=50.0, tau_m=6.0,
-                epochs=90, batch_size=64, lr=2.5e-3, seed=8500 + sd * 17, device=device,
+                epochs=epochs_full, batch_size=batch_size, lr=2.5e-3, seed=8500 + sd * 17, device=device,
             )
             save_v6_crossmouse_ckpt(ck, mj, sh_map, use_dog=True)
             del mj; torch.cuda.empty_cache()
@@ -449,7 +452,10 @@ def train_crossmouse_v6(raw_1ch: np.ndarray, O_dir: np.ndarray, n_full: int = 4,
                 mj, sh_map, _ = load_v6_crossmouse_ckpt(cm_dir / f"loso_t2_s{val_s+1}_seed_{sd}.pt", device=device)
                 ms.append(mj); shs.append(sh_map[mouse])
             sh_tr = np.mean(shs, axis=0).astype(np.float32)
-            with np.load(PROD_V5_DIR / mouse / A5_NAME / f"loso_t2_meta_s{val_s+1}.npz", allow_pickle=False) as zm:
+            a5_meta_p = PROD_V5_DIR / mouse / A5_NAME / f"loso_t2_meta_s{val_s+1}.npz"
+            ref_meta_p = a5_meta_p if a5_meta_p.exists() else (PROD_V5_DIR / mouse / "A1_v1pro_rc12_ansc" / f"loso_t2_meta_s{val_s+1}.npz")
+            print(f"  [V6_CrossMouse/{mouse}] LOSO val_sh reference meta: {ref_meta_p}", flush=True)
+            with np.load(ref_meta_p, allow_pickle=False) as zm:
                 val_sh = tuple(float(x) for x in zm["val_shift"])
             w0_rate = compute_rate_sim_session_weights([ev_raw[os] for os in tr_ss], ev_raw[val_s], tau=0.60)
             w0_prox = compute_shift_prox_weights(w0_rate, sh_tr, val_sh, sigma_px=2.5)
@@ -736,33 +742,37 @@ def main():
     ap.add_argument("--parts", type=str, default="dwhite,crossmouse,eocf")
     ap.add_argument("--mice", nargs="+", default=["mice1", "mice2"])
     ap.add_argument("--t2-only", action="store_true")
+    ap.add_argument("--epochs-full", type=int, default=None)
+    ap.add_argument("--epochs-cal", type=int, default=None)
+    ap.add_argument("--batch-size", type=int, default=64)
+    ap.add_argument("--eocf-views", nargs="+", default=None)
     args = ap.parse_args()
     t0 = time.time()
     device = "cuda:0"
     PROD_V6_DIR.mkdir(parents=True, exist_ok=True)
     pics_u8, _ = load_train_pictures()
     raw_1ch = (pics_u8.astype(np.float32) / 255.0)[:, None, :, :]
-    p_od = CACHE_DIR / "ocf_exact_dir_2748.npy"
-    p_oh = CACHE_DIR / "ocf_hybrid_2748.npy"
-    O_dir = np.load(p_od if p_od.exists() else p_oh).astype(np.float32)
+    O_dir = load_o_dir_matrix()
     _, ref_stats = extract_v1_pyramid_features_warped(raw_1ch, raw_1ch, 0.0, 0.0, ref_stats=None, device=device)
 
+    eocf_views = [v for v in V6_EOCF_VIEWS if args.eocf_views is None or v["name"] in args.eocf_views]
+    cm_ep_full = int(args.epochs_full) if args.epochs_full is not None else 90
     parts = [x.strip() for x in args.parts.split(",")]
     for part in parts:
         if part == "recalib_t2":
-            train_crossmouse_v6(raw_1ch, O_dir, n_full=4, device=device, recalib_t2=True, t2_only=args.t2_only)
+            train_crossmouse_v6(raw_1ch, O_dir, n_full=4, device=device, recalib_t2=True, t2_only=args.t2_only, epochs_full=cm_ep_full, batch_size=args.batch_size)
             for mouse in args.mice:
-                for vcfg in reversed(V6_EOCF_VIEWS):
-                    train_eocf_view_v6(mouse, vcfg, raw_1ch, O_dir, device=device, recalib_t2=True, t2_only=args.t2_only)
+                for vcfg in reversed(eocf_views):
+                    train_eocf_view_v6(mouse, vcfg, raw_1ch, O_dir, device=device, recalib_t2=True, t2_only=args.t2_only, epochs_full=args.epochs_full, epochs_cal=args.epochs_cal, batch_size=args.batch_size)
         elif part == "dwhite":
             for mouse in args.mice:
                 train_dwhite_v6(mouse, raw_1ch, O_dir, ref_stats, n_seeds=5, device=device, t2_only=args.t2_only)
         elif part == "crossmouse":
-            train_crossmouse_v6(raw_1ch, O_dir, n_full=4, device=device, t2_only=args.t2_only)
+            train_crossmouse_v6(raw_1ch, O_dir, n_full=4, device=device, t2_only=args.t2_only, epochs_full=cm_ep_full, batch_size=args.batch_size)
         elif part == "eocf":
             for mouse in args.mice:
-                for vcfg in V6_EOCF_VIEWS:
-                    train_eocf_view_v6(mouse, vcfg, raw_1ch, O_dir, device=device, t2_only=args.t2_only)
+                for vcfg in eocf_views:
+                    train_eocf_view_v6(mouse, vcfg, raw_1ch, O_dir, device=device, t2_only=args.t2_only, epochs_full=args.epochs_full, epochs_cal=args.epochs_cal, batch_size=args.batch_size)
         else:
             raise ValueError(f"Unknown part: {part}")
 

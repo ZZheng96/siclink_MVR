@@ -31,6 +31,7 @@ from prod_common import (
     apply_eb_weights,
     fit_eb_weights,
     fit_global_temp_nll,
+    load_o_dir_matrix,
     preprocess_train_and_test_cross_day,
     preprocess_train_and_test_same_session,
     save_scorer,
@@ -39,8 +40,10 @@ from prod_train_v5 import V5_CNN_VIEWS, _train_one_model, _save_ckpt, _load_ckpt
 from stn_v5 import PROD_V5_DIR, DifferentiableGabor, compute_shift_prox_weights, find_day_shift_v5, predict_stn_tta
 
 
-def train_cnn_t2(mouse: str, vcfg: dict, raw_1ch: np.ndarray, bin_pics: np.ndarray, O_mat: np.ndarray, init_map: dict, device: str = "cuda:0"):
+def train_cnn_t2(mouse: str, vcfg: dict, raw_1ch: np.ndarray, bin_pics: np.ndarray, O_mat: np.ndarray, init_map: dict, device: str = "cuda:0", epochs_full=None, epochs_cal=None, batch_size: int = 64):
     vname = vcfg["name"]
+    ep_f = int(epochs_full) if epochs_full is not None else vcfg["epochs_full"]
+    ep_c = int(epochs_cal) if epochs_cal is not None else vcfg["epochs_cal"]
     out_dir = PROD_V5_DIR / mouse / vname
     done_flag = out_dir / "done_v5.json"
     if done_flag.exists():
@@ -72,7 +75,7 @@ def train_cnn_t2(mouse: str, vcfg: dict, raw_1ch: np.ndarray, bin_pics: np.ndarr
             ck = torch.load(ckpt_p, map_location="cpu", weights_only=False)
             full_shs.append(ck["sess_shifts"].astype(np.float32))
             continue
-        m, sh = _train_one_model(vcfg, raw_1ch, Y_full_list, all_chars, W_full, init_map["full"], U, B, su_mask_full, gabor_mod, vcfg["epochs_full"], 6000 + sd * 17, device)
+        m, sh = _train_one_model(vcfg, raw_1ch, Y_full_list, all_chars, W_full, init_map["full"], U, B, su_mask_full, gabor_mod, ep_f, 6000 + sd * 17, device, batch_size=batch_size)
         _save_ckpt(vcfg, ckpt_p, m, sh)
         full_shs.append(sh)
         del m; torch.cuda.empty_cache()
@@ -101,7 +104,7 @@ def train_cnn_t2(mouse: str, vcfg: dict, raw_1ch: np.ndarray, bin_pics: np.ndarr
             if loso_ck.exists():
                 m, sh = _load_ckpt(vcfg, loso_ck, device)
             else:
-                m, sh = _train_one_model(vcfg, raw_1ch, Y_tr_2, all_chars, W_2, init_map[f"t2_s{val_s+1}"], U, B, su_m2, gabor_mod, vcfg["epochs_cal"], 6200 + val_s * 10 + sd, device)
+                m, sh = _train_one_model(vcfg, raw_1ch, Y_tr_2, all_chars, W_2, init_map[f"t2_s{val_s+1}"], U, B, su_m2, gabor_mod, ep_c, 6200 + val_s * 10 + sd, device, batch_size=batch_size)
                 _save_ckpt(vcfg, loso_ck, m, sh)
             ms.append(m); sh_list.append(sh)
         sh_tr = np.mean(sh_list, axis=0).astype(np.float32)
@@ -206,10 +209,13 @@ def main():
     ap.add_argument("--mice", nargs="+", default=["mice1", "mice2"])
     ap.add_argument("--views", nargs="+", default=[v["name"] for v in V5_CNN_VIEWS])
     ap.add_argument("--init-only", action="store_true")
+    ap.add_argument("--epochs-full", type=int, default=None)
+    ap.add_argument("--epochs-cal", type=int, default=None)
+    ap.add_argument("--batch-size", type=int, default=64)
     args = ap.parse_args()
 
     device = "cuda:0"
-    torch.cuda.set_per_process_memory_fraction(0.35, device=device)
+    torch.cuda.set_per_process_memory_fraction(0.42, device=device)
     pics_u8, bin_pics = load_train_pictures()
     raw_1ch = (pics_u8.astype(np.float32) / 255.0)[:, None, :, :]
     view_map = {v["name"]: v for v in V5_CNN_VIEWS}
@@ -221,11 +227,11 @@ def main():
 
     # O_mat is used ONLY for post-training eval_ll_with_swapguard reporting (never affects weights or LLs).
     # Use calibrated proxy here so CNN training runs in parallel with exact O_dir construction.
-    O_mat = np.load(CACHE_DIR / "ocf_fast_proxy_2748.npy").astype(np.float32)
+    O_mat = load_o_dir_matrix()
     for m in args.mice:
         init_map = ensure_init_shifts(m, pics_u8, device=device)
         for vn in args.views:
-            train_cnn_t2(m, view_map[vn], raw_1ch, bin_pics, O_mat, init_map, device=device)
+            train_cnn_t2(m, view_map[vn], raw_1ch, bin_pics, O_mat, init_map, device=device, epochs_full=args.epochs_full, epochs_cal=args.epochs_cal, batch_size=args.batch_size)
 
 
 if __name__ == "__main__":
