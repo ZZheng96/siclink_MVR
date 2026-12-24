@@ -60,7 +60,7 @@ def main():
     candidates = {}
     for base, names in [
         (Path(r"D:\data\siclink\work\prod_v5"), ["A1_v1pro_rc12_ansc", "A5_v1pyramid_se_rc12_pow75", "A3_v1pro_rc12ns_ansc", "A4_v1pro_bin5_ansc", "A2_v1pro_rc12_raw", "C_contrastive_fine24_v5", "KRR_v5"]),
-        (Path(r"D:\data\siclink\work\prod_v6"), []),
+        (Path(r"D:\data\siclink\work\prod_v6"), ["A1_v6_eocf", "A5_v6_eocf"]),
     ]:
         for m in ("mice1", "mice2"):
             for vn in names:
@@ -75,72 +75,48 @@ def main():
         m, vn = k.split(":", 1)
         by_view.setdefault(vn, {})[m] = candidates[k]
 
-    jobs, job_keys = [], []
-    for vn, mdict in by_view.items():
-        for m, rec in mdict.items():
-            vd = rec["dir"]
-            lls = {}
-            for s in (1, 2, 3, 4):
-                ll = np.load(rec[s]).astype(np.float32)
-                t_cal = load_prod_cal_t(vd, s)
-                lls[s] = (ll / max(t_cal, 1e-6)).astype(np.float32)
-            for mode_name, temp in (("sk_t0.7", 0.7), ("sk_t1.0", 1.0)):
-                preds = [sinkhorn_log(lls[s], temp=temp, n_iters=40, device="cuda:0").argmax(1) if False else None for s in (1,2,3,4)]
-                preds = []
-                for s in (1, 2, 3, 4):
-                    ll = lls[s]
-                    import torch
-                    L = torch.as_tensor(ll, dtype=torch.float32, device="cuda:0") / temp
-                    log_u = torch.zeros(N_CHARS_TRAIN, device="cuda:0")
-                    log_v = torch.zeros(N_CHARS_TRAIN, device="cuda:0")
-                    for _ in range(40):
-                        log_u = -torch.logsumexp(L + log_v[None, :], dim=1)
-                        log_v = -torch.logsumexp(L + log_u[:, None], dim=0)
-                    preds.append((L + log_u[:, None] + log_v[None, :]).argmax(1).cpu().numpy())
-                for s, p in zip((1, 2, 3, 4), preds):
-                    jobs.append((p, gt)); job_keys.append(("pv", vn, m, mode_name, s))
-        if len(mdict) == 2:
-            pass
+    import torch
 
-    # Combined per-view across mice (both mice present)
+    def sink_peaks(ll_list, temp):
+        out = []
+        for ll in ll_list:
+            L = torch.as_tensor(ll, dtype=torch.float32, device="cuda:0") / temp
+            log_u = torch.zeros(N_CHARS_TRAIN, device="cuda:0")
+            log_v = torch.zeros(N_CHARS_TRAIN, device="cuda:0")
+            for _ in range(40):
+                log_u = -torch.logsumexp(L + log_v[None, :], dim=1)
+                log_v = -torch.logsumexp(L + log_u[:, None], dim=0)
+            out.append((L + log_u[:, None] + log_v[None, :]).argmax(1).cpu().numpy())
+        return out
+
+    jobs, job_keys = [], []
+    tmap_cache = {}
     for vn, mdict in by_view.items():
         if len(mdict) != 2:
             continue
+        for m in mdict:
+            tmap_cache[(vn, m)] = make_lofo_temp_map(mdict[m]["dir"])
         for mode_name, temp in (("sk_t0.7", 0.7), ("sk_t1.0", 1.0)):
             for m in ("mice1", "mice2"):
                 vd = mdict[m]["dir"]
-                for s in (1, 2, 3, 4):
-                    ll = np.load(vd / f"oof_T2_s{s}.npy").astype(np.float32) / max(load_prod_cal_t(vd, s), 1e-6)
-                    import torch
-                    L = torch.as_tensor(ll, dtype=torch.float32, device="cuda:0") / temp
-                    log_u = torch.zeros(N_CHARS_TRAIN, device="cuda:0")
-                    log_v = torch.zeros(N_CHARS_TRAIN, device="cuda:0")
-                    for _ in range(40):
-                        log_u = -torch.logsumexp(L + log_v[None, :], dim=1)
-                        log_v = -torch.logsumexp(L + log_u[:, None], dim=0)
-                    p = (L + log_u[:, None] + log_v[None, :]).argmax(1).cpu().numpy()
+                lls = [np.load(vd / f"oof_T2_s{s}.npy").astype(np.float32) / max(tmap_cache[(vn, m)][s], 1e-6) for s in (1, 2, 3, 4)]
+                ps = sink_peaks(lls, temp)
+                for s, p in zip((1, 2, 3, 4), ps):
                     jobs.append((p, gt)); job_keys.append(("all", vn, m, mode_name, s))
 
-    # Simple equal blend across all complete views available for both mice
     complete_views = [vn for vn, md in by_view.items() if len(md) == 2 and not vn.startswith("A2_")]
     if len(complete_views) >= 2:
-        for mode_name, temp in (("sk_t0.7", 0.7),):
-            for m in ("mice1", "mice2"):
-                for s in (1, 2, 3, 4):
-                    acc = np.zeros((N_CHARS_TRAIN, N_CHARS_TRAIN), dtype=np.float32)
-                    for vn in complete_views:
-                        vd = by_view[vn][m]["dir"]
-                        ll = np.load(vd / f"oof_T2_s{s}.npy").astype(np.float32) / max(load_prod_cal_t(vd, s), 1e-6)
-                        acc += ll / len(complete_views)
-                    import torch
-                    L = torch.as_tensor(acc, dtype=torch.float32, device="cuda:0") / temp
-                    log_u = torch.zeros(N_CHARS_TRAIN, device="cuda:0")
-                    log_v = torch.zeros(N_CHARS_TRAIN, device="cuda:0")
-                    for _ in range(40):
-                        log_u = -torch.logsumexp(L + log_v[None, :], dim=1)
-                        log_v = -torch.logsumexp(L + log_u[:, None], dim=0)
-                    p = (L + log_u[:, None] + log_v[None, :]).argmax(1).cpu().numpy()
-                    jobs.append((p, gt)); job_keys.append(("blend", "+".join(complete_views), m, mode_name, s))
+        for m in ("mice1", "mice2"):
+            lls4 = []
+            for s in (1, 2, 3, 4):
+                acc = np.zeros((N_CHARS_TRAIN, N_CHARS_TRAIN), dtype=np.float32)
+                for vn in complete_views:
+                    ll = np.load(by_view[vn][m]["dir"] / f"oof_T2_s{s}.npy").astype(np.float32)
+                    acc += (ll / max(tmap_cache[(vn, m)][s], 1e-6)) / len(complete_views)
+                lls4.append(acc)
+            ps = sink_peaks(lls4, 0.7)
+            for s, p in zip((1, 2, 3, 4), ps):
+                jobs.append((p, gt)); job_keys.append(("blend", "+".join(complete_views), m, "sk_t0.7", s))
 
     if jobs:
         res = score_many(jobs, batch_size=2048)
@@ -150,7 +126,8 @@ def main():
             if kind == "all":
                 report["combined_view_all8"].setdefault(f"{vn}|{md}", {})[f"{m}_s{s}"] = mean_v
             elif kind == "blend":
-                report["equal_blend_available_views"].setdefault(md, {}).setdefault("views", vn).setdefault("folds", {})[f"{m}_s{s}"] = mean_v
+                brec = report["equal_blend_available_views"].setdefault(md, {"views": vn, "folds": {}})
+                brec["folds"][f"{m}_s{s}"] = mean_v
 
     for k, folds in report["combined_view_all8"].items():
         report["combined_view_all8"][k]["ALL8_mean"] = round(float(np.mean(list(folds.values()))), 4)
