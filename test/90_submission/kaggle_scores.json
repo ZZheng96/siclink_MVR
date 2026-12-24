@@ -83,5 +83,22 @@
     "independent": false,
     "archive": "test/90_submission/artifacts/bowen1314_5931402/kaggle_submission.zip",
     "archive_sha256": "df7f5a88e39453d4ed178df253400a0a627635def8f30a6a1727138a04f16211"
+  },
+  {
+    "run_name": "independent_full_v1",
+    "score": 60.33173,
+    "metric": "Kaggle Public OCF",
+    "source": "user_reported",
+    "reported_at": "2026-12-24",
+    "verified_online": false,
+    "provenance": "independently_trained_v6_m1_core4_plus_legacy_fusion",
+    "independent": true,
+    "archive": "test/90_submission/artifacts/independent_full_v1/kaggle_submission.zip",
+    "archive_sha256": "4f37fa5bb38b026b9c59838363733a2418a0e250a781e1af1ea9a83c9d46fa6f",
+    "content_sha256": "432841333603e237da1e5e9e13aa17f4b0030e34788dceb57239cc9097f9068a",
+    "verify_archive_passed": true,
+    "cv_t2_s34_exact_ocf": 48.3214,
+    "t1_t3_source": "independent_ens_v3_all",
+    "notes": "M1 v6 EM (A1_v6_eocf+KRR+C+D_white mg49, weight 0.6) + nc_ans_t10 (0.2) + nc_pow_t10 (0.2), sk_t0.6; T1/T3 identical to independent_ens_v3_all. Only ~2.71 below non-independent openv10 replay (63.03739)."
   }
 ]
