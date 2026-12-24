@@ -257,7 +257,7 @@ def main():
         if best_md.startswith("sk_"):
             p_ref = decode_t2(ll_b, best_md)
             assert np.array_equal(p, p_ref), "GPU batched Sinkhorn argmax differs from reference sinkhorn_log"
-        te_sids = cal[best_bk][m]["blind"][1].tolist()
+        te_sids = cal[blends[best_bk][0][0]][m]["blind"][1].tolist()
         for sid, pi in zip(te_sids, p):
             t2_pred[str(sid)] = BIN_TR_U8[int(pi)]
 
