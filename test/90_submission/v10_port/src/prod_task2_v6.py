@@ -464,6 +464,7 @@ def main():
             P_chk = sinkhorn_log(ll_ens, temp=t_post_oof * 0.75, n_iters=40, device=device)
             print(f"  [{mouse}] EM Rd {rd}/5 ({time.time()-t_r:.1f}s): maxP={P_chk.max(1).mean():.4f} | >0.5={(P_chk.max(1)>0.5).sum()} | >0.8={(P_chk.max(1)>0.8).sum()} | A1_W={w_log}", flush=True)
 
+        np.save(out_dir / f"t2_v6_ll_mean_{mouse}.npy", ll_ens.astype(np.float32))
         ll_final = fuse_now(use_mg=True)
         for vk in list(views_state.keys()):
             del views_state[vk]
