@@ -17,11 +17,14 @@ _KERNEL_1D = {}
 def _k1d(sigma: float, order: int, device) -> torch.Tensor:
     key = (sigma, order, str(device))
     if key not in _KERNEL_1D:
-        rad = int(4 * sigma + 0.5)
-        imp = np.zeros(2 * rad + 1, dtype=np.float64)
-        imp[rad] = 1.0
-        k = gaussian_filter1d(imp, sigma, order=order, mode="constant")[::-1].copy().astype(np.float32)
-        _KERNEL_1D[key] = torch.as_tensor(k, dtype=torch.float32, device=device)
+        # Force non-inference tensor creation even when called under torch.inference_mode() so
+        # globally cached kernels can always be used in autograd backward passes later.
+        with torch.inference_mode(False):
+            rad = int(4 * sigma + 0.5)
+            imp = np.zeros(2 * rad + 1, dtype=np.float64)
+            imp[rad] = 1.0
+            k = gaussian_filter1d(imp, sigma, order=order, mode="constant")[::-1].copy().astype(np.float32)
+            _KERNEL_1D[key] = torch.as_tensor(k, dtype=torch.float32, device=device)
     return _KERNEL_1D[key]
 
 
