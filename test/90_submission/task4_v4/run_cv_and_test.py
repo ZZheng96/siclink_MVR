@@ -77,7 +77,8 @@ def run_cv(cfg: dict, out_json: Path, fold_ids=(1,)):
                 sc_ocf = float(ocf_per_image(p01, gt_bin, batch_size=512).mean())
 
                 # Trial-count curve on ridge component (cheap linear closed form) + Spearman-Brown k=20 estimate
-                tr_ra, te_ra = prep_evoked_fold(arr, ["tr_rc12", "tr_aux"], tr_idx, ev_te_raw["tr_rc12"], pre_te, use_pc=True)
+                ev_ra_te = np.concatenate([ev_te_raw["tr_rc12"], ev_te_raw["tr_aux"]], axis=-1)
+                tr_ra, te_ra = prep_evoked_fold(arr, ["tr_rc12", "tr_aux"], tr_idx, ev_ra_te, pre_te, use_pc=True)
                 tr_v1_raw = raw_vis[0]
                 mu_v = tr_v1_raw[tr_idx].mean(axis=0, keepdims=True)
                 sd_v = tr_v1_raw[tr_idx].std(axis=0, keepdims=True) + 1e-4
