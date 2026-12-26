@@ -100,5 +100,23 @@
     "cv_t2_s34_exact_ocf": 48.3214,
     "t1_t3_source": "independent_ens_v3_all",
     "notes": "M1 v6 EM (A1_v6_eocf+KRR+C+D_white mg49, weight 0.6) + nc_ans_t10 (0.2) + nc_pow_t10 (0.2), sk_t0.6; T1/T3 identical to independent_ens_v3_all. Only ~2.71 below non-independent openv10 replay (63.03739)."
+  },
+  {
+    "run_name": "independent_full_v4_open",
+    "score": 74.66957,
+    "metric": "Kaggle Public Score (new rules: (S1+S2+S3)/3 + 0.5*S4, max 150; NOT comparable to legacy OCF mean metric)",
+    "source": "user_reported",
+    "reported_at": "2026-12-26",
+    "verified_online": false,
+    "provenance": "T1-T3 byte-identical from independent_full_v3 + self-trained Task4 open-set model (ridge V1 features + InfoNCE encoder + full-res expected-OCF synthesis); strict per-sample T4 inference",
+    "independent": true,
+    "archive": "test/90_submission/artifacts/independent_full_v4_open/kaggle_submission.zip",
+    "archive_sha256": "64af25e59112fa1b970a96d43215357fb1750a7415a26f9def2ac28041d94c71",
+    "report": "test/90_submission/artifacts/independent_full_v4_open/report.json",
+    "verify_archive_passed": true,
+    "cv_t4_fold1_untouched_5trial_ocf_m1": 30.5496,
+    "cv_t4_fold1_untouched_5trial_ocf_m2": 25.189,
+    "cv_t4_fold1_untouched_5trial_ocf_mean": 27.8693,
+    "notes": "User reported 74.66957 right after v4 delivery (assumed v4; user has not confirmed whether v2 was submitted). With T1-T3 legacy-style mean ~60-62, implies 0.5*S4 ~13-14 -> S4 ~26-28 OCF. Huge remaining prize is Tasks 1-3 stimulus-order reconstruction (~+30 pts on T1-T3 mean seen in public LB ~110 scores)."
   }
 ]
