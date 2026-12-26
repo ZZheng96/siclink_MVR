@@ -1,0 +1,115 @@
+{
+  "config": {
+    "fusion_weights": {
+      "ridge_ra_v1_a3": 0.6,
+      "infonce_ens": 0.4
+    },
+    "eocf": {
+      "T": 0.35,
+      "top_mask_k": 64,
+      "n_steps": 50,
+      "mc_k": 10,
+      "lr": 0.12,
+      "tv_w": 0.0,
+      "l1_w": 0.0
+    },
+    "post": "pow",
+    "pow_exp": 1.6,
+    "post_gain": 1.12,
+    "eocf_seeds": [
+      101
+    ],
+    "batch_rows": 24
+  },
+  "protocol": "Character-disjoint CV; hyperparameter tuning used ONLY fold0 labels. Confirmation fold(s) [1] have labels NEVER used for any tuning; for each fold model trains on the other 4 folds (2,198 characters). Each held-out character has only 5 session6 training repeats (vs 20 in real T4 test), so CV inputs are 5-trial means. Candidate bank = 18,860 public SourceHanSans glyphs with 0 overlap with all 2,748 training glyphs (byte-verified), so ground-truth glyphs are never in the candidate bank. Metric = 100% official src.ocf.score on uint8 PNG values (x/255).",
+  "independent": true,
+  "folds": {
+    "fold1": {
+      "mice1": {
+        "n_chars": 550,
+        "k_trials_cv": 5,
+        "ocf_u8_official_5trial": 30.5496,
+        "ridge_cos_k_curve": [
+          [
+            1,
+            0.2825
+          ],
+          [
+            2,
+            0.3608
+          ],
+          [
+            3,
+            0.3939
+          ],
+          [
+            4,
+            0.4196
+          ],
+          [
+            5,
+            0.4398
+          ]
+        ],
+        "ridge_cos20_sb_extrap": 0.5139,
+        "predict_diag": {
+          "elapsed_sec": 183.2,
+          "sim_row_max_mean": 3.8182,
+          "bank_size": 18860,
+          "eocf_seeds": [
+            101
+          ],
+          "cross_sample_test_statistics_used": false
+        }
+      },
+      "mice2": {
+        "n_chars": 550,
+        "k_trials_cv": 5,
+        "ocf_u8_official_5trial": 25.189,
+        "ridge_cos_k_curve": [
+          [
+            1,
+            0.2164
+          ],
+          [
+            2,
+            0.2762
+          ],
+          [
+            3,
+            0.3185
+          ],
+          [
+            4,
+            0.345
+          ],
+          [
+            5,
+            0.3625
+          ]
+        ],
+        "ridge_cos20_sb_extrap": 0.4451,
+        "predict_diag": {
+          "elapsed_sec": 179.9,
+          "sim_row_max_mean": 3.5077,
+          "bank_size": 18860,
+          "eocf_seeds": [
+            101
+          ],
+          "cross_sample_test_statistics_used": false
+        }
+      }
+    }
+  },
+  "summary": {
+    "evaluated_folds": [
+      "fold1"
+    ],
+    "mice1_5trial_ocf": 30.5496,
+    "mice2_5trial_ocf": 25.189,
+    "combined_mean_5trial_ocf": 27.8693,
+    "total_untouched_eval_chars": 1100,
+    "expected_note": "Real T4 test has 20 trials per glyph (vs 5 in local CV); higher trial-average SNR (20-trial feature reliability ~0.61 vs 5-trial ~0.28) implies higher test S4 than 5-trial CV.",
+    "elapsed_sec": 370.2
+  }
+}

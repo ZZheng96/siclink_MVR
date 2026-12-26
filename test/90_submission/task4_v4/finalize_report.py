@@ -4,6 +4,7 @@ CPU-only (stdlib + numpy + PIL + hashlib + subprocess git rev-parse). Never impo
 """
 from __future__ import annotations
 
+import argparse
 import base64
 import csv
 import hashlib
@@ -19,7 +20,7 @@ import numpy as np
 from PIL import Image
 
 TASK4_DIR = Path(__file__).resolve().parent
-REPO_ROOT = TASK4_DIR.parent.parent
+REPO_ROOT = TASK4_DIR.parent.parent.parent
 DATA_ROOT = REPO_ROOT / "data" / "siclink_competition_files" / "siclink_chinese_character_decoding_dataset"
 TEMPLATE_CSV = REPO_ROOT / "data" / "siclink_competition_files" / "kaggle_submission_adapter" / "sample_submission.csv"
 BANK_NPZ = Path(r"D:\data\siclink\work\cache\cjk_broad_unseen_pool.npz")
@@ -30,10 +31,12 @@ def sha256_file(p: Path) -> str:
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out-dir", type=Path, required=True)
+    args = ap.parse_args()
     ap_out_dir = TASK4_DIR / "cv_fold1_results.json"
     ap_cfg = TASK4_DIR / "t4_config_v1.json"
-    ap_meta = TASK4_DIR / "t4_cv_and_test_meta_placeholder.txt"
-    out_dir = REPO_ROOT / "test" / "90_submission" / "artifacts" / "independent_full_v4_t4"
+    out_dir = args.out_dir
     report_path = out_dir / "report.json"
     report = json.loads(report_path.read_text(encoding="utf-8"))
 
