@@ -305,22 +305,12 @@ def predict_from_raw(
     for k, w in fw.items():
         sim_full += (w / w_sum) * comps[k]
 
-    # Pool by marginal posterior mass of fused sim (input-only selection rule)
-    M_pool = min(int(cfg.get("pool_size", 6144)), sim_full.shape[1])
-    st = torch.as_tensor(sim_full, dtype=torch.float32, device=device)
-    marg = torch.softmax(st, dim=1).sum(dim=0).cpu().numpy()
-    pool_idx = np.argsort(-marg)[:M_pool]
-    del st
-    torch.cuda.empty_cache()
-
-    pool_sim = sim_full[:, pool_idx]
-    # row-std within pool
-    pool_sim = (pool_sim - pool_sim.mean(axis=1, keepdims=True)) / (pool_sim.std(axis=1, keepdims=True) + 1e-8)
-
+    # Strictly sample-independent T4 inference: posterior runs over the ENTIRE fixed public bank
+    # (no cross-sample test statistics used anywhere in pooling/selection/temperature).
+    # sim_full is row-standardized per sample over the 18,860 bank glyphs.
+    pool_sim = sim_full
     ekw = dict(cfg["eocf"])
-    # pool index order is permutation of bank rows -> pool_bin aligned with sim columns pool_idx
-    pool_bin = bank_bin[pool_idx]
-    pool = FullResEOCF(pool_bin, pad=int(cfg.get("pad", 20)), device=device)
+    pool = FullResEOCF(bank_bin, pad=int(cfg.get("pad", 20)), device=device)
 
     seeds = cfg.get("eocf_seeds", [101])
     acc = None
@@ -334,7 +324,8 @@ def predict_from_raw(
     post = cfg.get("post", "gray")
     if post == "pow" or post.startswith("pow"):
         exp = float(cfg.get("pow_exp", post[3:] if len(post) > 3 else 1.15))
-        P_out = np.clip(P_opt, 0, 1) ** exp
+        gain = float(cfg.get("post_gain", 1.0))
+        P_out = np.clip((np.clip(P_opt, 0, 1) ** exp) * gain, 0, 1)
     elif post.startswith("mix_top1_"):
         frac_e = float(post.split("_")[-1]) / 100.0
         top1_img = bank_bin[sim_full.argmax(axis=1)]
@@ -347,8 +338,9 @@ def predict_from_raw(
     diag = {
         "elapsed_sec": round(time.time() - t0, 1),
         "sim_row_max_mean": round(float(sim_full.max(axis=1).mean()), 4),
-        "pool_size": M_pool,
+        "bank_size": int(sim_full.shape[1]),
         "eocf_seeds": seeds,
+        "cross_sample_test_statistics_used": False,
     }
     if verbose:
         print(f"[predict_from_raw] N={len(u8)} done in {diag['elapsed_sec']}s (sim_max={diag['sim_row_max_mean']})", flush=True)

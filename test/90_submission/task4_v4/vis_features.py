@@ -6,7 +6,11 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from eocf_engine import fast_blur, fast_directional_fields, sum_sq
+from full_eocf import fast_blur, fast_directional_fields
+
+
+def sum_sq(t: torch.Tensor) -> torch.Tensor:
+    return t[:, 0] ** 2 + t[:, 1] ** 2 + t[:, 2] ** 2 + t[:, 3] ** 2
 
 
 def _gauss(x: torch.Tensor, sigma: float) -> torch.Tensor:

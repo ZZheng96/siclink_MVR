@@ -1,0 +1,20 @@
+{
+  "fusion_weights": {
+    "ridge_ra_v1_a3": 0.6,
+    "infonce_ens": 0.4
+  },
+  "eocf": {
+    "T": 0.35,
+    "top_mask_k": 64,
+    "n_steps": 50,
+    "mc_k": 10,
+    "lr": 0.12,
+    "tv_w": 0.0,
+    "l1_w": 0.0
+  },
+  "post": "pow",
+  "pow_exp": 1.6,
+  "post_gain": 1.12,
+  "eocf_seeds": [101],
+  "batch_rows": 24
+}
