@@ -190,6 +190,16 @@ class OrderEM:
         return score_rehearsal(preds, self.recs, bin_pics01), preds
 
     @torch.no_grad()
+    def export_state(self):
+        """Return CPU numpy copies of P_succ (5,G,G), P5 per key (G,5,5), Q per key (N_u,G)."""
+        out = {"P_succ": self.P_succ.detach().cpu().numpy().copy(), "keys": list(self.keys), "fold": self.fold}
+        for k in self.keys:
+            tag = f"{k[0]}_s{k[1]}"
+            out[f"P5_{tag}"] = self.P5[k].detach().cpu().numpy().copy()
+            out[f"Q_{tag}"] = self.Q[k].detach().cpu().numpy().copy()
+        return out
+
+    @torch.no_grad()
     def decode_t3(self, OCF_T=None, th: float = 0.5):
         preds = {}
         for k in self.keys:
