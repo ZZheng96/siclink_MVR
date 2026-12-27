@@ -17,6 +17,8 @@ def compact_eocf(
     sim: np.ndarray,
     bank_bin: np.ndarray,
     T: float = 0.5,
+    T_init: float | None = None,
+    init_top_k: int | None = None,
     top_mask_k: int = 128,
     m_cache: int | None = None,
     param_mode: str = "gray",
@@ -56,6 +58,13 @@ def compact_eocf(
     if tm < m_cache:
         s_local[:, tm:] = -1e9
     P_all = torch.softmax(s_local / max(T, 1e-6), dim=1)  # (N, m_cache)
+    ik = min(int(init_top_k or tm), m_cache)
+    if T_init is None and ik == tm:
+        P_init_all = P_all
+    else:
+        t_i = float(T_init if T_init is not None else T)
+        P_init_all = torch.zeros_like(P_all)
+        P_init_all[:, :ik] = torch.softmax(topv[:, :ik] / max(t_i, 1e-6), dim=1)
     del topv, s_local
 
     bank_t = torch.as_tensor(bank_bin, dtype=torch.float32, device=dev)
@@ -70,7 +79,8 @@ def compact_eocf(
         fields = BatchBankFields(cand_imgs, pad=pad, precompute_um=bool(align_shift))
 
         Pb = P_all[b0:b1]  # (bsz, m_cache)
-        pm_img = torch.bmm(Pb.unsqueeze(1), cand_imgs.reshape(bsz, m_cache, 64 * 64)).squeeze(1).reshape(bsz, 64, 64)
+        Pi = P_init_all[b0:b1]
+        pm_img = torch.bmm(Pi.unsqueeze(1), cand_imgs.reshape(bsz, m_cache, 64 * 64)).squeeze(1).reshape(bsz, 64, 64)
 
         if init_mode == "top1":
             init = bank_t[topi[b0:b1, 0]].clone()
