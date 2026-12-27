@@ -79,9 +79,8 @@ class RecData:
         self.s = s
         self.fold = fold
         self.device = device
-        z = np.load(OUT / f"pool_x_{m}_s{s}.npz")
-        self.x_np = z["x"]  # (13740, U, 50) float32
-        self.tg_tr = z["tg_tr"].astype(np.int64)  # (10992,)
+        self.x_np = np.load(OUT / f"pool_x_fast_{m}_s{s}.npy", mmap_mode="r")  # (13740, U, 50) float32 mmap
+        self.tg_tr = np.load(OUT / f"tg_tr_{m}_s{s}.npy").astype(np.int64)  # (10992,)
         self.Npool = self.x_np.shape[0]
         self.ord_tr = np.argsort(self.tg_tr, kind="stable")  # pool rows sorted by (tg, row)
         self.tr_rows_of_char = self.ord_tr.reshape(G, 4)  # (G, 4) pool rows

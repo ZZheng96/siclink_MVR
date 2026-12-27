@@ -45,6 +45,12 @@ def main():
                 hist = s.run(M_tr=Mz, **kw)
                 Path(rf"E:\siclink_work\order_recon\unified_{cfg['name']}.json").write_text(
                     json.dumps({"cfg": cfg, "hist": hist}, indent=2), encoding="utf-8")
+                bt = s.best_track
+                if bt.get("P_cpu") is not None:
+                    out_dict = {"P_succ": bt["P_succ"]}
+                    for k in s.keys:
+                        out_dict[f"P_{k[0]}_s{k[1]}"] = bt["P_cpu"][k]
+                    np.savez(rf"E:\siclink_work\order_recon\unified_{cfg['name']}_beststate.npz", **out_dict)
             except Exception:
                 import traceback
                 traceback.print_exc()

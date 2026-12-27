@@ -45,6 +45,7 @@ def sk_sq(L: torch.Tensor, n_iters: int = 30, eye_mask: bool = False):
 
 def mask_sinkhorn(L, mask, n_iters=15):
     """Probability-space Sinkhorn on masked support. L: (R, C) logits; mask: (R, C) bool."""
+    assert mask.shape == L.shape, f"mask shape {tuple(mask.shape)} != L shape {tuple(L.shape)}"
     Lm = torch.where(mask, L, torch.tensor(-1e6, device=L.device, dtype=L.dtype))
     Lm = Lm - Lm.max(dim=1, keepdim=True).values
     P = torch.exp(Lm) * mask.float()
@@ -121,11 +122,10 @@ class UnifiedSolver:
             Npool = rec.Npool
             ll_pool = torch.zeros((G, Npool), device=dev, dtype=torch.float32)
             u_t = torch.as_tensor(rec.u_pool, dtype=torch.long, device=dev)
-            ll_pool[:, u_t] = torch.as_tensor(rec.ll_u.t(), dtype=torch.float32, device=dev) / T_ll_init  # [c, u] = ll_u[u, c]
+            ll_pool[:, u_t] = torch.as_tensor(rec.ll_u.T, dtype=torch.float32, device=dev) / T_ll_init  # [c, u] = ll_u[u, c]
             m5 = torch.as_tensor(self.mask5[k], dtype=torch.bool, device=dev)
             L5 = ll_pool[:, None, :].expand(G, 5, Npool).contiguous().view(G * 5, Npool)
-            # For initial P uniform over allowed support (or image-biased): use image-biased Sinkhorn
-            P = mask_sinkhorn(L5, m5, n_iters=20)
+            P = mask_sinkhorn(L5, m5.view(G * 5, Npool), n_iters=20)
             self.P_cpu[k] = P.cpu().numpy().astype(np.float16)
             del P, L5, m5
         torch.cuda.empty_cache()
@@ -138,16 +138,19 @@ class UnifiedSolver:
         return Q_u
 
     @torch.no_grad()
-    def decode(self, th=0.5):
+    def decode(self, th=0.5, use_mbr=True):
         OCF_t = torch.as_tensor(self.OCF_np, dtype=torch.float32, device=self.device)
         preds = {}
         for k in self.keys:
             P = torch.from_numpy(self.P_cpu[k].astype(np.float32)).to(device=self.device)
             Q_u = self._read_Q_u(k, P)
-            mx = Q_u.max(1).values
             top = Q_u.argmax(1)
-            mbr = (Q_u @ OCF_t).argmax(1)
-            c = torch.where(mx > th, top, mbr).cpu().numpy()
+            if use_mbr:
+                mx = Q_u.max(1).values
+                mbr = (Q_u @ OCF_t).argmax(1)
+                c = torch.where(mx > th, top, mbr).cpu().numpy()
+            else:
+                c = top.cpu().numpy()
             preds[k] = c
             del P, Q_u
         torch.cuda.empty_cache()
@@ -163,24 +166,51 @@ class UnifiedSolver:
         Mt = M_tr.to(dev) if M_tr is not None else None
         hist = []
 
-        def evaluate(it, t_it):
+        best_track = {"acc": -1.0, "P_cpu": None, "it": -1, "ocf": None}
+        ocf_every = 3
+
+        def fast_top1():
+            preds = self.decode(th=0.5, use_mbr=False)
+            corr = 0
+            tot = 0
+            for k in self.keys:
+                n = self.recs[k].n_scored
+                corr += int((preds[k][:n] == self.recs[k].gt_u[:n]).sum())
+                tot += n
+            return corr / max(tot, 1)
+
+        def evaluate(it, t_it, force_ocf=False):
             if self.fold is not None:
-                preds = self.decode(th=0.5)
-                res = score_rehearsal(preds, self.recs, bin_pics01)
+                acc_am = fast_top1()
+                do_ocf = force_ocf or (it >= 0 and (it % ocf_every == 0 or it == n_iters - 1))
+                entry = {"it": it, "acc_argmax": round(acc_am, 4), "t": round(t_it, 1)}
+                if do_ocf:
+                    preds = self.decode(th=0.5, use_mbr=True)
+                    res = score_rehearsal(preds, self.recs, bin_pics01)
+                    entry.update(res)
                 qmax_l = []
                 for k in self.keys:
                     P = torch.from_numpy(self.P_cpu[k].astype(np.float32)).to(device=dev)
                     Q_u = self._read_Q_u(k, P)
                     qmax_l.append(Q_u.max(1).values.mean().item())
                     del P, Q_u
-                qmax = float(np.mean(qmax_l))
-                smax = float(self.P_succ.max(2).values.mean().item())
-                res.update({"qmax": round(qmax, 4), "smax": round(smax, 4)})
-                hist.append({"it": it, **res})
+                entry["qmax"] = round(float(np.mean(qmax_l)), 4)
+                entry["smax"] = round(float(self.P_succ.max(2).values.mean().item()), 4)
+                hist.append(entry)
+                if acc_am > best_track["acc"]:
+                    best_track["acc"] = acc_am
+                    best_track["it"] = it
+                    best_track["P_cpu"] = {k: self.P_cpu[k].copy() for k in self.keys}
+                    best_track["P_succ"] = self.P_succ.detach().cpu().numpy().copy()
+                    best_track["ocf"] = entry.get("ocf")
+                msg = f"it {it:2d} (t={t_it:.1f}s): argmax_acc={acc_am:.4f}"
+                if "ocf" in entry:
+                    msg += f" OCF={entry['ocf']:.2f} (m1 {entry['ocf_m1']:.2f} m2 {entry['ocf_m2']:.2f}) mbr_acc={entry['top1']:.4f}"
+                msg += f" | qmax={entry['qmax']:.3f} smax={entry['smax']:.3f}"
                 if verbose:
-                    print(f"it {it:2d} (t={t_it:.1f}s): OCF={res['ocf']:.2f} (m1 {res['ocf_m1']:.2f} m2 {res['ocf_m2']:.2f}) acc={res['top1']:.4f} (m1 {res['top1_m1']:.3f} m2 {res['top1_m2']:.3f}) | qmax={qmax:.3f} smax={smax:.3f}", flush=True)
+                    print(msg, flush=True)
 
-        evaluate(-1, 0.0)
+        evaluate(-1, 0.0, force_ocf=True)
 
         for it in range(n_iters):
             t0 = time.time()
@@ -223,7 +253,7 @@ class UnifiedSolver:
                 # Add image LL on unknown columns (broadcast over passes)
                 ll_pool = torch.zeros((G, Npool), device=dev, dtype=torch.float32)
                 u_t = torch.as_tensor(st_rec.u_pool, dtype=torch.long, device=dev)
-                ll_pool[:, u_t] = torch.as_tensor(st_rec.ll_u.t(), dtype=torch.float32, device=dev)
+                ll_pool[:, u_t] = torch.as_tensor(st_rec.ll_u.T, dtype=torch.float32, device=dev)
                 L5 = w_link * L5 / T_slot + w_pic * ll_pool[:, None, :]
                 del ll_pool, S_r, F_list, B_list, P5v, P_prev
 
@@ -257,6 +287,7 @@ class UnifiedSolver:
                 self.P_succ = torch.stack(new_Psucc, 0)
             del L_p, P_succ_prev, P_pred_prev, sum_succ
             torch.cuda.empty_cache()
-            evaluate(it, time.time() - t0)
-
+            evaluate(it, time.time() - t0, force_ocf=(it == n_iters - 1))
+        # Save best-argmax snapshot to CPU attribute so runner can export it
+        self.best_track = {k: v for k, v in best_track.items()}
         return hist
