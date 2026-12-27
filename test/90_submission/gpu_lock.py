@@ -128,7 +128,28 @@ def gpu_session(poll_s: float = 0.15, lock_clocks: bool = True, verbose: bool = 
                 _unlock_byte(guard_fd)
 
             waited_reported = False
+            last_dead_clean = 0.0
             while True:
+                now = time.time()
+                # Periodically clean confirmed-dead PID tickets under byte-1 guard so dead head never blocks FIFO
+                if now - last_dead_clean > 1.0:
+                    last_dead_clean = now
+                    try:
+                        _lock_byte_blocking(guard_fd)
+                        try:
+                            for p in list(QUEUE_DIR.glob("*.ticket")):
+                                try:
+                                    parts = p.stem.split("_")
+                                    pid = int(parts[-1])
+                                    if pid != os.getpid() and (now - p.stat().st_mtime) > 5.0 and _pid_definitely_dead(pid):
+                                        p.unlink(missing_ok=True)
+                                except Exception:
+                                    pass
+                        finally:
+                            _unlock_byte(guard_fd)
+                    except Exception:
+                        pass
+
                 # Ensure our ticket file still exists (self-heal if anything removed it)
                 if not ticket_path.exists():
                     try:
