@@ -118,5 +118,22 @@
     "cv_t4_fold1_untouched_5trial_ocf_m2": 25.189,
     "cv_t4_fold1_untouched_5trial_ocf_mean": 27.8693,
     "notes": "User reported 74.66957 right after v4 delivery (assumed v4; user has not confirmed whether v2 was submitted). With T1-T3 legacy-style mean ~60-62, implies 0.5*S4 ~13-14 -> S4 ~26-28 OCF. Huge remaining prize is Tasks 1-3 stimulus-order reconstruction (~+30 pts on T1-T3 mean seen in public LB ~110 scores)."
+  },
+  {
+    "run_name": "independent_v5_t4r3b",
+    "score": 76.32177,
+    "metric": "Kaggle Public Score (new rules: (S1+S2+S3)/3 + 0.5*S4, max 150; NOT comparable to legacy OCF mean metric)",
+    "source": "user_reported",
+    "reported_at": "2026-12-27",
+    "verified_online": true,
+    "provenance": "T1-T3 byte-identical to independent_full_v4_open (74.66957); T4 replaced by r3b_dn192mix (0.35 fwd_llw_dn192 + 0.35 fwd_llw_a15 + 0.3 mlpkt, compact EOCF gray pow1.6/g1.12), strictly per-sample, local self-trained",
+    "independent": true,
+    "archive": "test/90_submission/artifacts/independent_v5_t4r3b/kaggle_submission.zip",
+    "archive_sha256": "f06033ed562796cfff47996cfd5f05637bf4eef5d449f25e5b29f6f1f9bf1b50",
+    "report": "test/90_submission/artifacts/independent_v5_t4r3b/report.json",
+    "verify_archive_passed": true,
+    "cv_t4_3fold_r3b_ocf": 32.1215,
+    "cv_t4_3fold_v4_ocf": 28.33,
+    "notes": "Confirmed T4-only online delta vs v4 = +1.65220 (74.66957 -> 76.32177). Implies online delta S4 = +3.3044 OCF vs 5-trial CV delta +3.79 OCF (CV->online transfer ratio ~0.872). T1/T2/T3 unchanged on Kaggle between these two submissions."
   }
 ]
