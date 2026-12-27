@@ -77,7 +77,7 @@ class UnifiedSolver:
             is_unk[rec.u_pool] = True
             tg_t = torch.as_tensor(tg_pool, dtype=torch.long, device=device)
             isu_t = torch.as_tensor(is_unk, dtype=torch.bool, device=device)
-            m5 = isu_t[None, None, :] | (tg_t[None, None, :] == torch.arange(G, device=device)[:, None, None])
+            m5 = (isu_t[None, None, :] | (tg_t[None, None, :] == torch.arange(G, device=device)[:, None, None])).expand(G, 5, Npool).contiguous()
             # Store mask5 on CPU bool (68MB per rec * 8 = 550MB RAM) -> move to GPU per rec per iter
             self.mask5[k] = m5.cpu().numpy()
             self.tg_pool[k] = tg_t

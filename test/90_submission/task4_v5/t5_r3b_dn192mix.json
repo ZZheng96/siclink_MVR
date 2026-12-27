@@ -1,0 +1,64 @@
+{
+  "independent": true,
+  "components": [
+    {
+      "key": "fwdvar_rcw10_aux_llw_dn192_a15",
+      "nn_type": null,
+      "neural": "rcw10_aux",
+      "precond": "v4",
+      "visual": "gabor8",
+      "d_n": 192,
+      "alpha": 1.5,
+      "sh": 0.4,
+      "kind": "llw"
+    },
+    {
+      "key": "fwdvar_fg_llw_a15",
+      "nn_type": null,
+      "neural": "rcw10_aux",
+      "precond": "v4",
+      "visual": "gabor8",
+      "d_n": 256,
+      "alpha": 1.5,
+      "sh": 0.4,
+      "kind": "llw"
+    },
+    {
+      "key": "mlpkt_rcw10_v1",
+      "nn_type": "mlpkt",
+      "neural": "rcw10_aux",
+      "precond": "v4",
+      "visual": "v1",
+      "seeds": [11, 22, 33],
+      "epochs": 40,
+      "d_pca": 512
+    }
+  ],
+  "comp_weights": {
+    "fwdvar_rcw10_aux_llw_dn192_a15": 0.35,
+    "fwdvar_fg_llw_a15": 0.35,
+    "mlpkt_rcw10_v1": 0.3
+  },
+  "row_std_fused": true,
+  "synth_mode": "eocf",
+  "eocf_type": "compact_engine",
+  "seed": 101,
+  "eocf_kw": {
+    "param_mode": "gray",
+    "init_mode": "pmean",
+    "top_mask_k": 24,
+    "m_cache": 24,
+    "deterministic_k": 24,
+    "n_steps": 40,
+    "lr": 0.1,
+    "pad": 12,
+    "batch_rows": 8,
+    "align_shift": true,
+    "T": 0.5
+  },
+  "post": {
+    "mode": "pow",
+    "exp": 1.6,
+    "gain": 1.12
+  }
+}

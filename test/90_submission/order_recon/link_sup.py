@@ -142,23 +142,26 @@ def train_link_networks(Wn_cpu, out_tag="sup1", steps=2000, n_anchors=128, Kc=16
                 torch.manual_seed(0)
                 U_dim = np.load(OUT / f"pool_x_fast_{m}_s1.npy", mmap_mode="r").shape[1]
                 X_norm = {}
-                Pn_dict, top_cand, row_conf = {}, {}, {}
+                top_cand, row_conf, Pn_cpu, anchor_w = {}, {}, {}, {}
+                half = Kc // 2
                 for k in m_keys:
-                    arr = np.asarray(np.load(OUT / f"pool_x_fast_{m}_s{s}.npy", mmap_mode="r"), dtype=np.float32)
-                    mu = arr[:10992].mean(0, keepdims=True)
-                    sd = arr[:10992].std(0, keepdims=True) + 1e-5
-                    X_norm[k] = torch.as_tensor(np.ascontiguousarray((arr - mu) / sd).transpose(0, 2, 1), device="cuda", dtype=torch.float32)
+                    arr = np.load(OUT / f"pool_x_fast_{m}_s{k[1]}.npy", mmap_mode="r")
+                    mu = np.asarray(arr[:10992], dtype=np.float32).mean(0, keepdims=True)
+                    sd = np.asarray(arr[:10992], dtype=np.float32).std(0, keepdims=True) + 1e-5
+                    Xn_np = np.empty((arr.shape[0], arr.shape[2], arr.shape[1]), dtype=np.float32)
+                    for r0 in range(0, arr.shape[0], 1024):
+                        r1 = min(arr.shape[0], r0 + 1024)
+                        Xn_np[r0:r1] = ((np.asarray(arr[r0:r1], dtype=np.float32) - mu) / sd).transpose(0, 2, 1)
+                    X_norm[k] = torch.as_tensor(Xn_np, device="cuda", dtype=torch.float32)
+                    del Xn_np
                     Pn = Wn_cpu[k].astype(np.float32)
-                    rs = Pn.sum(1, keepdims=True) + 1e-12
-                    Pn = Pn / rs  # row-normalize conditional successor distribution
+                    Pn /= (Pn.sum(1, keepdims=True) + 1e-12)
                     np.fill_diagonal(Pn, 0.0)
-                    # Top Kc//2 candidates per row via argpartition (fast)
-                    half = Kc // 2
-                    top_idx = np.argpartition(-Pn, half, axis=1)[:, :half]  # (NPOOL, half)
-                    Pn_dict[k] = Pn
-                    top_cand[k] = top_idx
+                    top_cand[k] = np.argpartition(-Pn, half, axis=1)[:, :half]
                     row_conf[k] = Pn.max(1)
-                    del Pn
+                    w = row_conf[k] + 0.002
+                    anchor_w[k] = w / w.sum()
+                    Pn_cpu[k] = Pn
 
                 enc = TrialEncoder(U_dim, d=192).to("cuda")
                 head = PairHead(d=192).to("cuda")
@@ -166,37 +169,6 @@ def train_link_networks(Wn_cpu, out_tag="sup1", steps=2000, n_anchors=128, Kc=16
                 opt = torch.optim.AdamW(params, lr=6e-4, weight_decay=1e-4)
                 sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=5e-5)
                 t0 = time.time()
-                half = Kc // 2
-
-                for step in range(steps):
-                    opt.zero_grad(set_to_none=True)
-                    losses = []
-                    for k in m_keys:
-                        na = n_anchors // 4
-                        # Sample anchors: half confidence-weighted, half uniform
-                        conf = row_conf[k]
-                        w = conf + 0.002
-                        w /= w.sum()
-                        a1 = rng.choice(NPOOL, size=na // 2, p=w)
-                        a2 = rng.integers(0, NPOOL, size=na - na // 2)
-                        ai = np.concatenate([a1, a2], 0)
-                        # Candidate columns: top half by Pn + random half
-                        cand_top = top_cand[k][ai]  # (na, half)
-                        cand_rnd = rng.integers(0, NPOOL, size=(na, half))
-                        cand = np.concatenate([cand_top, cand_rnd], axis=1)  # (na, Kc)
-                        # Target probs from Pn[i, cand]
-                        Pn_full = Wn_cpu[k].astype(np.float32)
-                        # Gather Pn values quickly: use row slices via Pn dict? Wn_cpu reload cost per step too high; keep Pn rows in numpy dict Pn_cpu below.
-                    # Redo sampling loop with precomputed CPU Pn float32 list (store Pn_cpu once before loop)
-                    break
-                # Precompute CPU float32 Pn once for sampling
-                Pn_cpu = {}
-                for k in m_keys:
-                    Pn = Wn_cpu[k].astype(np.float32)
-                    Pn /= (Pn.sum(1, keepdims=True) + 1e-12)
-                    np.fill_diagonal(Pn, 0.0)
-                    Pn_cpu[k] = Pn
-                del Pn_dict, top_idx
 
                 for step in range(steps):
                     opt.zero_grad(set_to_none=True)
@@ -204,9 +176,7 @@ def train_link_networks(Wn_cpu, out_tag="sup1", steps=2000, n_anchors=128, Kc=16
                     for k in m_keys:
                         na = n_anchors // 4
                         Pn = Pn_cpu[k]
-                        conf = row_conf[k]
-                        w = conf + 0.002
-                        w /= w.sum()
+                        w = anchor_w[k]
                         a1 = rng.choice(NPOOL, size=na // 2, p=w)
                         a2 = rng.integers(0, NPOOL, size=na - na // 2)
                         ai = np.concatenate([a1, a2], 0)
